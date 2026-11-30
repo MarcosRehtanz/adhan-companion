@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { AlertCircle, AlertTriangle, Bell, Check, Settings, X } from "lucide-react";
 
 type Status = {
   enabled: boolean;
@@ -85,7 +86,7 @@ export function AndroidAlerts() {
             <div className="android-check-item">
               <div className="android-check-info">
                 <span className={`android-check-icon ${status.notifications ? "ok" : "err"}`}>
-                  {status.notifications ? "✓" : "✕"}
+                  {status.notifications ? <Check size={14} /> : <X size={14} />}
                 </span>
                 <span>Notificaciones del sistema</span>
               </div>
@@ -101,7 +102,7 @@ export function AndroidAlerts() {
             <div className="android-check-item">
               <div className="android-check-info">
                 <span className={`android-check-icon ${status.exact ? "ok" : "warn"}`}>
-                  {status.exact ? "✓" : "!"}
+                  {status.exact ? <Check size={14} /> : <AlertCircle size={14} />}
                 </span>
                 <span>Alarmas exactas (Android)</span>
               </div>
@@ -117,7 +118,7 @@ export function AndroidAlerts() {
             <div className="android-check-item">
               <div className="android-check-info">
                 <span className={`android-check-icon ${status.battery ? "ok" : "warn"}`}>
-                  {status.battery ? "✓" : "⚙"}
+                  {status.battery ? <Check size={14} /> : <Settings size={14} />}
                 </span>
                 <span>Ahorro de batería (Xiaomi / Samsung)</span>
               </div>
@@ -134,19 +135,19 @@ export function AndroidAlerts() {
           {/* Banner de estado */}
           {status.error ? (
             <div className="android-banner-status warn" role="alert">
-              <div className="android-banner-tit">⚠️ Requiere atención</div>
+              <div className="android-banner-tit"><AlertTriangle size={15} style={{ verticalAlign: -2, marginRight: 6 }} />Requiere atención</div>
               <div className="android-banner-sub">Último inconveniente: {status.error}</div>
             </div>
           ) : !permissions ? (
             <div className="android-banner-status warn" role="alert">
-              <div className="android-banner-tit">⚠️ Faltan permisos del sistema</div>
+              <div className="android-banner-tit"><AlertCircle size={15} style={{ verticalAlign: -2, marginRight: 6 }} />Faltan permisos del sistema</div>
               <div className="android-banner-sub">
                 Concedé las notificaciones y alarmas exactas para que el teléfono despierte y suene al momento del rezo.
               </div>
             </div>
           ) : !status.enabled ? (
             <div className="android-banner-status warn" role="status">
-              <div className="android-banner-tit">○ Avisos desactivados</div>
+              <div className="android-banner-tit">Avisos desactivados</div>
               <div className="android-banner-sub">
                 Los permisos están listos. Tocá «Activar avisos» para programar las alarmas en este teléfono.
               </div>
@@ -168,7 +169,8 @@ export function AndroidAlerts() {
             disabled={busy || !status.notifications}
             onClick={() => void action("test")}
           >
-            🔔 {busy ? "Enviando…" : "Probar aviso y sonido ahora"}
+            <Bell size={16} style={{ verticalAlign: -2, marginRight: 6 }} />
+            {busy ? "Enviando…" : "Probar aviso y sonido ahora"}
           </button>
           {feedback && <p role="status" className="nota" style={{ fontWeight: 600, color: "var(--acento)" }}>{feedback}</p>}
           <p className="nota">

@@ -6,13 +6,13 @@ App de escritorio **tray-first** para Linux y Windows: el tray es la app — hor
 
 ## Estado
 
-✅ **v0.1.27 para Linux, Windows y Android** — ganchos NSIS para cierre automático de instancias en segundo plano durante instalación, actualización y desinstalación en Windows, test de ciclo de vida completo en CI, sobre los widgets nativos para Android con reloj en vivo, actualización configurable al minuto, selector con previsualizaciones y corrección de recortes, la ubicación GPS de alta precisión con geocodificación inversa, el widget solar, el respaldo y sincronización con Google Drive en Android (Wave 2) y motor central unificado, los permisos guiados, el seguimiento de rezos, la pausa de avisos, la guía con acompañamiento, el lector del Qur’an con recitación, el tray con estados, el scheduler 24/7, el cálculo local por FFI y la biblioteca de muecines. Descargas: `.deb`, `.AppImage`, instalador de Windows x64 y APK de Android en [Releases](https://github.com/MarcosRehtanz/adhan-companion/releases/latest). Ver [notas de la versión](docs/releases/v0.1.27.md) y [Changelog](CHANGELOG.md).
+✅ **v0.2.0 para Linux, Windows y Android** — nuevo módulo «Árabe coránico» (palabra del día, alfabeto, harakat, vocabulario por niveles, flashcards mnemotécnicas con autoevaluación y racha de estudio), integración interactiva con el lector del Qur’an (resaltado de términos clave, glosario modal al toque y navegación bidireccional), tarjeta destacada en Hoy, tipografía moderna Poppins 100% offline, blindaje de alarmas en Android, ganchos NSIS para cierre automático en Windows, widgets nativos con reloj en vivo, ubicación GPS de alta precisión, respaldo y sincronización con Google Drive (Wave 2) y motor unificado. Descargas: `.deb`, `.AppImage`, instalador de Windows x64 y APK de Android en [Releases](https://github.com/MarcosRehtanz/adhan-companion/releases/latest). Ver [notas de la versión](docs/releases/v0.2.0.md) y [Changelog](CHANGELOG.md).
 
 ## Instalar (Ubuntu, sin toolchain)
 
 ```bash
 # Descargá el .deb más reciente desde la página de Releases y luego:
-sudo apt install "./Adhan.Companion_0.1.27_amd64.deb"
+sudo apt install "./Adhan.Companion_0.2.0_amd64.deb"
 ```
 
 Queda como app nativa: tray en el menú, autostart, single-instance y config en `~/.config/adhan-companion/config.json`.
@@ -38,6 +38,13 @@ La ejecución manual (`workflow_dispatch`) permite validar los builds y descarga
 - **Seguimiento con calendario**: marcá los rezos del día (o de días pasados), registro append-only en `registro.jsonl`.
 - Config: ubicación (sugerencia por IP con cadena de 3 proveedores), método (MWL/ISNA/Egypt/…), madhab, offsets, audio por rezo.
 - 24/7 real: autostart, single-instance, recálculo a medianoche y al reanudar del sleep.
+
+## Novedades de v0.2.0
+
+- **Módulo integral de «Árabe coránico»:** sección completa para aprender el vocabulario del Sagrado Corán, con la palabra del día (audio, transliteración fonética y referencia coránica), ruta de aprendizaje estructurada (alfabeto de 28 letras, signos de vocalización y niveles temáticos con progreso porcentual) y sistema de tarjetas mnemotécnicas (Flashcards con animación 3D de giro, autoevaluación en 3 niveles, racha diaria y persistencia local sin conexión).
+- **Integración profunda con el Lector del Qur’an:** detección automática y resaltado de palabras clave en el texto árabe de las aleyas, glosario interactivo al tocar cualquier término resaltado (con significado, audio y guardado en favoritos) y navegación bidireccional inmediata («Abrir en el Qur’an») desde la ruta de estudio hasta la aleya correspondiente con desplazamiento automático.
+- **Tarjeta de estudio en «Hoy»:** acceso directo y visualización de la palabra del día desde la pantalla principal.
+- **Tipografía moderna Poppins (100% offline):** toda la interfaz en español actualizada a la familia Poppins en formato WOFF2 local, sin dependencias externas ni telemetría, preservando la tipografía tradicional Uthmanic para los textos árabes.
 
 ## Novedades de v0.1.26
 

@@ -95,11 +95,16 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
         format!("No se pudo reemplazar el archivo de audio: {e}")
     })
 }
+fn default_speed() -> f32 {
+    1.0
+}
 #[derive(Clone, Serialize, Deserialize)]
 struct Saved {
     edition: String,
     last: Option<Position>,
     volume: u8,
+    #[serde(default = "default_speed")]
+    speed: f32,
 }
 #[derive(Clone, Serialize, Deserialize)]
 struct Receipt {
@@ -133,6 +138,8 @@ struct Inner {
     #[cfg(desktop)]
     session: u64,
     #[cfg(desktop)]
+    single: bool,
+    #[cfg(desktop)]
     player: Option<Arc<rodio::Player>>,
     download: Download,
 }
@@ -155,10 +162,10 @@ fn engine() -> Result<&'static Arc<Engine>, String> {
         }
         let saved: Saved = match fs::read(state_path()) {
             Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| format!("El estado de escucha no es válido; se conservó el archivo: {e}"))?,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Saved { edition: EDITION.into(), last: None, volume: 70 },
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Saved { edition: EDITION.into(), last: None, volume: 70, speed: 1.0 },
             Err(e) => return Err(format!("No se pudo leer el punto de escucha: {e}")),
         };
-        if saved.edition != EDITION || saved.volume > 100 { return Err("El estado de escucha tiene una edición o volumen inválidos; se conservó el archivo.".into()); }
+        if saved.edition != EDITION || saved.volume > 100 || !(0.5..=2.0).contains(&saved.speed) { return Err("El estado de escucha tiene una edición, volumen o velocidad inválidos; se conservó el archivo.".into()); }
         if let Some(p) = saved.last { number(p)?; }
         Ok(Arc::new(Engine {
             inner: Mutex::new(Inner {
@@ -173,6 +180,8 @@ fn engine() -> Result<&'static Arc<Engine>, String> {
                 interrupted: false,
                 #[cfg(desktop)]
                 session: 0,
+                #[cfg(desktop)]
+                single: false,
                 #[cfg(desktop)]
                 player: None,
                 download: Download::default(),
@@ -411,7 +420,7 @@ fn fail(e: &Engine, session: u64, error: String) {
     }
 }
 #[cfg(desktop)]
-fn playback(e: Arc<Engine>, session: u64, mut p: Position) {
+fn playback(e: Arc<Engine>, session: u64, mut p: Position, single: bool) {
     let result = (|| -> Result<(), String> {
         let mut device = rodio::DeviceSinkBuilder::open_default_sink()
             .map_err(|e| format!("Dispositivo de audio: {e}"))?;
@@ -434,7 +443,7 @@ fn playback(e: Arc<Engine>, session: u64, mut p: Position) {
                 Some(bytes) => bytes,
                 None => fetch(p, || e.inner.lock().map_or(true, |i| i.session != session))?,
             };
-            let source = decode(bytes)?;
+            let raw_source = decode(bytes)?;
             let player = Arc::new(rodio::Player::connect_new(device.mixer()));
             {
                 let _coordinate = crate::audio::COORDINATION
@@ -447,10 +456,12 @@ fn playback(e: Arc<Engine>, session: u64, mut p: Position) {
                 if i.session != session {
                     return Ok(());
                 }
-                let mut saved = i.saved.clone();
-                saved.last = Some(p);
-                save(&saved)?;
-                i.saved = saved;
+                if !single {
+                    let mut saved = i.saved.clone();
+                    saved.last = Some(p);
+                    save(&saved)?;
+                    i.saved = saved;
+                }
                 if crate::audio::is_playing() {
                     i.phase = "paused".into();
                     i.interrupted = true;
@@ -460,8 +471,13 @@ fn playback(e: Arc<Engine>, session: u64, mut p: Position) {
                 } else {
                     i.phase = "playing".into();
                 }
+                use rodio::Source;
+                let speed = i.saved.speed;
+                crate::log!("quran_audio playback {}:{} speed={speed}", p.sura, p.aya);
                 player.set_volume(i.saved.volume as f32 / 100.0);
-                player.append(source);
+                // Aplicar la velocidad directamente sobre el Source antes de append()
+                // para que SampleRateConverter de rodio 0.23 reciba el sample_rate ajustado.
+                player.append(raw_source.speed(speed));
                 i.player = Some(player.clone());
             }
             loop {
@@ -477,8 +493,11 @@ fn playback(e: Arc<Engine>, session: u64, mut p: Position) {
                 // No avanzar mientras una pausa coincide con el final de un archivo.
                 if i.phase != "paused" && player.empty() {
                     i.player = None;
-                    if p.aya == count(p.sura)? {
-                        i.phase = "finished".into();
+                    if single || p.aya == count(p.sura)? {
+                        i.phase = if single { "stopped" } else { "finished" }.into();
+                        if single {
+                            i.position = None;
+                        }
                         return Ok(());
                     }
                     p.aya += 1;
@@ -492,7 +511,7 @@ fn playback(e: Arc<Engine>, session: u64, mut p: Position) {
     }
 }
 #[cfg(desktop)]
-fn start(p: Position, preserve_pause: bool) -> Result<(), String> {
+fn start(p: Position, preserve_pause: bool, single: bool) -> Result<(), String> {
     number(p)?;
     let e = engine()?.clone();
     let session = {
@@ -511,6 +530,7 @@ fn start(p: Position, preserve_pause: bool) -> Result<(), String> {
         }
         let paused = preserve_pause && i.phase == "paused";
         i.session += 1;
+        i.single = single;
         i.position = Some(p);
         i.phase = if paused { "paused" } else { "loading" }.into();
         i.error.clear();
@@ -519,7 +539,7 @@ fn start(p: Position, preserve_pause: bool) -> Result<(), String> {
         }
         i.session
     };
-    std::thread::spawn(move || playback(e, session, p));
+    std::thread::spawn(move || playback(e, session, p, single));
     Ok(())
 }
 #[cfg(desktop)]
@@ -663,10 +683,10 @@ pub fn status(sura: u16) -> Result<serde_json::Value, String> {
         .lock()
         .map_err(|_| "No se pudo acceder a la escucha.")?;
     #[cfg(desktop)]
-    let value = serde_json::json!({ "phase": i.phase, "position": i.position, "last": i.saved.last, "volume": i.saved.volume, "error": i.error, "interrupted": i.interrupted, "download": i.download, "offline": offline, "storage_error": storage_error });
+    let value = serde_json::json!({ "phase": i.phase, "position": i.position, "last": i.saved.last, "volume": i.saved.volume, "speed": i.saved.speed, "error": i.error, "interrupted": i.interrupted, "download": i.download, "offline": offline, "storage_error": storage_error });
     #[cfg(target_os = "android")]
     let value = {
-        let mut value = serde_json::json!({ "last": i.saved.last, "volume": i.saved.volume, "download": i.download, "offline": offline, "storage_error": storage_error });
+        let mut value = serde_json::json!({ "last": i.saved.last, "volume": i.saved.volume, "speed": i.saved.speed, "download": i.download, "offline": offline, "storage_error": storage_error });
         // El servicio nativo informa la sesión; nunca se consulta con el estado bloqueado.
         drop(i);
         let session = native("state", serde_json::json!({}))?;
@@ -697,6 +717,7 @@ pub fn control(
     sura: Option<u16>,
     aya: Option<u16>,
     volume: Option<u8>,
+    speed: Option<f32>,
 ) -> Result<(), String> {
     let e = engine()?;
     match action {
@@ -720,6 +741,46 @@ pub fn control(
             }
             #[cfg(target_os = "android")]
             native("volume", serde_json::json!({ "volume": volume }))?;
+            Ok(())
+        }
+        "speed" => {
+            crate::log!("quran_audio control speed={speed:?}");
+            let speed = speed
+                .filter(|s| (0.5..=2.0).contains(s))
+                .ok_or("Velocidad fuera de rango (0.5x - 2.0x).")?;
+            #[cfg(desktop)]
+            let restart = {
+                let mut i = e
+                    .inner
+                    .lock()
+                    .map_err(|_| "No se pudo acceder a la escucha.")?;
+                let mut saved = i.saved.clone();
+                saved.speed = speed;
+                save(&saved)?;
+                i.saved = saved;
+                if i.phase == "playing" {
+                    i.position.map(|p| (p, i.single))
+                } else {
+                    None
+                }
+            };
+            #[cfg(desktop)]
+            if let Some((pos, single)) = restart {
+                start(pos, false, single)?;
+            }
+            #[cfg(target_os = "android")]
+            {
+                let mut i = e
+                    .inner
+                    .lock()
+                    .map_err(|_| "No se pudo acceder a la escucha.")?;
+                let mut saved = i.saved.clone();
+                saved.speed = speed;
+                save(&saved)?;
+                i.saved = saved;
+                drop(i);
+                native("speed", serde_json::json!({ "speed": speed }))?;
+            }
             Ok(())
         }
         "download" => download(sura.ok_or("Falta la sura.")?),
@@ -765,6 +826,15 @@ fn playback_control(e: &Engine, action: &str, sura: Option<u16>, aya: Option<u16
                 aya: aya.ok_or("Falta la aleya.")?,
             },
             false,
+            false,
+        ),
+        "play_single" => start(
+            Position {
+                sura: sura.ok_or("Falta la sura.")?,
+                aya: aya.ok_or("Falta la aleya.")?,
+            },
+            false,
+            true,
         ),
         "stop" => {
             stop();
@@ -813,7 +883,7 @@ fn playback_control(e: &Engine, action: &str, sura: Option<u16>, aya: Option<u16
                     .map_err(|_| "No se pudo acceder a la escucha.")?;
                 (i.position, i.saved.last)
             };
-            start(target(action, current, last)?, matches!(action, "previous" | "next"))
+            start(target(action, current, last)?, matches!(action, "previous" | "next"), false)
         }
         _ => Err("Acción de recitación desconocida.".into()),
     }
@@ -827,17 +897,19 @@ fn native(action: &str, mut args: serde_json::Value) -> Result<serde_json::Value
 }
 #[cfg(target_os = "android")]
 fn playback_control(e: &Engine, action: &str, sura: Option<u16>, aya: Option<u16>) -> Result<(), String> {
-    let start = |p: Position, keep_pause: bool| -> Result<(), String> {
+    let start = |p: Position, keep_pause: bool, single: bool| -> Result<(), String> {
         number(p)?;
-        let volume = e
-            .inner
-            .lock()
-            .map_err(|_| "No se pudo acceder a la escucha.")?
-            .saved
-            .volume;
+        let (volume, speed) = {
+            let i = e
+                .inner
+                .lock()
+                .map_err(|_| "No se pudo acceder a la escucha.")?;
+            (i.saved.volume, i.saved.speed)
+        };
+        let end_aya = if single { p.aya } else { count(p.sura)? };
         native(
             "play",
-            serde_json::json!({ "sura": p.sura, "aya": p.aya, "count": count(p.sura)?, "volume": volume, "keep": keep_pause }),
+            serde_json::json!({ "sura": p.sura, "aya": p.aya, "count": end_aya, "volume": volume, "speed": speed, "keep": keep_pause }),
         )
         .map(|_| ())
     };
@@ -848,6 +920,15 @@ fn playback_control(e: &Engine, action: &str, sura: Option<u16>, aya: Option<u16
                 aya: aya.ok_or("Falta la aleya.")?,
             },
             false,
+            false,
+        ),
+        "play_single" => start(
+            Position {
+                sura: sura.ok_or("Falta la sura.")?,
+                aya: aya.ok_or("Falta la aleya.")?,
+            },
+            false,
+            true,
         ),
         "stop" | "pause" | "resume" => native(action, serde_json::json!({})).map(|_| ()),
         "previous" | "next" | "retry" | "retake" => {
@@ -860,7 +941,7 @@ fn playback_control(e: &Engine, action: &str, sura: Option<u16>, aya: Option<u16
                 .map_err(|_| "No se pudo acceder a la escucha.")?
                 .saved
                 .last;
-            start(target(action, current, last)?, matches!(action, "previous" | "next"))
+            start(target(action, current, last)?, matches!(action, "previous" | "next"), false)
         }
         _ => Err("Acción de recitación desconocida.".into()),
     }
@@ -934,4 +1015,99 @@ pub extern "system" fn Java_io_github_marcosrehtanz_adhancompanion_experimental_
     if !matches!(result, Ok(Ok(()))) {
         let _ = env.throw_new("java/lang/IllegalStateException", "No se pudo guardar el punto de escucha.");
     }
+}
+
+#[cfg(desktop)]
+static WORD_SESSION: AtomicU64 = AtomicU64::new(0);
+
+/// Descarga (con caché local) y reproduce la pronunciación de una palabra o letra árabe en escritorio.
+#[cfg(desktop)]
+pub fn play_arabic_word(text: &str) -> Result<(), String> {
+    let clean = text.trim();
+    if clean.is_empty() {
+        return Err("Texto vacío.".into());
+    }
+    let session = WORD_SESSION.fetch_add(1, Ordering::SeqCst) + 1;
+    let hash = format!("{:x}", Sha256::digest(clean.as_bytes()));
+    let dir = crate::config::config_dir().join("arabic-audio");
+    fs::create_dir_all(&dir).map_err(|e| format!("No se pudo crear la carpeta de audio: {e}"))?;
+    let cached_file = dir.join(format!("{hash}.mp3"));
+
+    let bytes = if let Ok(data) = fs::read(&cached_file) {
+        data
+    } else {
+        use std::fmt::Write;
+        let mut encoded = String::with_capacity(clean.len() * 3);
+        for b in clean.as_bytes() {
+            let _ = write!(encoded, "%{b:02X}");
+        }
+        let tts_url = format!(
+            "https://translate.google.com/translate_tts?ie=UTF-8&tl=ar&client=tw-ob&q={encoded}"
+        );
+        let temp = transfer_path()?;
+        let out = Command::new("curl")
+            .args([
+                "--disable",
+                "--fail",
+                "--silent",
+                "--show-error",
+                "--proto",
+                "=https",
+                "--connect-timeout",
+                "8",
+                "--max-time",
+                "15",
+                "-A",
+                "Mozilla/5.0",
+                "-o",
+            ])
+            .arg(&temp)
+            .arg(&tts_url)
+            .output()
+            .map_err(|e| format!("No se pudo ejecutar curl: {e}"))?;
+        if !out.status.success() {
+            let _ = fs::remove_file(&temp);
+            let msg = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            return Err(if msg.is_empty() {
+                "No se pudo descargar la pronunciación (verificá la conexión).".into()
+            } else {
+                format!("No se pudo descargar la pronunciación: {msg}")
+            });
+        }
+        let data = fs::read(&temp).map_err(|e| {
+            let _ = fs::remove_file(&temp);
+            format!("No se pudo leer el audio descargado: {e}")
+        })?;
+        let _ = fs::remove_file(&temp);
+        let mut dec = decode(data.clone())?;
+        if dec.next().is_none() {
+            return Err("El audio de pronunciación no es válido.".into());
+        }
+        let _ = atomic_write(&cached_file, &data);
+        data
+    };
+
+    if WORD_SESSION.load(Ordering::SeqCst) != session {
+        return Ok(());
+    }
+
+    let source = decode(bytes)?;
+    let mut device = rodio::DeviceSinkBuilder::open_default_sink()
+        .map_err(|e| format!("Dispositivo de audio: {e}"))?;
+    device.log_on_drop(false);
+    let player = rodio::Player::connect_new(device.mixer());
+    let vol = engine()
+        .ok()
+        .and_then(|e| e.inner.lock().ok().map(|i| i.saved.volume))
+        .unwrap_or(70);
+    player.set_volume(vol as f32 / 100.0);
+    player.append(source);
+    while !player.empty() {
+        if WORD_SESSION.load(Ordering::SeqCst) != session {
+            player.stop();
+            return Ok(());
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    Ok(())
 }

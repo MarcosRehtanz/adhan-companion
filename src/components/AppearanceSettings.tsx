@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Check } from "lucide-react";
 export type Appearance = { theme: "light" | "dark" | "system"; accent: "teal" | "blue" | "violet" | "rose" | "amber" };
 export const DEFAULT_APPEARANCE: Appearance = { theme: "light", accent: "teal" };
 export const themes = { light: "Claro", dark: "Oscuro", system: "Seguir al sistema" };
@@ -31,7 +32,7 @@ export function AppearanceSettings({ value, disabled = false, editing, onEdit, o
     <div className="panel-heading"><div><h2>Apariencia</h2><p>Tema y color de acento de la aplicación.</p></div>{!editing && <button className="edit-button" disabled={disabled} onClick={onEdit}>Editar apariencia</button>}</div>
     {editing ? <div className="editor">
       <label>Tema<select value={value.theme} onChange={e => onChange({ ...value, theme: e.target.value as Appearance["theme"] })}>{Object.entries(themes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-      <fieldset className="appearance-colors"><legend>Color de acento</legend>{Object.entries(palettes).map(([key, p]) => <button key={key} type="button" aria-pressed={value.accent === key} onClick={() => onChange({ ...value, accent: key as Appearance["accent"] })}><span className="color-swatch" style={{ background: p.solid }} />{p.name}{value.accent === key && <span aria-hidden="true"> ✓</span>}</button>)}</fieldset>
+      <fieldset className="appearance-colors"><legend>Color de acento</legend>{Object.entries(palettes).map(([key, p]) => <button key={key} type="button" aria-pressed={value.accent === key} onClick={() => onChange({ ...value, accent: key as Appearance["accent"] })}><span className="color-swatch" style={{ background: p.solid }} />{p.name}{value.accent === key && <Check size={12} style={{ verticalAlign: -1, marginLeft: 4 }} />}</button>)}</fieldset>
       <p className="nota">Vista previa en toda la ventana. Guardar conserva la elección; Cancelar restaura la apariencia anterior.</p>
       <div className="editor-actions"><button className="secondary-button" disabled={value.theme === DEFAULT_APPEARANCE.theme && value.accent === DEFAULT_APPEARANCE.accent} onClick={() => onChange(DEFAULT_APPEARANCE)}>Restablecer predeterminados</button><button className="secondary-button" onClick={onCancel}>Cancelar</button></div>
     </div> : <div className="read-grid"><div><span>Tema</span><b>{themes[value.theme]}</b></div><div><span>Color de acento</span><b className="appearance-summary"><span className="color-swatch" style={{ background: palettes[value.accent].solid }} />{palettes[value.accent].name}</b></div></div>}

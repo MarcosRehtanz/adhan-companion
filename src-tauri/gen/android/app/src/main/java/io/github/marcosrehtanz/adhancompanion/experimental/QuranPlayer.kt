@@ -41,6 +41,7 @@ object QuranPlayer {
     private var name = ""
     private var count = 0
     private var volume = 70
+    private var speed = 1.0f
     private var ducked = false
     private var token = 0
     private var player: MediaPlayer? = null
@@ -74,7 +75,7 @@ object QuranPlayer {
         .put("error", error).put("interrupted", interrupted)
         .put("notifications", PrayerAlarms.notifications(c))
 
-    fun play(c: Context, sura: Int, aya: Int, count: Int, volume: Int, keep: Boolean) = onMain {
+    fun play(c: Context, sura: Int, aya: Int, count: Int, volume: Int, speed: Float, keep: Boolean) = onMain {
         app = c.applicationContext
         check(PrayerAlarms.notifications(app)) { "Permití las notificaciones de la app para escuchar: desde ahí podés pausar o detener la recitación." }
         check(!PrayerAudioService.active) { "Hay un aviso de rezo activo. Esperá o detenelo antes de escuchar." }
@@ -82,6 +83,7 @@ object QuranPlayer {
         val paused = keep && phase == "paused"
         if (!paused) check(requestFocus()) { "Otra aplicación tiene prioridad sobre el audio." }
         this.sura = sura; this.aya = aya; this.count = count; this.volume = volume.coerceIn(0, 100)
+        this.speed = speed.coerceIn(0.5f, 2.0f)
         error = ""
         if (!paused) interrupted = false
         phase = if (paused) "paused" else "loading"
@@ -104,6 +106,7 @@ object QuranPlayer {
     }
     fun stop() = onMain { end("stopped") }
     fun volume(value: Int) = onMain { volume = value.coerceIn(0, 100); applyVolume() }
+    fun speed(value: Float) = onMain { speed = value.coerceIn(0.5f, 2.0f); applySpeed() }
 
     private fun pauseNow(byAlert: Boolean) {
         if (!active) return
@@ -142,6 +145,7 @@ object QuranPlayer {
                 if (player !== it) return@setOnPreparedListener
                 prepared = true
                 applyVolume()
+                applySpeed()
                 val (s, a) = sura to aya
                 io.execute { runCatching { QuranNative.listened(s, a) } }
                 if (phase == "loading") { it.start(); phase = "playing" }
@@ -182,6 +186,21 @@ object QuranPlayer {
     private fun applyVolume() {
         val level = volume / 100f * if (ducked) 0.3f else 1f
         if (prepared) player?.setVolume(level, level)
+    }
+    private fun applySpeed() {
+        if (prepared) {
+            val media = player ?: return
+            try {
+                if (Build.VERSION.SDK_INT >= 23) {
+                    val wasPlaying = media.isPlaying
+                    val params = try { media.playbackParams } catch (_: Throwable) { PlaybackParams() }
+                    media.playbackParams = params.setSpeed(speed)
+                    if (!wasPlaying && phase == "paused" && media.isPlaying) {
+                        media.pause()
+                    }
+                }
+            } catch (_: Throwable) {}
+        }
     }
     // Entre aleyas no suena nada: sin estos bloqueos, con la pantalla apagada Android puede
     // dormir la CPU o el Wi-Fi antes de cargar la siguiente.

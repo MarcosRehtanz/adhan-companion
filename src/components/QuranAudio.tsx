@@ -32,12 +32,20 @@ export function useQuranAudio(enabled: boolean, sura: number) {
     const timer = window.setInterval(() => { if (!document.hidden) void poll(); }, 1000);
     return () => { active.current = false; sequence.current++; window.clearInterval(timer); };
   }, [enabled, refresh]);
-  const command = useCallback(async (action: string, position?: Position, volume?: number) => {
+  const command = useCallback(async (action: string, position?: Position, volume?: number, speed?: number) => {
     if (requested.current) return false;
     requested.current = true; setBusy(true); setPendingAction({ action, sura: position?.sura ?? sura }); setError("");
     if (action === "cancel") setCancelRequested(true);
     try {
-      await invoke("quran_audio_control", { action, sura: position?.sura ?? sura, aya: position?.aya, volume });
+      if (action === "speed" && speed !== undefined) {
+        await invoke("quran_audio_set_speed", { speed });
+      } else {
+        const payload: Record<string, unknown> = { action, sura: position?.sura ?? sura };
+        if (position?.aya !== undefined) payload.aya = position.aya;
+        if (volume !== undefined) payload.volume = volume;
+        if (speed !== undefined) payload.speed = speed;
+        await invoke("quran_audio_control", payload);
+      }
       await refresh();
       return true;
     } catch (e) { if (active.current) { setError(String(e)); if (action === "cancel") setCancelRequested(false); } return false; }
@@ -51,6 +59,9 @@ const mib = (n: number) => `${(n / 1048576).toFixed(1)} MiB`;
 export function QuranAudio({ audio, position, onLocate }: { audio: QuranAudioController; position: Position; onLocate: (position: Position) => void }) {
   const { state, command, busy, error, pendingAction, statusError, refresh } = audio;
   const [volume, setVolume] = useState<number | null>(null);
+  const [speed, setSpeed] = useState<number | null>(null);
+  const [speedSaving, setSpeedSaving] = useState(false);
+  const [speedError, setSpeedError] = useState("");
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const optionsButton = useRef<HTMLButtonElement>(null);
@@ -60,6 +71,7 @@ export function QuranAudio({ audio, position, onLocate }: { audio: QuranAudioCon
   function closeOptions() {
     setOptionsOpen(false);
     setVolume(null);
+    setSpeed(null);
     optionsButton.current?.focus();
   }
   const downloading = state?.download.phase === "downloading";
@@ -71,7 +83,7 @@ export function QuranAudio({ audio, position, onLocate }: { audio: QuranAudioCon
   const hasPlaybackPosition = !!state?.position && (sessionActive || state.phase === "error");
   const shown = hasPlaybackPosition ? state!.position! : position;
   const primaryLabel = isPlaying ? "Pausar recitación" : state?.phase === "paused" ? "Reanudar recitación" : `Escuchar desde ${positionLabel(position)}`;
-  const alert = error || state?.error;
+  const alert = speedError || error || state?.error;
   if (!slot) return null;
   return createPortal(<section className="quran-player" aria-label="Reproductor del Qur’an" onKeyDown={event => { if (event.key === "Escape" && optionsOpen) { event.stopPropagation(); closeOptions(); } }}>
     {optionsOpen && <div id="quran-audio-options" className="quran-player-options" role="region" aria-labelledby="quran-audio-options-title">
@@ -81,6 +93,7 @@ export function QuranAudio({ audio, position, onLocate }: { audio: QuranAudioCon
           <h3><Volume2 size={15} /> Escucha</h3>
           <p>Shahriar Parhizgar · recitación en árabe</p>
           {state && (volume === null ? <p>Volumen <b>{state.volume}%</b> <button className="link-button" onClick={() => setVolume(state.volume)}>Editar</button></p> : <div className="editor"><label>Volumen · {volume}%<input type="range" min="0" max="100" value={volume} onChange={e => setVolume(Number(e.target.value))} /></label><div className="editor-actions"><button className="secondary-button" disabled={busy} onClick={() => setVolume(null)}>Cancelar</button><button className="secondary-button" disabled={busy} onClick={async () => { if (await command("volume", undefined, volume)) setVolume(null); }}>Guardar</button></div></div>)}
+          {state && (speed === null ? <p>Velocidad <b>{Number((state.speed ?? 1).toFixed(2))}x</b> <button className="link-button" onClick={() => { setSpeedError(""); setSpeed(state.speed ?? 1); }}>Editar</button></p> : <div className="editor"><label>Velocidad · {Number(speed.toFixed(2))}x<input type="range" min="0.5" max="2.0" step="0.05" value={speed} onChange={e => setSpeed(Math.round(Number(e.target.value) * 100) / 100)} /></label><div className="quran-speed-presets">{[0.75, 0.85, 1, 1.25, 1.5].map(preset => (<button key={preset} type="button" className={`quran-speed-chip ${Math.abs(speed - preset) < 0.01 ? "active" : ""}`} onClick={() => setSpeed(preset)}>{preset}x</button>))}</div><div className="editor-actions"><button className="secondary-button" disabled={busy || speedSaving} onClick={() => { setSpeedError(""); setSpeed(null); }}>Cancelar</button><button className="secondary-button" disabled={busy || speedSaving} onClick={async () => { setSpeedSaving(true); setSpeedError(""); try { await invoke("quran_audio_set_speed", { speed }); await refresh(); setSpeed(null); } catch (e) { setSpeedError(String(e)); } finally { setSpeedSaving(false); } }}>Guardar</button></div></div>)}
           {state?.last && <div className="quran-last-listened"><span>Última escucha</span><p>{positionLabel(state.last)}</p><button className="link-button" disabled={busy} onClick={() => void command("retake")}>Retomar escucha</button></div>}
         </div>
         <div className="quran-option-block">
@@ -114,7 +127,7 @@ export function QuranAudio({ audio, position, onLocate }: { audio: QuranAudioCon
     {state?.notifications === false && <div className="quran-player-alert" role="alert"><span>Para escuchar, permití las notificaciones de la app: desde ahí podés pausar o detener la recitación.</span><button className="link-button" disabled={busy} onClick={() => void invoke("android_alert_status", { action: "notifications" }).then(refresh, refresh)}>Permitir notificaciones</button></div>}
     {alert && <div className="quran-player-alert" role="alert"><span>{alert}</span>{state?.phase === "error" && <button className="link-button" disabled={busy} onClick={() => void command("retry")}>Reintentar aleya</button>}</div>}
     <div className="quran-player-bar">
-      <div className="quran-player-track"><span className="quran-player-mark" aria-hidden="true"><Volume2 size={19} /></span><div><button className="quran-player-position" title={hasPlaybackPosition ? "Ver aleya de la recitación" : "Ver aleya seleccionada"} onClick={() => onLocate(shown)}><b>{SURAS[shown.sura - 1].name}</b><span>{shown.sura}:{shown.aya}</span></button><p>Parhizgar <span aria-hidden="true">·</span> <span role="status">{state?.interrupted ? "Pausada por aviso de rezo" : !state ? "Conectando…" : sessionActive ? labels[state.phase] : state.phase === "error" ? "Error de reproducción" : "Escuchar desde aquí"}</span></p></div></div>
+      <div className="quran-player-track"><span className="quran-player-mark" aria-hidden="true"><Volume2 size={19} /></span><div><button className="quran-player-position" title={hasPlaybackPosition ? "Ver aleya de la recitación" : "Ver aleya seleccionada"} onClick={() => onLocate(shown)}><b>{SURAS[shown.sura - 1].name}</b><span>{shown.sura}:{shown.aya}</span></button><p>Parhizgar{state && state.speed && state.speed !== 1 ? <span className="quran-speed-badge">{Number(state.speed.toFixed(2))}x</span> : null} <span aria-hidden="true">·</span> <span role="status">{state?.interrupted ? "Pausada por aviso de rezo" : !state ? "Conectando…" : sessionActive ? labels[state.phase] : state.phase === "error" ? "Error de reproducción" : "Escuchar desde aquí"}</span></p></div></div>
       <div className="quran-player-controls" role="group" aria-label="Controles de recitación">
         <button className="quran-player-icon" title="Aleya anterior" aria-label="Aleya anterior" disabled={busy || !sessionActive || !state?.position || state.position.aya === 1} onClick={() => void command("previous")}><SkipBack size={17} /></button>
         <button className="quran-player-icon quran-player-play" title={primaryLabel} aria-label={primaryLabel} disabled={busy || !state} onClick={() => void command(isPlaying ? "pause" : state?.phase === "paused" ? "resume" : "play", position)}>{isPlaying ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />}</button>

@@ -434,11 +434,29 @@ async fn quran_audio_status(sura: u16) -> Result<serde_json::Value, String> {
     { let _ = sura; Err("La recitación no está disponible en esta plataforma.".into()) }
 }
 #[tauri::command]
-async fn quran_audio_control(action: String, sura: Option<u16>, aya: Option<u16>, volume: Option<u8>) -> Result<(), String> {
+async fn quran_audio_control(action: String, sura: Option<u16>, aya: Option<u16>, volume: Option<u8>, speed: Option<f32>) -> Result<(), String> {
+    log!("IPC quran_audio_control: action={action} sura={sura:?} aya={aya:?} volume={volume:?} speed={speed:?}");
     #[cfg(any(desktop, target_os = "android"))]
-    { tauri::async_runtime::spawn_blocking(move || quran_audio::control(&action, sura, aya, volume)).await.map_err(|e| e.to_string())? }
+    { tauri::async_runtime::spawn_blocking(move || quran_audio::control(&action, sura, aya, volume, speed)).await.map_err(|e| e.to_string())? }
     #[cfg(not(any(desktop, target_os = "android")))]
-    { let _ = (action, sura, aya, volume); Err("La recitación no está disponible en esta plataforma.".into()) }
+    { let _ = (action, sura, aya, volume, speed); Err("La recitación no está disponible en esta plataforma.".into()) }
+}
+
+#[tauri::command]
+async fn quran_audio_set_speed(speed: f32) -> Result<(), String> {
+    log!("IPC quran_audio_set_speed: speed={speed}");
+    #[cfg(any(desktop, target_os = "android"))]
+    { tauri::async_runtime::spawn_blocking(move || quran_audio::control("speed", None, None, None, Some(speed))).await.map_err(|e| e.to_string())? }
+    #[cfg(not(any(desktop, target_os = "android")))]
+    { let _ = speed; Err("La recitación no está disponible en esta plataforma.".into()) }
+}
+
+#[tauri::command]
+async fn play_arabic_word(text: String) -> Result<(), String> {
+    #[cfg(desktop)]
+    { tauri::async_runtime::spawn_blocking(move || quran_audio::play_arabic_word(&text)).await.map_err(|e| e.to_string())? }
+    #[cfg(not(desktop))]
+    { let _ = text; Err("use_web".into()) }
 }
 
 // Toggle real de autostart del plugin (checkbox de la tab Avanzado)
@@ -502,6 +520,8 @@ pub fn run() {
         android_acompanar,
         quran_audio_status,
         quran_audio_control,
+        quran_audio_set_speed,
+        play_arabic_word,
         quran::get_quran_reader,
         quran::update_quran_reader,
         get_schedule,
@@ -548,6 +568,8 @@ pub fn run() {
         android_acompanar,
         quran_audio_status,
         quran_audio_control,
+        quran_audio_set_speed,
+        play_arabic_word,
         quran::get_quran_reader,
         quran::update_quran_reader,
         get_schedule,

@@ -12,7 +12,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import {
   Settings, Pencil, BookOpen, Sun, Ellipsis, ChevronLeft, ChevronRight,
-  LocateFixed, Navigation, CheckCircle2, AlertCircle, ListChecks, CalendarCheck, type LucideIcon,
+  LocateFixed, Navigation, CheckCircle2, AlertCircle, ListChecks, CalendarCheck, Check, Languages, type LucideIcon,
 } from "lucide-react";
 import type { Schedule, Stats } from "./types";
 import { NumberInput } from "./components/NumberInput";
@@ -30,6 +30,7 @@ import { AppearanceSettings, useAppearance, DEFAULT_APPEARANCE, themes, palettes
 import { RamadanSettings, DEFAULT_RAMADAN, type RamadanConfig } from "./components/RamadanSettings";
 import { WidgetSettings, DEFAULT_WIDGET_CONFIG, widgetIntervalLabel, type WidgetConfig } from "./components/WidgetSettings";
 import QuranReader from "./components/QuranReader";
+import { ArabicLearning } from "./components/ArabicLearning";
 import logo from "./assets/logo.png";
 import "./App.css";
 
@@ -41,11 +42,12 @@ const PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
 // Las mismas páginas en el celular y en escritorio; cambia el marco de navegación.
 // Celular (Android y ventanas de hasta 720 px): barra inferior con Hoy, Registro, Qur’an y Más.
 // Escritorio: barra lateral con Hoy, Registro, Calendario islámico, Qur’an y Configuración.
-type Page = "hoy" | "registro" | "quran" | "mas" | "calendario" | "qibla" | "horarios" | "avisos" | "apariencia" | "widgets" | "inicio" | "respaldo" | "actualizaciones" | "acerca" | "guia" | "ramadan";
+type Page = "hoy" | "registro" | "quran" | "mas" | "calendario" | "qibla" | "horarios" | "avisos" | "apariencia" | "widgets" | "inicio" | "respaldo" | "actualizaciones" | "acerca" | "guia" | "ramadan" | "arabe";
 type EditBlock = "apariencia" | "calendario" | "ubicacion" | "calculo" | "adhan" | "ramadan" | "widgets" | null;
 const TABS: { id: Page; label: string; Icon: LucideIcon }[] = [
   { id: "hoy", label: "Hoy", Icon: Sun },
   { id: "registro", label: "Registro", Icon: ListChecks },
+  { id: "arabe", label: "Árabe", Icon: Languages },
   { id: "quran", label: "Qur’an", Icon: BookOpen },
   { id: "mas", label: "Más", Icon: Ellipsis },
 ];
@@ -54,10 +56,11 @@ const SIDEBAR: { id: Page; label: string; Icon: LucideIcon }[] = [
   { id: "registro", label: "Registro", Icon: ListChecks },
   { id: "calendario", label: "Calendario islámico", Icon: CalendarCheck },
   { id: "quran", label: "Qur’an", Icon: BookOpen },
+  { id: "arabe", label: "Árabe coránico", Icon: Languages },
 ];
 const SUBPAGE_TITLES: Partial<Record<Page, string>> = {
   calendario: "Calendario islámico", qibla: "Qibla", horarios: "Ubicación y cálculo", avisos: "Adhan y avisos",
-  ramadan: "Modo Ramadán", apariencia: "Apariencia", widgets: "Widgets de inicio", inicio: "Inicio de sesión", respaldo: "Respaldo y sincronización", guia: "Guía del rezo", actualizaciones: "Actualizaciones", acerca: "Acerca de",
+  ramadan: "Modo Ramadán", apariencia: "Apariencia", widgets: "Widgets de inicio", inicio: "Inicio de sesión", respaldo: "Respaldo y sincronización", guia: "Guía del rezo", arabe: "Árabe coránico", actualizaciones: "Actualizaciones", acerca: "Acerca de",
 };
 
 interface RuntimeInfo { platform: string; config_path: string; background_alerts: boolean; audio_preview: boolean; quran_audio: boolean; google_sync: boolean }
@@ -101,11 +104,12 @@ export default function App() {
   }, []);
   const mobile = isAndroid || narrow;
   // En escritorio el calendario está en la barra lateral; en el celular, dentro de Más.
-  const isSubpage = (p: Page) => p in SUBPAGE_TITLES && !(p === "calendario" && !mobile);
+  const isSubpage = (p: Page) => p in SUBPAGE_TITLES && !(p === "calendario" && !mobile) && p !== "arabe";
   const [page, setPage] = useState<Page>("hoy");
   // Pedido de la tarjeta de Hoy: abrir la guía con ese rezo. Se descarta al salir de la guía.
   const [guiaPedido, setGuiaPedido] = useState<{ rezo: Rezo; n: number } | null>(null);
   useEffect(() => { if (page !== "guia") setGuiaPedido(null); }, [page]);
+  const [quranPedido, setQuranPedido] = useState<{ sura: number; aya: number; n: number } | null>(null);
   // Las subpantallas de «Más» entran al historial: el botón atrás de Android vuelve a «Más».
   const mobileRef = useRef(mobile);
   mobileRef.current = mobile;
@@ -425,7 +429,7 @@ export default function App() {
       {editando === "ubicacion" ? <div className="editor">
         <label>Ciudad<input disabled={detectando || localizando} value={cfg.city} onChange={(e) => upd({ city: e.target.value })} /></label>
         <div className="fila"><label>Latitud<NumberInput disabled={detectando || localizando} min={-90} max={90} step="0.000001" fallback={0} value={cfg.lat} onChange={(lat) => upd({ lat: lat === "" ? 0 : lat })} /></label><label>Longitud<NumberInput disabled={detectando || localizando} min={-180} max={180} step="0.000001" fallback={0} value={cfg.lon} onChange={(lon) => upd({ lon: lon === "" ? 0 : lon })} /></label></div>
-        {gpsAccuracy != null && <p className="gps-badge">✓ Coordenadas fijadas por GPS (precisión ±{gpsAccuracy} m)</p>}
+        {gpsAccuracy != null && <p className="gps-badge"><Check size={14} style={{ verticalAlign: -2, marginRight: 4 }} />Coordenadas fijadas por GPS (precisión ±{gpsAccuracy} m)</p>}
         <div className="fila-botones-ubicacion">
           <button className="test boton-gps" disabled={localizando || detectando} onClick={obtenerUbicacionGPS}><Navigation size={14} />{localizando ? "Obteniendo señal GPS…" : "Usar ubicación precisa del GPS"}</button>
           <button className="test" disabled={detectando || localizando} onClick={detectarPorIP}><LocateFixed size={14} />{detectando ? "Detectando…" : "Sugerir por IP"}</button>
@@ -469,6 +473,7 @@ export default function App() {
   const calendario = scheduleError ? <ResourceError message={scheduleError} onRetry={loadSchedule} /> : hoy ? <IslamicCalendar disabled={!!editando && editando !== "calendario"} today={hoy} config={calendar} editing={editando === "calendario"} onEdit={() => iniciarEdicion("calendario")} onCancel={cancelarEdicion} onChange={(calendar) => upd({ calendar })} /> : <p>Cargando fecha local…</p>;
   const opciones: { id: Page; label: string; value: string }[][] = [[
     ...(GUIA_REZO ? [{ id: "guia" as Page, label: "Guía del rezo", value: "Aprender y repasar cada rezo, paso a paso" }] : []),
+    { id: "arabe" as Page, label: "Árabe coránico", value: "Alfabeto, palabras del rezo, raíces frecuentes y repaso" },
     ...(mobile ? [{ id: "calendario" as Page, label: "Calendario islámico", value: hoy ? hijriLabel(hoy, calendar.adjustment_days) : "Cargando fecha…" }] : []),
     { id: "ramadan", label: "Modo Ramadán", value: cfg.ramadan?.enabled ? `Activo: imsak -${cfg.ramadan.imsak_minutes} min, iftar al Maghrib` : "Desactivado" },
     { id: "qibla", label: "Qibla", value: qibla == null ? "Calculando…" : `${Math.round(qibla)}° desde el norte` },
@@ -480,12 +485,12 @@ export default function App() {
     ...(!isAndroid ? [{ id: "inicio" as Page, label: "Inicio de sesión", value: "Abrir Adhan Companion en la bandeja al iniciar sesión" }] : []),
     // Solo builds con credencial OAuth; las publicadas por la CI todavía no la tienen.
     ...(runtime?.google_sync ? [{ id: "respaldo" as Page, label: "Respaldo y sincronización", value: "Configuración, rezos y lectura en tu cuenta de Google" }] : []),
-    { id: "actualizaciones", label: "Actualizaciones", value: `Versión ${verActual || "0.1.27"}` },
+    { id: "actualizaciones", label: "Actualizaciones", value: `Versión ${verActual || "0.2.0"}` },
     { id: "acerca", label: "Acerca de", value: "Archivo de configuración y fuentes" },
   ]];
 
   const content = <>
-    {page === "quran" && <QuranReader audioAvailable={runtime?.quran_audio ?? false} />}
+    {page === "quran" && <QuranReader audioAvailable={runtime?.quran_audio ?? false} initialPosition={quranPedido} />}
     {page === "hoy" && cfg && enPausa(cfg.follow_up.paused_until, hoy) && <div className="aviso-pausa" role="status"><p>Los avisos están en pausa. Vuelven el {fechaVuelta(cfg.follow_up.paused_until!)}.</p><button className="link-button" onClick={() => go("avisos")}>Ver la pausa</button></div>}
     {page === "hoy" && <Today schedule={schedule} scheduleError={scheduleError} onRetry={loadSchedule} qibla={qibla} qiblaError={qiblaError} android={isAndroid} onOpen={go} onMarked={() => { void loadSchedule(); void loadStats(); }}
       onGuia={GUIA_REZO ? prayer => { setGuiaPedido({ rezo: prayer.toLowerCase() as Rezo, n: Date.now() }); go("guia"); } : undefined} />}
@@ -502,7 +507,7 @@ export default function App() {
         <img src={logo} className="logo-mas" alt="" />
         <div className="marca-mas-texto">
           <h2>Adhan Companion</h2>
-          <span className="version-mas">v{verActual || "0.1.27"}</span>
+          <span className="version-mas">v{verActual || "0.2.0"}</span>
         </div>
       </div>}
       {opciones.map((grupo, i) => <div key={i}>
@@ -522,13 +527,14 @@ export default function App() {
     {page === "widgets" && <div className="page-stack"><WidgetSettings disabled={!!editando && editando !== "widgets"} value={cfg.widget ?? DEFAULT_WIDGET_CONFIG} editing={editando === "widgets"} onEdit={() => iniciarEdicion("widgets")} onCancel={cancelarEdicion} onChange={(widget) => upd({ widget })} /></div>}
     {page === "inicio" && <div className="page-stack"><section className="panel setting-panel"><div className="panel-heading"><div><h2>Inicio de sesión</h2><p>El tray se iniciará automáticamente al iniciar sesión.</p></div></div><AutostartSettings /></section></div>}
     {page === "guia" && GUIA_REZO && <div className="page-stack"><GuiaRezo key={guiaPedido?.n ?? 0} rezoInicial={guiaPedido?.rezo} escuelaInicial={cfg?.method === "Jafari" || cfg?.method === "Tehran" ? "jafari" : cfg?.madhab === "Hanafi" ? "hanafi" : "shafii"} schedule={schedule} scheduleError={scheduleError} android={isAndroid} onMarked={() => { void loadSchedule(); void loadStats(); }} /></div>}
+    {page === "arabe" && <div className="page-stack"><ArabicLearning onOpenAyah={(sura, aya) => { setQuranPedido({ sura, aya, n: Date.now() }); go("quran"); }} /></div>}
     {page === "respaldo" && runtime?.google_sync && <div className="page-stack"><GoogleSync recargado={recargadoDeSync} /></div>}
     {page === "actualizaciones" && <div className="page-stack">{isAndroid ? <AndroidUpdates /> : <DesktopUpdates />}</div>}
     {page === "acerca" && <div className="page-stack">
       <div className="acerca-branding">
         <img src={logo} className="logo-acerca" alt="Adhan Companion" />
         <h2>Adhan Companion</h2>
-        <span className="version-acerca">v{verActual || "0.1.27"}{isAndroid ? " para Android" : ""}</span>
+        <span className="version-acerca">v{verActual || "0.2.0"}{isAndroid ? " para Android" : ""}</span>
       </div>
       <section className="panel setting-panel"><div className="panel-heading"><div><h2>Archivo de configuración</h2><p>Preferencias locales de Adhan Companion.</p></div></div><div className="read-grid"><div><span>Ubicación</span><b><code>{runtime?.config_path ?? "Consultando ubicación…"}</code></b></div><div><span>Compatibilidad</span><b>Schema del nodo</b></div></div></section>
       <p className="nota">Cálculo local con PrayTimes; textos del Qur’an de Tanzil y traducción de Raúl González Bórnez.</p>
@@ -583,7 +589,7 @@ export default function App() {
           <button className={"nav-item " + (section === "mas" ? "activa" : "")} aria-label="Configuración" aria-current={section === "mas" ? "page" : undefined} disabled={saving} onClick={() => go("mas")}>
             <Settings size={17} strokeWidth={2} /><span>Configuración</span>
           </button>
-          <span className="sidebar-version">v{verActual || "0.1.27"}</span>
+          <span className="sidebar-version">v{verActual || "0.2.0"}</span>
         </div>
       </aside>}
       <div className="workspace">

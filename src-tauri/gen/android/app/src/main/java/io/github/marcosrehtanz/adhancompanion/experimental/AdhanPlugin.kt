@@ -36,7 +36,7 @@ import java.util.Locale
 @InvokeArg class OauthStartArgs { lateinit var url: String }
 @InvokeArg class QuranArgs {
     var action: String = "state"; var sura: Int = 0; var aya: Int = 0; var count: Int = 0
-    var volume: Int = 70; var keep: Boolean = false; var url: String = ""; var path: String = ""; var max: Long = 0
+    var volume: Int = 70; var speed: Double = 1.0; var keep: Boolean = false; var url: String = ""; var path: String = ""; var max: Long = 0
 }
 
 @TauriPlugin
@@ -267,11 +267,12 @@ class AdhanPlugin(private val activity: Activity) : Plugin(activity) {
         try {
             when (args.action) {
                 "state" -> {}
-                "play" -> QuranPlayer.play(context, args.sura, args.aya, args.count, args.volume, args.keep)
+                "play" -> QuranPlayer.play(context, args.sura, args.aya, args.count, args.volume, args.speed.toFloat(), args.keep)
                 "pause" -> QuranPlayer.pause()
                 "resume" -> QuranPlayer.resume()
                 "stop" -> QuranPlayer.stop()
                 "volume" -> QuranPlayer.volume(args.volume)
+                "speed" -> QuranPlayer.speed(args.speed.toFloat())
                 "cancelFetch" -> QuranFetch.cancel()
                 else -> error("Acción de recitación desconocida.")
             }

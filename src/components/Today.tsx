@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { Check, ChevronRight, Compass, Moon } from "lucide-react";
+import { AlertTriangle, Check, ChevronRight, Compass, Languages, Moon } from "lucide-react";
 import type { PrayerSlot, RamadanInfo, Schedule } from "../types";
 import { ARABIC_NAMES, PRAYER_NAMES, cardinal, hoursOf, prayerReached, remaining } from "../lib/prayers";
+import { getWordOfTheDay } from "../lib/arabic";
 
 type AlertStatus = { enabled: boolean; exact: boolean; notifications: boolean; error: string };
 
@@ -20,7 +21,7 @@ function rezoPendiente(schedule: Schedule, now: Date): string | null {
 export function Today({ schedule, scheduleError, onRetry, qibla, qiblaError, android, onOpen, onMarked, onGuia }: {
   schedule: Schedule | null; scheduleError: string; onRetry: () => Promise<void>;
   qibla: number | null; qiblaError: string; android: boolean;
-  onOpen: (page: "avisos" | "qibla" | "registro" | "ramadan") => void; onMarked: () => void; onGuia?: (prayer: string) => void;
+  onOpen: (page: "avisos" | "qibla" | "registro" | "ramadan" | "arabe") => void; onMarked: () => void; onGuia?: (prayer: string) => void;
 }) {
   const [alerts, setAlerts] = useState<AlertStatus | null>(null);
   const [pending, setPending] = useState<string | null>(null);
@@ -64,7 +65,7 @@ export function Today({ schedule, scheduleError, onRetry, qibla, qiblaError, and
     {notice && (
       <div className="aviso-permisos-destacado" role="alert">
         <div>
-          <b>⚠️ {notice.title}</b>
+          <b><AlertTriangle size={15} style={{ verticalAlign: -2, marginRight: 5 }} />{notice.title}</b>
           <p>{notice.text}</p>
         </div>
         <button onClick={() => onOpen("avisos")}>
@@ -120,6 +121,20 @@ export function Today({ schedule, scheduleError, onRetry, qibla, qiblaError, and
       <span className="fila-texto"><b>Qibla</b><span>{qiblaError ? "No se pudo calcular la orientación." : qibla == null ? "Calculando…" : `${Math.round(qibla)}° desde el norte, hacia el ${cardinal(qibla)}`}</span></span>
       <ChevronRight size={20} className="chevron" />
     </button>
+
+    {(() => {
+      const wod = getWordOfTheDay(now);
+      return (
+        <button className="fila-enlace" onClick={() => onOpen("arabe")}>
+          <Languages size={26} className="icono-fila" />
+          <span className="fila-texto">
+            <b>Palabra del día · <span lang="ar" dir="rtl" className="arabic-inline-hoy">{wod.word.ar}</span> ({wod.word.tr})</b>
+            <span>{wod.word.es} · Raíz {wod.word.root}</span>
+          </span>
+          <ChevronRight size={20} className="chevron" />
+        </button>
+      );
+    })()}
   </div>;
 }
 

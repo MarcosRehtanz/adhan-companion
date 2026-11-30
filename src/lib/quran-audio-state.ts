@@ -1,7 +1,7 @@
 /** Las acciones de descarga se derivan de los archivos actuales y de la operación activa. */
 export interface AudioState {
   phase: string; position: { sura: number; aya: number } | null;
-  last: { sura: number; aya: number } | null; volume: number; error: string; interrupted: boolean; storage_error: string;
+  last: { sura: number; aya: number } | null; volume: number; speed: number; error: string; interrupted: boolean; storage_error: string;
   /** Solo Android: la escucha requiere notificaciones para pausar o detener desde ahí. */
   notifications?: boolean;
   offline: { sura: number; completed: number; total: number; bytes: number };

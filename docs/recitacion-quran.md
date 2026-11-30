@@ -14,6 +14,7 @@ Controles:
 - **Seguimiento:** desde el 20/10/2026, la vista acompaña con un desplazamiento suave a la aleya que suena, dentro de la sura en pantalla. Desplazarse a mano, tocar otra aleya o navegar lo suspende. **Seguir la recitación** o cualquier acción de escucha lo retoma. Detalle en el [lector](lector-quran.md#lectura-y-navegación).
 - **Opciones → Retomar escucha** comienza desde el principio de la última aleya cargada para escuchar. No se reproduce automáticamente al iniciar la app.
 - **Opciones → Volumen → Editar** abre la edición con Guardar y Cancelar. El volumen es propio de la recitación y se combina con el volumen del sistema.
+- **Opciones → Velocidad → Editar** permite regular el ritmo de la recitación (0.5x a 2.0x, con accesos rápidos 0.75x, 0.85x, 1x, 1.25x y 1.5x) con Guardar y Cancelar. Se aplica dinámicamente tanto en escritorio (rodio) como en Android (`PlaybackParams`), preservando el tono de la voz, y se guarda para las próximas aleyas y sesiones. Cuando la velocidad es distinta de 1x, la barra del reproductor muestra una insignia indicando el valor activo (ej. `1.25x`).
 - El tray permite **Detener recitación del Qur’an** con la ventana oculta.
 
 La escucha no modifica marcadores, punto de lectura ni registros de rezos. Los archivos pueden incluir pausas; esta primera implementación carga una aleya a la vez, sin precarga ni promesa de reproducción sin separación entre archivos.
@@ -40,7 +41,7 @@ Rutas relativas al directorio de configuración de cada plataforma:
 
 | Ruta | Contenido |
 | --- | --- |
-| `quran-audio.json` | Edición, última sura/aleya escuchada y volumen. |
+| `quran-audio.json` | Edición, última sura/aleya escuchada, volumen y velocidad. |
 | `quran-audio/ar.parhizgar/sura-N/A.mp3` | Grabación original de una aleya descargada explícitamente. |
 | `quran-audio/ar.parhizgar/sura-N/A.json` | Procedencia, identidad, tamaño y SHA-256 local del archivo. |
 | `quran-audio/ar.parhizgar/provenance.json` | Proveedor, edición y condiciones consultadas. |

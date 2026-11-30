@@ -15,6 +15,26 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ---
 
+## [v0.2.0] - 2026-11-29
+
+### Añadido
+- **Módulo «Árabe coránico» (Aprender el vocabulario del Sagrado Corán):**
+  - **Ubicación:** disponible en **Más → Árabe coránico** (Android y pantallas compactas de hasta 720 px) y en **Configuración → Árabe coránico** (escritorio).
+  - **Palabra del día:** término determinista diario con caligrafía, transliteración fonética, significado en español, referencia coránica, pronunciación de voz y guardado en favoritos.
+  - **Ruta de estudio por niveles:** alfabeto árabe de 28 letras con valores fonéticos, signos de vocalización (*harakat* y *tanwin*), niveles de vocabulario estructurado (Salat/rezo diario, palabras más frecuentes del Corán y expresiones litúrgicas) con barras de progreso y conteo de términos aprendidos.
+  - **Sistema de repaso con Flashcards:** tarjetas interactivas con giro animado 3D frente/dorso, autoevaluación («Aún aprendiendo», «Casi dominado», «¡Lo sé bien!»), racha diaria y persistencia local sin conexión.
+- **Integración interactiva con el Lector del Qur’an:**
+  - Tokenización y detección de vocabulario clave en el texto sagrado con resaltado visual.
+  - Glosario contextual interactivo al tocar una palabra en cualquier aleya (con significado, audio y guardado en favoritos).
+  - Navegación bidireccional inmediata («Abrir en el Qur’an») desde la palabra del día o la ruta de estudio hasta la aleya correspondiente en el lector con scroll automático.
+- **Tarjeta de estudio destacada en «Hoy»:**
+  - Pantalla principal con tarjeta de la palabra árabe del día y botón directo a la sección de aprendizaje.
+- **Tipografía moderna Poppins (100% offline):**
+  - Incorporación de la familia tipográfica *Poppins* (400, 500, 600, 700) en formato WOFF2 local para toda la interfaz en español.
+- Ver [notas completas de la versión v0.2.0](docs/releases/v0.2.0.md).
+
+---
+
 ## [v0.1.27] - 2026-11-27
 
 ### Corregido
