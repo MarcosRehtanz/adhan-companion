@@ -219,6 +219,15 @@ body::before {
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
 }
 
+/* Logo SVG del header: proporción natural (810×1012), altura controlada */
+.brand-svg .brand-logo {
+  width: auto;
+  height: 46px;
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.2));
+}
+
 .brand-info {
   display: flex;
   align-items: center;
