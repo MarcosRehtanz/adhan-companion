@@ -79,6 +79,7 @@
   var modal = document.getElementById('video-modal');
   var openBtn = document.getElementById('open-video-windows');
   if (modal && openBtn) {
+    // El atributo hidden del HTML se quita al abrir; si el navegador no lo soporta, usar clase.
     var video = modal.querySelector('video');
     var playBtn = modal.querySelector('[data-video-toggle]');
     var closeBtn = modal.querySelector('[data-video-close]');
@@ -103,7 +104,6 @@
     function closeModal() {
       modal.classList.remove('is-open');
       document.body.style.overflow = '';
-      try { video.pause(); } catch (_) {}
       setTimeout(function () { modal.hidden = true; }, 280);
       if (lastFocus && lastFocus.focus) lastFocus.focus();
     }

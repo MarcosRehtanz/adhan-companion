@@ -886,7 +886,7 @@ body::before {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 5;
+  z-index: 6;
   width: 46px;
   height: 46px;
   display: flex;
