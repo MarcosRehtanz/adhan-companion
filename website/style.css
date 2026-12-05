@@ -1051,7 +1051,7 @@ body::before {
   position: fixed;
   inset: 0;
   z-index: 200;
-  display: flex;
+  display: none; /* cerrado: no existe en el layout, no bloquea clics */
   align-items: center;
   justify-content: center;
   padding: 24px;
@@ -1062,7 +1062,9 @@ body::before {
   transition: opacity 0.28s ease;
 }
 
-.video-modal.is-open { opacity: 1; }
+.video-modal.is-open { display: flex; }
+
+.video-modal.is-open.shown { opacity: 1; }
 
 .video-modal-frame {
   position: relative;

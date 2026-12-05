@@ -93,7 +93,10 @@
     function openModal() {
       lastFocus = document.activeElement;
       modal.hidden = false;
-      requestAnimationFrame(function () { modal.classList.add('is-open'); });
+      modal.classList.add('is-open'); // display:flex primero (sin transición aún)
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { modal.classList.add('shown'); }); // luego el fade
+      });
       document.body.style.overflow = 'hidden';
       try { video.currentTime = 0; } catch (_) {}
       var p = video.play();
@@ -102,9 +105,12 @@
     }
 
     function closeModal() {
-      modal.classList.remove('is-open');
+      modal.classList.remove('shown');
       document.body.style.overflow = '';
-      setTimeout(function () { modal.hidden = true; }, 280);
+      setTimeout(function () {
+        modal.classList.remove('is-open');
+        modal.hidden = true;
+      }, 280);
       if (lastFocus && lastFocus.focus) lastFocus.focus();
     }
 
