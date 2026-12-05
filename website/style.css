@@ -855,6 +855,25 @@ body::before {
 /* ==========================================================================
    Carrusel del escaparate (reemplaza las pestañas) + dots + flechas
    ========================================================================== */
+
+/* El hero tiene fondo propio (video): el canvas no se ve a través de él.
+   La capa estática oscura se pinta sobre .hero-video para que la rejilla
+   islámica animada quede visible en todo el sitio, también en el hero. */
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(7, 16, 14, 0.55) 0%, rgba(7, 16, 14, 0.68) 55%, var(--bg-primary) 100%);
+}
+
+@media (prefers-color-scheme: light) {
+  .hero::after {
+    background: linear-gradient(180deg, rgba(19, 34, 31, 0.42) 0%, rgba(19, 34, 31, 0.55) 55%, var(--bg-primary) 100%);
+  }
+}
+
 .showcase-carousel-container {
   position: relative;
   background: var(--bg-surface);
@@ -1023,6 +1042,15 @@ body::before {
 
 .download-card .download-actions {
   margin-top: auto;
+}
+
+/* Altura fija por botón para que los dos botones internos midan idéntico
+   en las tres cards (descarga primaria/secundaria y teaser de video). */
+.download-card .btn-download,
+.download-card .video-teaser {
+  min-height: 74px;
+  padding: 16px 18px;
+  box-sizing: border-box;
 }
 
 .video-teaser {
