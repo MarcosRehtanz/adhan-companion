@@ -21,6 +21,7 @@
   if (!root) return;
 
   var btnRequest = document.getElementById('lw-request');
+  var permitMsg = document.getElementById('lw-permit');
   var card = document.getElementById('lw-card');
   var manual = document.getElementById('lw-manual');
   var latInput = document.getElementById('lw-lat');
@@ -230,7 +231,6 @@
       elPrayerAr.textContent = best.p.ar;
       elClock.textContent = formatHM(best.t);
       elCountdown.textContent = formatDelta(best.t.getTime() - now.getTime());
-      elCity.textContent = coords.label;
     } catch (err) {
       elCountdown.textContent = 'no se pudo calcular esta ubicación';
     }
@@ -243,19 +243,75 @@
     timerId = setInterval(function () { tick(new Date()); }, 20000);
   }
 
+  // Geocodificación inversa: nombre real de la ciudad vía Nominatim (OpenStreetMap).
+  // Solo se consulta con la ubicación ya confirmada por el visitante; si falla,
+  // la tarjeta conserva coordenadas o "Tu ciudad".
+  var CITY_CACHE_KEY = 'adhani_widget_city_v1';
+
+  function cityFromCoords(lat, lng) {
+    return [Math.round(lat * 100) / 100, Math.round(lng * 100) / 100].join(',');
+  }
+
+  function setCityName(name) {
+    elCity.textContent = name || 'Tu ciudad';
+  }
+
+  function resolveCityName(lat, lng, done) {
+    var key = cityFromCoords(lat, lng);
+    try {
+      var cached = JSON.parse(localStorage.getItem(CITY_CACHE_KEY) || 'null');
+      if (cached && cached.key === key && cached.name) {
+        setCityName(cached.name);
+        if (coords) { coords.label = cached.name; persist(); }
+        if (done) done(cached.name);
+        return;
+      }
+    } catch (_) {}
+
+    if (!window.fetch) { if (done) done(null); return; }
+    var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + lat +
+      '&lon=' + lng + '&zoom=12&accept-language=es';
+    fetch(url, { headers: { 'Accept': 'application/json' } })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function (j) {
+        var a = j.address || {};
+        var name = a.city || a.town || a.village || a.municipality || a.county || a.state || '';
+        if (name) {
+          setCityName(name);
+          if (coords) { coords.label = name; persist(); }
+          try { localStorage.setItem(CITY_CACHE_KEY, JSON.stringify({ key: key, name: name })); } catch (_) {}
+        }
+        if (done) done(name || null);
+      })
+      .catch(function () { if (done) done(null); });
+  }
+
   function setState(s) {
     state = s;
-    card.classList.toggle('lw-hidden', s !== 'ready');
     manual.classList.toggle('lw-manual-visible', s === 'manual' || s === 'error');
-    btnRequest.classList.toggle('lw-hidden', s === 'ready');
-    if (s === 'locating') {
+    btnRequest.classList.toggle('lw-hidden', !(s === 'ask' || s === 'locating'));
+    permitMsg.classList.toggle('lw-hidden', s !== 'ask');
+    if (s === 'ask') {
+      btnRequest.disabled = false;
+      btnRequest.querySelector('span').textContent = 'Usar mi ubicación';
+      elPrayerEs.textContent = '—';
+      elPrayerAr.textContent = '—';
+      elClock.textContent = '--:--';
+      elCountdown.textContent = 'esperando tu ubicación';
+      setCityName(coords ? coords.label : 'Tu ciudad');
+    } else if (s === 'locating') {
       btnRequest.disabled = true;
       btnRequest.querySelector('span').textContent = 'Buscando tu ubicación…';
+      elCountdown.textContent = 'calculando…';
     } else if (s === 'manual' || s === 'error') {
       btnRequest.disabled = false;
       btnRequest.querySelector('span').textContent = 'Usar mi ubicación actual';
     }
     manual.classList.toggle('lw-error', s === 'error');
+  }
+
+  function persist() {
+    try { localStorage.setItem('adhani_widget_coords', JSON.stringify(coords)); } catch (_) {}
   }
 
   function useLocation(lat, lng, label) {
@@ -264,8 +320,9 @@
       return;
     }
     coords = { lat: lat, lng: lng, label: label };
-    try { localStorage.setItem('adhani_widget_coords', JSON.stringify(coords)); } catch (_) {}
+    persist();
     showCard();
+    resolveCityName(lat, lng);
   }
 
   function requestGeo() {
@@ -279,7 +336,7 @@
           'Tu ciudad'
         );
       },
-      function () { setState('manual'); },
+      function () { setState('ask'); setCityName('Permite la ubicación o ingresa tus coordenadas'); },
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 }
     );
   }
@@ -298,14 +355,23 @@
     if (isNaN(lat) || isNaN(lng)) { setState('error'); return; }
     useLocation(lat, lng, lat.toFixed(2) + ', ' + lng.toFixed(2));
   });
-
-// Restaurar ubicación recordada (regla de reconstruir estado al abrir). Se hace en el
-// arranque del script, sin esperar: los guardados anteriores ya están disponibles.
+  // Restaurar ubicación recordada (regla de reconstruir estado al abrir). Si no hay
+  // datos guardados, la tarjeta queda visible en estado "ask" esperando confirmación.
   var saved = null;
   try { saved = JSON.parse(localStorage.getItem('adhani_widget_coords') || 'null'); } catch (_) {}
   if (saved && typeof saved.lat === 'number' && typeof saved.lng === 'number') {
-    useLocation(saved.lat, saved.lng, saved.label || 'Tu ciudad');
+    coords = { lat: saved.lat, lng: saved.lng, label: saved.label };
+    showCard();
+    resolveCityName(saved.lat, saved.lng);
   } else {
-    setState('idle');
+    setState('ask');
+    // Pedir permiso automáticamente una vez al cargar (el navegador decide si muestra el aviso).
+    if (navigator.geolocation && navigator.permissions) {
+      navigator.permissions.query({ name: 'geolocation' }).then(function (p) {
+        if (p.state === 'granted') requestGeo();
+      }).catch(function () {});
+    } else if (navigator.geolocation) {
+      requestGeo();
+    }
   }
 })();
