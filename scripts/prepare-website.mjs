@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = (p) => resolve(new URL(`../${p}`, import.meta.url).pathname);
+const root = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 
 // 1. Obtener la versión objetivo (del argumento o de package.json)
 let targetVersion = process.argv[2];
@@ -18,7 +18,7 @@ if (!/^\d+\.\d+\.\d+$/.test(targetVersion)) {
 }
 
 const tag = `v${targetVersion}`;
-console.log(`Preparando recursos web para Adhan Companion ${tag}...`);
+console.log(`Preparando recursos web para Adhani ${tag}...`);
 
 // 2. Generar datos del release
 const baseUrl = `https://github.com/MarcosRehtanz/adhan-companion/releases/download/${tag}`;
