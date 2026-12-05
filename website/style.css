@@ -222,10 +222,10 @@ body::before {
 /* Logo SVG del header: proporción natural (810×1012), altura controlada */
 .brand-svg .brand-logo {
   width: auto;
-  height: 46px;
+  height: 64px;
   border-radius: 0;
   box-shadow: none;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.2));
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.25));
 }
 
 .brand-info {
