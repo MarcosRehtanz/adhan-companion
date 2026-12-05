@@ -1050,8 +1050,20 @@ body::before {
 .download-card .btn-download,
 .download-card .video-teaser {
   min-height: 74px !important;
+  height: 74px !important;
   padding: 16px 18px !important;
   box-sizing: border-box !important;
+}
+
+/* El bloque de acciones se ancla al pie de la card y sus filas quedan parejas. */
+.download-card .download-actions {
+  margin-top: auto !important;
+}
+
+.download-card .download-actions::after {
+  content: "";
+  display: block;
+  height: 20px;
 }
 
 .video-teaser {
