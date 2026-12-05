@@ -455,6 +455,7 @@ body::before {
   align-items: center;
   justify-content: center;
   gap: 12px;
+  min-width: 250px;
   padding: 16px 32px;
   font-size: 1.05rem;
   font-weight: 700;
@@ -482,6 +483,7 @@ body::before {
   align-items: center;
   justify-content: center;
   gap: 10px;
+  min-width: 250px;
   padding: 16px 28px;
   font-size: 1.02rem;
   font-weight: 600;
@@ -1005,27 +1007,28 @@ body::before {
   opacity: 0.9;
 }
 
-/* Teaser de video en la tarjeta de Windows */
+/* Teaser de video en la tarjeta de Windows: botón naranja con play, abre el modal */
 .video-teaser {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-top: 16px;
+  width: 100%;
+  min-height: 68px;
   padding: 12px 14px;
   border-radius: var(--radius-md);
-  border: 1px dashed var(--gold);
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(217, 119, 6, 0.05));
-  color: var(--text-main);
+  border: none;
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  color: #ffffff;
   font-family: inherit;
   text-align: left;
   cursor: pointer;
+  box-shadow: 0 8px 18px -6px rgba(249, 115, 22, 0.45);
   transition: all 0.2s ease;
 }
 
 .video-teaser:hover {
-  border-style: solid;
-  box-shadow: 0 0 20px var(--gold-glow);
   transform: translateY(-1px);
+  box-shadow: 0 12px 26px -8px rgba(249, 115, 22, 0.6);
 }
 
 .video-teaser-thumb {
@@ -1035,13 +1038,13 @@ body::before {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #d9a84c, #b45309);
+  background: rgba(255, 255, 255, 0.22);
   color: #fff;
   flex-shrink: 0;
 }
 
-.video-teaser-copy strong { display: block; font-size: 0.92rem; }
-.video-teaser-copy small { display: block; font-size: 0.78rem; color: var(--text-subtle); }
+.video-teaser-copy strong { display: block; font-size: 0.98rem; }
+.video-teaser-copy small { display: block; font-size: 0.78rem; opacity: 0.85; }
 
 /* Modal de video con marco dorado metalizado */
 .video-modal {
@@ -1979,13 +1982,21 @@ body::before {
    Responsive / Adaptabilidad Móvil
    ========================================================================== */
 @media (max-width: 860px) {
-  .showcase-pane {
+  .showcase-track .showcase-pane {
     grid-template-columns: 1fr;
     gap: 36px;
-  }
-  
-  .showcase-stage {
     padding: 32px 20px;
+  }
+
+  /* Las flechas pasan a ser superpuestas internas para no cortarse con overflow:hidden */
+  .carousel-arrow.prev { left: 8px; }
+  .carousel-arrow.next { right: 8px; }
+  .carousel-arrow {
+    background: rgba(9, 20, 17, 0.55);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #f2f7f5;
+    border-color: rgba(255, 255, 255, 0.2);
   }
 
   .footer-grid {

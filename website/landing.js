@@ -14,8 +14,9 @@
     var track = carousel.querySelector('.showcase-track');
     var slides = Array.prototype.slice.call(carousel.querySelectorAll('.showcase-pane'));
     var dotsBox = carousel.querySelector('.carousel-dots');
-    var btnPrev = carousel.querySelector('.carousel-arrow.prev');
-    var btnNext = carousel.querySelector('.carousel-arrow.next');
+    // Flechas: primero dentro del carrusel; si no existen, buscarlas en todo el documento
+    var btnPrev = carousel.querySelector('.carousel-arrow.prev') || document.querySelector('.carousel-arrow.prev');
+    var btnNext = carousel.querySelector('.carousel-arrow.next') || document.querySelector('.carousel-arrow.next');
     var index = 0;
     var autoTimer = null;
     var AUTO_MS = 6500;
