@@ -263,9 +263,31 @@
     }
 
     var t = 0;
+
+    // Rejilla de estrellas de ocho puntas desplazándose lentamente (patrón islámico vivo)
+    var GRID = 190;
+    var driftX = 0, driftY = 0;
+
+    function drawGrid() {
+      var cols = Math.ceil(W / GRID) + 2;
+      var rows = Math.ceil(H / GRID) + 2;
+      for (var r = 0; r < rows; r++) {
+        for (var c = 0; c < cols; c++) {
+          var x = c * GRID + ((r % 2) * GRID / 2) + driftX;
+          var y = r * GRID + driftY;
+          var pulse = (0.05 + 0.03 * Math.sin(t * 2 + (c + r) * 0.9)).toFixed(3);
+          star(x, y, GRID * 0.42, t * 0.15 + (c % 3) * 0.4, pulse);
+        }
+      }
+    }
+
     function frame() {
       t += 0.0035;
+      driftX = -((t * 6) % GRID);   // deriva lenta diagonal del patrón
+      driftY = -((t * 4) % GRID);
       ctx.clearRect(0, 0, W, H);
+
+      drawGrid();
 
       // constelación suave: líneas entre motas cercanas
       ctx.strokeStyle = 'rgba(217, 168, 76, 0.10)';

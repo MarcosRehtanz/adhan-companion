@@ -443,6 +443,12 @@ body::before {
   flex-wrap: wrap;
 }
 
+/* Los botones del hero quedan emparejados: misma caja y la columna de descarga
+   se estira para que el botón primario mida lo mismo que el secundario. */
+.hero-cta-main { min-width: 250px; }
+
+.hero-cta-main .btn-primary-hero { width: 100%; }
+
 .hero-cta-main {
   display: flex;
   flex-direction: column;
@@ -456,7 +462,8 @@ body::before {
   justify-content: center;
   gap: 12px;
   min-width: 250px;
-  padding: 16px 32px;
+  height: 60px;
+  padding: 0 32px;
   font-size: 1.05rem;
   font-weight: 700;
   border-radius: var(--radius-full);
@@ -484,7 +491,8 @@ body::before {
   justify-content: center;
   gap: 10px;
   min-width: 250px;
-  padding: 16px 28px;
+  height: 60px;
+  padding: 0 28px;
   font-size: 1.02rem;
   font-weight: 600;
   border-radius: var(--radius-full);
@@ -1003,11 +1011,20 @@ body::before {
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 0;
-  opacity: 0.9;
+  z-index: -2; /* por debajo del contenido (sections) y del body::before */
+  opacity: 1;
 }
 
-/* Teaser de video en la tarjeta de Windows: botón naranja con play, abre el modal */
+/* Las cards de descarga ocupan toda la altura de su fila: así las acciones quedan
+   alineadas entre Android, Windows y Linux aunque varíe el largo del texto. */
+.downloads-grid {
+  align-items: stretch;
+}
+
+.download-card .download-actions {
+  margin-top: auto;
+}
+
 .video-teaser {
   display: flex;
   align-items: center;
