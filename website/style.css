@@ -1045,12 +1045,13 @@ body::before {
 }
 
 /* Altura fija por botón para que los dos botones internos midan idéntico
-   en las tres cards (descarga primaria/secundaria y teaser de video). */
+   en las tres cards (descarga primaria/secundaria y teaser de video).
+   !important: gana sobre el padding propio de .video-teaser, declarado más abajo. */
 .download-card .btn-download,
 .download-card .video-teaser {
-  min-height: 74px;
-  padding: 16px 18px;
-  box-sizing: border-box;
+  min-height: 74px !important;
+  padding: 16px 18px !important;
+  box-sizing: border-box !important;
 }
 
 .video-teaser {
