@@ -29,6 +29,9 @@
   --gold-light: #fef3c7;
   --gold-glow: rgba(217, 119, 6, 0.15);
 
+  /* Beige de alternancia para secciones pares */
+  --beige: #f3ecdd;
+
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 24px;
@@ -65,6 +68,9 @@
     --gold: #f59e0b;
     --gold-light: rgba(245, 158, 11, 0.15);
     --gold-glow: rgba(245, 158, 11, 0.2);
+
+    /* Beige arena cálida: alivia la oscuridad en secciones alternadas */
+    --beige: #1d2420;
 
     --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.35);
     --shadow-md: 0 10px 25px rgba(0, 0, 0, 0.5);
@@ -447,14 +453,25 @@ body::before {
    se estira para que el botón primario mida lo mismo que el secundario. */
 /* Los botones del hero quedan emparejados: la columna de descarga se estira
    para que el botón primario mida exactamente lo mismo que el secundario. */
-.hero-cta-main { min-width: 250px; align-items: stretch; }
+.hero-cta-main {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 250px;
+}
 
-.hero-cta-main .btn-primary-hero { width: 100%; min-width: 0; }
+.btn-primary-hero,
+.btn-secondary-hero {
+  height: 64px;
+  font-size: 1.05rem;
+  padding: 0 32px;
+}
 
 .hero-cta-main {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   gap: 8px;
 }
 
@@ -464,7 +481,7 @@ body::before {
   justify-content: center;
   gap: 12px;
   min-width: 250px;
-  height: 60px;
+  height: 64px;
   padding: 0 32px;
   font-size: 1.05rem;
   font-weight: 700;
@@ -493,7 +510,7 @@ body::before {
   justify-content: center;
   gap: 10px;
   min-width: 250px;
-  height: 60px;
+  height: 64px;
   padding: 0 28px;
   font-size: 1.02rem;
   font-weight: 600;
@@ -1461,8 +1478,11 @@ body::before {
 /* ==========================================================================
    Features Section
    ========================================================================== */
+/* Alternancia de fondos: las secciones pares usan un beige cálido para dar
+   ritmo visual y aliviar la oscuridad continua. */
 .features {
   padding: 96px 0;
+  background: linear-gradient(180deg, var(--bg-primary) 0%, var(--beige) 18%, var(--beige) 82%, var(--bg-primary) 100%);
 }
 
 .section-header {
@@ -1844,6 +1864,7 @@ body::before {
    ========================================================================== */
 .privacy-banner {
   padding: 64px 0 96px;
+  background: linear-gradient(180deg, var(--bg-primary) 0%, var(--beige) 25%, var(--beige) 75%, var(--bg-primary) 100%);
 }
 
 .privacy-box {
