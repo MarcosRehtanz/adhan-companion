@@ -1,23 +1,24 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Adhan Companion — Horarios de Rezo, Adhan y Qur'an Local-First</title>
+  <title>Adhani — Horarios de Rezo, Adhan y Qur'an Local-First</title>
   <meta name="description" content="Aplicación de rezo respetuosa y local-first: horarios de oración con cálculo astronómico PrayTimes C, adhan de Doha, widgets solares para Android, lector del Qur'an con recitación y sincronización privada en Google Drive. Para Android, Windows y Linux.">
-  <meta property="og:title" content="Adhan Companion — Horarios de Rezo, Adhan y Sagrado Qur'an">
+  <meta property="og:title" content="Adhani — Horarios de Rezo, Adhan y Sagrado Qur'an">
   <meta property="og:description" content="Tus cinco rezos diarios con la precisión del cielo y la paz de lo privado. Cálculo 100% local, widgets en tiempo real, adhan y lector offline.">
   <meta property="og:image" content="assets/icon.png">
   <meta property="og:type" content="website">
-  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,500&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
   <!-- Background Ambient Glow & Islamic Rosette Pattern -->
+  <canvas id="islamic-bg-canvas" class="islamic-bg-canvas" aria-hidden="true"></canvas>
   <div class="ambient-glow glow-top" aria-hidden="true"></div>
   <div class="ambient-glow glow-bottom" aria-hidden="true"></div>
   <div class="islamic-pattern" aria-hidden="true"></div>
@@ -25,10 +26,10 @@
   <!-- Header -->
   <header class="site-header">
     <div class="container header-inner">
-      <a href="#" class="brand">
-        <img src="assets/icon.png" alt="Adhan Companion Logo">
+      <a href="#" class="brand brand-svg">
+        <img src="assets/Logo%20Adhan%20Companion.svg" alt="Adhani Logo" class="brand-logo">
         <div class="brand-info">
-          <span class="brand-name">Adhan Companion</span>
+          <span class="brand-name">ADHANI</span>
           <span class="brand-badge" data-release-version>v0.2.0</span>
         </div>
       </a>
@@ -52,8 +53,15 @@
   <!-- Hero Section -->
   <main>
     <section class="hero">
+      <!-- Fondo de video: una toma para escritorio y otra para móvil -->
+      <div class="hero-video" aria-hidden="true">
+        <video class="hero-video-desktop" autoplay muted loop playsinline preload="metadata" src="assets/Hero-Landing%20Adhani_descktop.mp4"></video>
+        <video class="hero-video-mobile" autoplay muted loop playsinline preload="metadata" src="assets/Hero-Landing%20Adhani_mobile.mp4"></video>
+        <div class="hero-video-overlay"></div>
+      </div>
+
       <div class="container hero-container">
-        
+
         <!-- Live Release Pill -->
         <div class="hero-pill">
           <span class="hero-pill-pulse" aria-hidden="true"></span>
@@ -63,13 +71,53 @@
         </div>
 
         <h1 class="hero-title">
-          Tus cinco rezos diarios,<br>
-          <span class="gradient-text">con la serenidad que merecen</span>
+          <span id="type-line-1" data-type-text="Tus cinco rezos diarios,"></span><br>
+          <span id="type-line-2" class="gradient-text" data-type-text="con la serenidad que merecen"></span>
         </h1>
 
         <p class="hero-subtitle">
-          Horarios de oración calculados con exactitud astronómica en tu propio dispositivo. Adhan auténtico de la mezquita de Doha, widgets solares en vivo para Android, lector del Sagrado Qur’an con recitación offline y sincronización privada en Google Drive.
+          Horarios de oración calculados con exactitud astronómica en tu propio dispositivo, widgets solares en vivo para Android, lector del Sagrado Qur’an con recitación offline y sincronización privada en Google Drive.
         </p>
+
+        <!-- Widget en vivo: al abrir pide ubicación (con permiso del navegador), captura la hora
+             actual y calcula el próximo rezo con la escuela Ya'fari. Queda fijo y visible; muestra
+             el nombre real de la ciudad por geocodificación inversa local. -->
+        <div id="live-prayer-widget" class="live-widget" aria-live="polite">
+          <div class="live-widget-shell">
+            <div class="lw-card" id="lw-card">
+              <div class="lw-row">
+                <span class="lw-dot" aria-hidden="true"></span>
+                <div class="lw-info">
+                  <strong><span id="lw-prayer-es">—</span> <span class="lw-arabic" lang="ar" dir="rtl" id="lw-prayer-ar">—</span></strong>
+                  <small id="lw-city">Ubicándote…</small>
+                </div>
+                <div class="lw-time">
+                  <strong id="lw-clock">--:--</strong>
+                  <small id="lw-countdown">calculando…</small>
+                </div>
+              </div>
+              <div class="lw-foot">
+                <span class="lw-method">Escuela Ya'fari · Fajr 16° / Isha 14°</span>
+                <button id="lw-change" class="lw-change" type="button">Cambiar ubicación</button>
+              </div>
+            </div>
+            <p class="lw-permit lw-hidden" id="lw-permit">Tocá para ver tu próximo rezo:</p>
+            <button id="lw-request" class="lw-request lw-hidden" type="button">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span>Usar mi ubicación</span>
+            </button>
+            <form class="lw-manual lw-hidden" id="lw-manual">
+              <label>Usá tu ubicación manual
+                <input id="lw-lat" inputmode="decimal" placeholder="Latitud, ej: -34.60" autocomplete="off">
+              </label>
+              <label>&nbsp;
+                <input id="lw-lng" inputmode="decimal" placeholder="Longitud, ej: -58.38" autocomplete="off">
+              </label>
+              <button type="submit">Calcular</button>
+            </form>
+            <p class="lw-note">El cálculo de horarios ocurre en tu navegador. Solo al confirmar, las coordenadas se envían a Nominatim (OpenStreetMap) para obtener el nombre de tu ciudad; nunca lo pedimos si preferís no compartir la ubicación.</p>
+          </div>
+        </div>
 
         <!-- Smart CTA Buttons -->
         <div class="hero-cta-group">
@@ -98,213 +146,206 @@
           </div>
           <div class="trust-item">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-            <span>Audio Adhan de Doha en alta fidelidad</span>
-          </div>
-          <div class="trust-item">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
             <span>Respaldo seguro en tu Google Drive</span>
           </div>
         </div>
 
         <!-- Interactive Product Showcase -->
         <section id="experiencia" class="showcase-section">
-          <div class="showcase-header">
+          <div class="showcase-header reveal">
             <h2 class="showcase-heading">Una experiencia diseñada para tu tranquilidad</h2>
             <p class="showcase-subheading">Explorá cada rincón de la app: desde el recorrido del sol en vivo hasta la recitación del Corán aleya por aleya.</p>
           </div>
 
-          <!-- Showcase Navigation Tabs -->
-          <div class="showcase-tabs" role="tablist" aria-label="Pantallas de la aplicación">
-            <button class="showcase-tab active" data-target="pane-hoy" role="tab" aria-selected="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-              <span>Hoy y Horarios</span>
+          <!-- Showcase Carousel con navegación lateral -->
+          <div class="showcase-carousel-container">
+            <button class="carousel-arrow prev" aria-label="Anterior">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
-            <button class="showcase-tab" data-target="pane-widgets" role="tab" aria-selected="false">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
-              <span>Widgets en vivo <span class="tab-badge">v0.2.0</span></span>
-            </button>
-            <button class="showcase-tab" data-target="pane-quran" role="tab" aria-selected="false">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-              <span>Sagrado Qur'an</span>
-            </button>
-            <button class="showcase-tab" data-target="pane-registro" role="tab" aria-selected="false">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-              <span>Registro y Rachas</span>
+            <div class="showcase-track-wrapper">
+              <div class="showcase-track">
+                <!-- Slide 1: Hoy & Horarios -->
+                <div class="showcase-pane active" data-slide="0">
+                  <div class="device-frame-wrapper">
+                    <div class="device-phone">
+                      <div class="phone-notch"><span class="camera-dot"></span></div>
+                      <div class="phone-screen">
+                        <img src="assets/screen-hoy.png" alt="Pantalla Hoy con el recorrido del sol, próximo rezo y lista para marcar oraciones">
+                      </div>
+                    </div>
+                  </div>
+                  <div class="showcase-details">
+                    <div class="feature-tag-pill">Pantalla Principal</div>
+                    <h3>La salat en su momento exacto</h3>
+                    <p>Una mirada clara y serena para saber cuánto falta para tu próxima cita con el rezo. Sin números confusos ni recargas externas.</p>
+
+                    <!-- Selector de acentos solo en este pane -->
+                    <div class="accent-picker-wrapper" id="accent-picker" style="margin-top: 20px; margin-bottom: 16px;">
+                      <label style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Color de acento:</label>
+                      <div class="accent-chips"></div>
+                    </div>
+
+                    <ul class="detail-points">
+                      <li>
+                        <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+                        <div>
+                          <strong>Recorrido del Sol en Tiempo Real</strong>
+                          <span>Visualizá el arco solar entre el alba (Fajr) y la noche (Isha) con el punto exacto donde se encuentra el sol ahora.</span>
+                        </div>
+                      </li>
+                      <li>
+                        <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+                        <div>
+                          <strong>Marcado de Rezos al Instante</strong>
+                          <span>Tocá cada rezo cumplido para registrarlo. El sistema solo habilita el marcado cuando llega el horario correspondiente.</span>
+                        </div>
+                      </li>
+                      <li>
+                        <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+                        <div>
+                          <strong>Rumbo a la Qibla</strong>
+                          <span>Orientación astronómica precisa hacia La Meca calculada con la fórmula de gran círculo para tu ubicación.</span>
+                        </div>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+
+                <!-- Slide 2: Widgets de Inicio (v0.2.0) -->
+                <div class="showcase-pane" data-slide="1">
+                  <div class="widgets-stage-wrapper">
+                    <div class="widgets-stack">
+                      <div class="widget-card widget-solar-card">
+                        <div class="widget-label">Widget Solar (4×2) con Reloj TextClock en Vivo</div>
+                        <img src="assets/widget-solar.png" alt="Widget solar de Android con reloj en vivo, localidad y arco solar">
+                      </div>
+                      <div class="widget-card widget-compact-card">
+                        <div class="widget-label">Widget Compacto (4×1) para la Pantalla de Inicio</div>
+                        <img src="assets/widget-compact.png" alt="Widget compacto para Android con tira horizontal de los cinco rezos">
+                      </div>
+                    </div>
+                  </div>
+                  <div class="showcase-details">
+                    <div class="feature-tag-pill novelty-pill">Novedad v0.2.0</div>
+                    <h3>Tus rezos en tu pantalla de inicio</h3>
+                    <p>Mantené tus oraciones a la vista sin abrir la aplicación. Los nuevos widgets nativos de Android se actualizan de forma continua con cero impacto en la batería.</p>
+
+                    <ul class="detail-points">
+                      <li>
+                        <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+                        <div>
+                          <strong>Reloj TextClock Nativo</strong>
+                          <span>El sistema operativo actualiza el minutero en vivo en el lanzador sin despertar la CPU, respetando tu formato de 12 o 24 horas.</span>
+                        </div>
+                      </li>
+                      <li>
+                        <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+                        <div>
+                          <strong>Actualización Automática al Minuto</strong>
+                          <span>Elegí entre actualización en tiempo real (1 min), balanceada (5 min), ahorro o inteligente. Refresco instantáneo al desbloquear.</span>
+                        </div>
+                      </li>
+                      <li>
+                        <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+                        <div>
+                          <strong>Previsualización Real en el Selector</strong>
+                          <span>Elegí el diseño que mejor combine con tu fondo de pantalla viendo la escala y tipografía exactas antes de añadirlo.</span>
+                        </div>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+
+                <!-- Slide 3: Sagrado Qur'an -->
+                <div class="showcase-pane" data-slide="2">
+                  <div class="device-frame-wrapper">
+                    <div class="device-phone">
+                      <div class="phone-notch"><span class="camera-dot"></span></div>
+                      <div class="phone-screen">
+                        <img src="assets/screen-quran.png" alt="Lector del Sagrado Qur'an con texto árabe Uthmani, traducción y reproductor de audio">
+                      </div>
+                    </div>
+                  </div>
+                  <div class="showcase-details">
+                    <div class="feature-tag-pill">Sagrado Qur'an</div>
+                    <h3>Lectura sagrada y recitación offline</h3>
+                    <p>Una experiencia de lectura inmersiva con texto caligráfico Uthmani verificado por Tanzil y la traducción anotada de Raúl González Bórnez.</p>
+
+                    <ul class="detail-points">
+                      <li>
+                        <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+                        <div>
+                          <strong>Voz de Shahriar Parhizgar</strong>
+                          <span>Descargá suras individuales para escuchar la recitación con seguimiento sincronizado aleya por aleya, sin necesidad de conexión.</span>
+                        </div>
+                      </li>
+                      <li>
+                        <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+                        <div>
+                          <strong>Controles Multimedia en Segundo Plano</strong>
+                          <span>Pausá o continuá desde la barra de notificaciones del teléfono. El reproductor se pausa automáticamente ante el Adhan.</span>
+                        </div>
+                      </li>
+                      <li>
+                        <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+                        <div>
+                          <strong>Ajustes de Tipografía Inmediatos</strong>
+                          <span>Cambiá el tamaño de letra, el modo de lectura (solo árabe, traducción o ambos) y retomá siempre desde tu última aleya leída.</span>
+                        </div>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+
+                <!-- Slide 4: Registro y Rachas -->
+                <div class="showcase-pane" data-slide="3">
+                  <div class="device-frame-wrapper">
+                    <div class="device-phone">
+                      <div class="phone-notch"><span class="camera-dot"></span></div>
+                      <div class="phone-screen">
+                        <img src="assets/screen-registro.png" alt="Registro mensual de rezos con calendario, estadísticas y contador de racha">
+                      </div>
+                    </div>
+                  </div>
+                  <div class="showcase-details">
+                    <div class="feature-tag-pill">Registro y Acompañamiento</div>
+                    <h3>Cultivá tu constancia con el rezo</h3>
+                    <p>Un espacio íntimo para ver tu progreso mensual, corregir rezos pasados y celebrar tus días de cumplimiento sin presiones ni juicios.</p>
+
+                    <ul class="detail-points">
+                      <li>
+                        <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+                        <div>
+                          <strong>Calendario Mensual con Vista Visual</strong>
+                          <span>Identificá de un vistazo los días completos (5 de 5) e incompletos para comprender tu ritmo y perseverar en la práctica.</span>
+                        </div>
+                      </li>
+                      <li>
+                        <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+                        <div>
+                          <strong>Formato Local Seguro (Append-Only)</strong>
+                          <span>Tus oraciones se escriben en un archivo local <code>registro.jsonl</code>. Tus datos son siempre tuyos y portables.</span>
+                        </div>
+                      </li>
+                      <li>
+                        <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+                        <div>
+                          <strong>Pausa Consciente para Viajes</strong>
+                          <span>Activá el modo de pausa temporal cuando viajes o por motivos personales: silencia avisos y cuida tus estadísticas de días perdidos.</span>
+                        </div>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <button class="carousel-arrow next" aria-label="Siguiente">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
             </button>
           </div>
 
-          <!-- Showcase Panes Stage -->
-          <div class="showcase-stage">
-            
-            <!-- Pane 1: Hoy & Horarios -->
-            <div class="showcase-pane active" id="pane-hoy" role="tabpanel">
-              <div class="device-frame-wrapper">
-                <div class="device-phone">
-                  <div class="phone-notch"><span class="camera-dot"></span></div>
-                  <div class="phone-screen">
-                    <img src="assets/screen-hoy.png" alt="Pantalla Hoy con el recorrido del sol, próximo rezo y lista para marcar oraciones">
-                  </div>
-                </div>
-              </div>
-              <div class="showcase-details">
-                <div class="feature-tag-pill">Pantalla Principal</div>
-                <h3>La salat en su momento exacto</h3>
-                <p>Una mirada clara y serena para saber cuánto falta para tu próxima cita con el rezo. Sin números confusos ni recargas externas.</p>
-                
-                <ul class="detail-points">
-                  <li>
-                    <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
-                    <div>
-                      <strong>Recorrido del Sol en Tiempo Real</strong>
-                      <span>Visualizá el arco solar entre el alba (Fajr) y la noche (Isha) con el punto exacto donde se encuentra el sol ahora.</span>
-                    </div>
-                  </li>
-                  <li>
-                    <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
-                    <div>
-                      <strong>Marcado de Rezos al Instante</strong>
-                      <span>Tocá cada rezo cumplido para registrarlo. El sistema solo habilita el marcado cuando llega el horario correspondiente.</span>
-                    </div>
-                  </li>
-                  <li>
-                    <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
-                    <div>
-                      <strong>Rumbo a la Qibla</strong>
-                      <span>Orientación astronómica precisa hacia La Meca calculada con la fórmula de gran círculo para tu ubicación.</span>
-                    </div>
-                  </li>
-                </ul>
-              </div>
-            </div>
-
-            <!-- Pane 2: Widgets de Inicio (v0.2.0) -->
-            <div class="showcase-pane" id="pane-widgets" role="tabpanel" hidden>
-              <div class="widgets-stage-wrapper">
-                <div class="widgets-stack">
-                  <div class="widget-card widget-solar-card">
-                    <div class="widget-label">Widget Solar (4×2) con Reloj TextClock en Vivo</div>
-                    <img src="assets/widget-solar.png" alt="Widget solar de Android con reloj en vivo, localidad y arco solar">
-                  </div>
-                  <div class="widget-card widget-compact-card">
-                    <div class="widget-label">Widget Compacto (4×1) para la Pantalla de Inicio</div>
-                    <img src="assets/widget-compact.png" alt="Widget compacto para Android con tira horizontal de los cinco rezos">
-                  </div>
-                </div>
-              </div>
-              <div class="showcase-details">
-                <div class="feature-tag-pill novelty-pill">Novedad v0.2.0</div>
-                <h3>Tus rezos en tu pantalla de inicio</h3>
-                <p>Mantené tus oraciones a la vista sin abrir la aplicación. Los nuevos widgets nativos de Android se actualizan de forma continua con cero impacto en la batería.</p>
-
-                <ul class="detail-points">
-                  <li>
-                    <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
-                    <div>
-                      <strong>Reloj TextClock Nativo</strong>
-                      <span>El sistema operativo actualiza el minutero en vivo en el lanzador sin despertar la CPU, respetando tu formato de 12 o 24 horas.</span>
-                    </div>
-                  </li>
-                  <li>
-                    <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
-                    <div>
-                      <strong>Actualización Automática al Minuto</strong>
-                      <span>Elegí entre actualización en tiempo real (1 min), balanceada (5 min), ahorro o inteligente. Refresco instantáneo al desbloquear.</span>
-                    </div>
-                  </li>
-                  <li>
-                    <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
-                    <div>
-                      <strong>Previsualización Real en el Selector</strong>
-                      <span>Elegí el diseño que mejor combine con tu fondo de pantalla viendo la escala y tipografía exactas antes de añadirlo.</span>
-                    </div>
-                  </li>
-                </ul>
-              </div>
-            </div>
-
-            <!-- Pane 3: Sagrado Qur'an -->
-            <div class="showcase-pane" id="pane-quran" role="tabpanel" hidden>
-              <div class="device-frame-wrapper">
-                <div class="device-phone">
-                  <div class="phone-notch"><span class="camera-dot"></span></div>
-                  <div class="phone-screen">
-                    <img src="assets/screen-quran.png" alt="Lector del Sagrado Qur'an con texto árabe Uthmani, traducción y reproductor de audio">
-                  </div>
-                </div>
-              </div>
-              <div class="showcase-details">
-                <div class="feature-tag-pill">Sagrado Qur'an</div>
-                <h3>Lectura sagrada y recitación offline</h3>
-                <p>Una experiencia de lectura inmersiva con texto caligráfico Uthmani verificado por Tanzil y la traducción anotada de Raúl González Bórnez.</p>
-
-                <ul class="detail-points">
-                  <li>
-                    <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
-                    <div>
-                      <strong>Voz de Shahriar Parhizgar</strong>
-                      <span>Descargá suras individuales para escuchar la recitación con seguimiento sincronizado aleya por aleya, sin necesidad de conexión.</span>
-                    </div>
-                  </li>
-                  <li>
-                    <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
-                    <div>
-                      <strong>Controles Multimedia en Segundo Plano</strong>
-                      <span>Pausá o continuá desde la barra de notificaciones del teléfono. El reproductor se pausa automáticamente ante el Adhan.</span>
-                    </div>
-                  </li>
-                  <li>
-                    <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
-                    <div>
-                      <strong>Ajustes de Tipografía Inmediatos</strong>
-                      <span>Cambiá el tamaño de letra, el modo de lectura (solo árabe, traducción o ambos) y retomá siempre desde tu última aleya leída.</span>
-                    </div>
-                  </li>
-                </ul>
-              </div>
-            </div>
-
-            <!-- Pane 4: Registro y Rachas -->
-            <div class="showcase-pane" id="pane-registro" role="tabpanel" hidden>
-              <div class="device-frame-wrapper">
-                <div class="device-phone">
-                  <div class="phone-notch"><span class="camera-dot"></span></div>
-                  <div class="phone-screen">
-                    <img src="assets/screen-registro.png" alt="Registro mensual de rezos con calendario, estadísticas y contador de racha">
-                  </div>
-                </div>
-              </div>
-              <div class="showcase-details">
-                <div class="feature-tag-pill">Registro y Acompañamiento</div>
-                <h3>Cultivá tu constancia con el rezo</h3>
-                <p>Un espacio íntimo para ver tu progreso mensual, corregir rezos pasados y celebrar tus días de cumplimiento sin presiones ni juicios.</p>
-
-                <ul class="detail-points">
-                  <li>
-                    <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
-                    <div>
-                      <strong>Calendario Mensual con Vista Visual</strong>
-                      <span>Identificá de un vistazo los días completos (5 de 5) e incompletos para comprender tu ritmo y perseverar en la práctica.</span>
-                    </div>
-                  </li>
-                  <li>
-                    <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
-                    <div>
-                      <strong>Formato Local Seguro (Append-Only)</strong>
-                      <span>Tus oraciones se escriben en un archivo local <code>registro.jsonl</code>. Tus datos son siempre tuyos y portables.</span>
-                    </div>
-                  </li>
-                  <li>
-                    <div class="point-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
-                    <div>
-                      <strong>Pausa Consciente para Viajes</strong>
-                      <span>Activá el modo de pausa temporal cuando viajes o por motivos personales: silencia avisos y cuida tus estadísticas de días perdidos.</span>
-                    </div>
-                  </li>
-                </ul>
-              </div>
-            </div>
-
-          </div>
+          <!-- Indicadores dots -->
+          <div class="carousel-dots" role="tablist" aria-label="Seleccionar una sección"></div>
         </section>
 
       </div>
@@ -312,19 +353,32 @@
 
     <!-- Spiritual Quote Banner -->
     <section class="spiritual-quote-banner">
-      <div class="container quote-container">
+      <svg class="quote-ornament reveal" viewBox="0 0 120 60" aria-hidden="true">
+        <path d="M60 4 L74 30 H46 Z M60 56 L46 30 H74 Z" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <circle cx="60" cy="30" r="9" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <line x1="0" y1="30" x2="42" y2="30" stroke="currentColor" stroke-width="1"/>
+        <line x1="78" y1="30" x2="120" y2="30" stroke="currentColor" stroke-width="1"/>
+      </svg>
+      <div class="container quote-container reveal">
+        <span class="bismillah-flourish" lang="ar" dir="rtl" aria-hidden="true">﷽</span>
         <span class="arabic-calligraphy" lang="ar" dir="rtl">إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا</span>
         <blockquote class="quote-text">
           «Ciertamente, la oración ha sido prescrita a los creyentes en horarios determinados.»
         </blockquote>
         <cite class="quote-source">— Sagrado Qur’an, Sura An-Nisa (4:103)</cite>
       </div>
+      <svg class="quote-ornament" viewBox="0 0 120 60" aria-hidden="true">
+        <path d="M60 4 L74 30 H46 Z M60 56 L46 30 H74 Z" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <circle cx="60" cy="30" r="9" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <line x1="0" y1="30" x2="42" y2="30" stroke="currentColor" stroke-width="1"/>
+        <line x1="78" y1="30" x2="120" y2="30" stroke="currentColor" stroke-width="1"/>
+      </svg>
     </section>
 
     <!-- Features Section -->
     <section id="funciones" class="features">
       <div class="container">
-        <div class="section-header">
+        <div class="section-header reveal">
           <span class="section-label">Filosofía de Desarrollo</span>
           <h2 class="section-title">Diseñado con respeto, privacidad y precisión ritual</h2>
           <p class="section-desc">Construido para acompañarte en tu práctica diaria sin invadir tu atención ni depender de servidores externos para funcionar.</p>
@@ -332,7 +386,7 @@
 
         <div class="features-grid">
           <!-- Card 1 -->
-          <div class="feature-card">
+          <div class="feature-card reveal">
             <div class="feature-icon">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
             </div>
@@ -341,7 +395,7 @@
           </div>
 
           <!-- Card 2 -->
-          <div class="feature-card">
+          <div class="feature-card reveal reveal-delay-1">
             <div class="feature-icon">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
             </div>
@@ -350,7 +404,7 @@
           </div>
 
           <!-- Card 3 -->
-          <div class="feature-card">
+          <div class="feature-card reveal reveal-delay-2">
             <div class="feature-icon">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.08"/></svg>
             </div>
@@ -359,7 +413,7 @@
           </div>
 
           <!-- Card 4 -->
-          <div class="feature-card">
+          <div class="feature-card reveal">
             <div class="feature-icon">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
             </div>
@@ -368,7 +422,7 @@
           </div>
 
           <!-- Card 5 -->
-          <div class="feature-card">
+          <div class="feature-card reveal reveal-delay-1">
             <div class="feature-icon">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="m9 14 2 2 4-4"/></svg>
             </div>
@@ -377,7 +431,7 @@
           </div>
 
           <!-- Card 6 -->
-          <div class="feature-card">
+          <div class="feature-card reveal reveal-delay-2">
             <div class="feature-icon">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             </div>
@@ -391,16 +445,16 @@
     <!-- Downloads Section -->
     <section id="descargas" class="downloads">
       <div class="container">
-        <div class="section-header">
+        <div class="section-header reveal">
           <span class="section-label">Instalación y Paquetes</span>
-          <h2 class="section-title">Elegí tu plataforma y descargá Adhan Companion</h2>
+          <h2 class="section-title">Elegí tu plataforma y descargá Adhani</h2>
           <p class="section-desc">Paquetes oficiales verificados con firmas criptográficas y SHA-256 para Android, Windows y Linux.</p>
         </div>
 
         <div class="downloads-grid">
           
           <!-- Android Card -->
-          <div class="download-card" id="card-android">
+          <div class="download-card reveal" id="card-android">
             <div class="download-header">
               <div class="platform-icon android-icon">
                 <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.551 0 .9993.4482.9993.9993.0001.5511-.4483.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.411 13.8566 8.1 12 8.1s-3.5902.311-5.1368.8507L4.841 5.4477a.4161.4161 0 00-.5677-.1521.4157.4157 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3432-4.1021-2.6889-7.5743-6.1185-9.4396"/></svg>
@@ -431,7 +485,7 @@
           </div>
 
           <!-- Windows Card -->
-          <div class="download-card" id="card-windows">
+          <div class="download-card reveal reveal-delay-1" id="card-windows">
             <div class="download-header">
               <div class="platform-icon windows-icon">
                 <svg viewBox="0 0 24 24" fill="currentColor"><path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801"/></svg>
@@ -452,10 +506,21 @@
                 <span class="file-tag" data-release-tag>v0.2.0</span>
               </a>
             </div>
+
+            <!-- Demo en video: se abre en un modal con marco dorado metalizado -->
+            <button id="open-video-windows" class="video-teaser" type="button">
+              <span class="video-teaser-thumb" aria-hidden="true">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              </span>
+              <span class="video-teaser-copy">
+                <strong>Mirá la app en Windows</strong>
+                <small>Bandeja, adhan con confirmación y lector offline</small>
+              </span>
+            </button>
           </div>
 
           <!-- Linux Card -->
-          <div class="download-card" id="card-linux">
+          <div class="download-card reveal reveal-delay-2" id="card-linux">
             <div class="download-header">
               <div class="platform-icon linux-icon">
                 <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.001 2c-3.13 0-5.69 2.56-5.69 5.69 0 1.25.41 2.4 1.1 3.34-.14.28-.27.57-.38.87-.99 2.7-.33 5.37.74 6.7.35.43.76.74 1.22.92-.09.33-.18.66-.27.99-.21.75-.41 1.48-.41 2.07 0 .55.45.99 1 .99.41 0 .76-.25.9-.62.22-.57.49-1.28.77-2.02.32-.86.66-1.77.94-2.58h.16c.28.81.62 1.72.94 2.58.28.74.55 1.45.77 2.02.14.37.49.62.9.62.55 0 1-.44 1-.99 0-.59-.2-1.32-.41-2.07-.09-.33-.18-.66-.27-.99.46-.18.87-.49 1.22-.92 1.07-1.33 1.73-4 .74-6.7-.11-.3-.24-.59-.38-.87.69-.94 1.1-2.09 1.1-3.34 0-3.13-2.56-5.69-5.69-5.69z"/></svg>
@@ -528,14 +593,14 @@
     <!-- Privacy Callout -->
     <section class="privacy-banner">
       <div class="container">
-        <div class="privacy-box">
+        <div class="privacy-box reveal">
           <div class="privacy-content">
             <div class="privacy-badge">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
               <span>Privacidad por Principio</span>
             </div>
             <h3>Tu práctica espiritual y tu intimidad son sagradas</h3>
-            <p>Adhan Companion no incluye telemetría, no vende datos a empresas de publicidad y no tiene servidores intermedios de recolección. Tu ubicación, tus oraciones registradas y tus lecturas nunca salen de tus dispositivos sin tu consentimiento.</p>
+            <p>Adhani no incluye telemetría, no vende datos a empresas de publicidad y no tiene servidores intermedios de recolección. Tu ubicación, tus oraciones registradas y tus lecturas nunca salen de tus dispositivos sin tu consentimiento.</p>
           </div>
           <a href="privacidad.html" class="btn-privacy-action">Leer Política de Privacidad</a>
         </div>
@@ -549,8 +614,8 @@
       <div class="footer-grid">
         <div class="footer-brand-col">
           <div class="brand">
-            <img src="assets/icon.png" alt="Adhan Companion Logo">
-            <span>Adhan Companion</span>
+            <img src="assets/icon.png" alt="Adhani Logo">
+            <span class="brand-name">ADHANI</span>
           </div>
           <p class="footer-tagline">Compañero diario de rezo respetuoso, local-first y de código abierto para Android, Windows y Linux.</p>
           <div class="footer-release-pill">
@@ -596,7 +661,44 @@
     </div>
   </footer>
 
+  <!-- Modal de video de Windows: marco dorado metalizado, play/pausa/cerrar -->
+  <div class="video-modal" id="video-modal" role="dialog" aria-modal="true" aria-label="Video de Adhani en Windows" hidden>
+    <div class="video-modal-frame">
+      <button class="video-modal-close" type="button" data-video-close aria-label="Cerrar el video">✕</button>
+      <video controls playsinline preload="metadata" src="assets/App_Windows_Adhani.webm"></video>
+      <div class="video-modal-controls">
+        <button class="video-play-toggle" type="button" data-video-toggle>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span>Pausar</span>
+        </button>
+        <span class="video-modal-caption">Adhani en Windows — bandeja, adhan y lector offline</span>
+      </div>
+    </div>
+  </div>
+
   <!-- Script de auto-actualización dinámica y componentes interactivos -->
+  <script src="prayer-widget.js"></script>
+  <script src="landing.js"></script>
   <script src="releases.js"></script>
+
+  <!-- Revelados en el scroll -->
+  <script>
+    (function () {
+      var items = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window)) {
+        items.forEach(function (el) { el.classList.add('is-visible'); });
+        return;
+      }
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) {
+            e.target.classList.add('is-visible');
+            io.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+      items.forEach(function (el) { io.observe(el); });
+    })();
+  </script>
 </body>
 </html>
