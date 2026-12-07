@@ -15,6 +15,15 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ---
 
+## [v0.2.1] - 2026-12-07
+
+### Añadido
+- **APK universal para Android (`Adhan-Companion_0.2.1_android-universal.apk`):** ensamblado, alineado (`zipalign`) y firmado con soporte conjunto `arm64-v8a` + `armeabi-v7a` en GitHub Releases, manteniendo los APK individuales en `android-update.json` para el actualizador interno.
+- **Identidad visual «Adhani» y nuevo logo:** nombre visible actualizado en escritorio y Android (conservando identificadores y rutas de datos), corrección geométrica de la letra **A** del isotipo y regeneración de todos los iconos de la aplicación y la landing page.
+- Ver [notas completas de la versión v0.2.1](docs/releases/v0.2.1.md).
+
+---
+
 ## [v0.2.0] - 2026-11-29
 
 ### Añadido

@@ -6,13 +6,13 @@ App de escritorio **tray-first** para Linux y Windows: el tray es la app — hor
 
 ## Estado
 
-✅ **v0.2.0 para Linux, Windows y Android** — nuevo módulo «Árabe coránico» (palabra del día, alfabeto, harakat, vocabulario por niveles, flashcards mnemotécnicas con autoevaluación y racha de estudio), integración interactiva con el lector del Qur’an (resaltado de términos clave, glosario modal al toque y navegación bidireccional), tarjeta destacada en Hoy, tipografía moderna Poppins 100% offline, blindaje de alarmas en Android, ganchos NSIS para cierre automático en Windows, widgets nativos con reloj en vivo, ubicación GPS de alta precisión, respaldo y sincronización con Google Drive (Wave 2) y motor unificado. Descargas: `.deb`, `.AppImage`, instalador de Windows x64 y APK de Android en [Releases](https://github.com/MarcosRehtanz/adhan-companion/releases/latest). Ver [notas de la versión](docs/releases/v0.2.0.md) y [Changelog](CHANGELOG.md).
+✅ **v0.2.1 para Linux, Windows y Android** — nuevo módulo «Árabe coránico» (palabra del día, alfabeto, harakat, vocabulario por niveles, flashcards mnemotécnicas con autoevaluación y racha de estudio), integración interactiva con el lector del Qur’an (resaltado de términos clave, glosario modal al toque y navegación bidireccional), tarjeta destacada en Hoy, tipografía moderna Poppins 100% offline, blindaje de alarmas en Android, ganchos NSIS para cierre automático en Windows, widgets nativos con reloj en vivo, ubicación GPS de alta precisión, respaldo y sincronización con Google Drive (Wave 2) y motor unificado. Descargas: `.deb`, `.AppImage`, instalador de Windows x64 y APK de Android en [Releases](https://github.com/MarcosRehtanz/adhan-companion/releases/latest). Ver [notas de la versión](docs/releases/v0.2.1.md) y [Changelog](CHANGELOG.md).
 
 ## Instalar (Ubuntu, sin toolchain)
 
 ```bash
 # Descargá el .deb más reciente desde la página de Releases y luego:
-sudo apt install "./Adhan.Companion_0.2.0_amd64.deb"
+sudo apt install "./Adhan.Companion_0.2.1_amd64.deb"
 ```
 
 Queda como app nativa: tray en el menú, autostart, single-instance y config en `~/.config/adhan-companion/config.json`.
@@ -38,6 +38,11 @@ La ejecución manual (`workflow_dispatch`) permite validar los builds y descarga
 - **Seguimiento con calendario**: marcá los rezos del día (o de días pasados), registro append-only en `registro.jsonl`.
 - Config: ubicación (sugerencia por IP con cadena de 3 proveedores), método (MWL/ISNA/Egypt/…), madhab, offsets, audio por rezo.
 - 24/7 real: autostart, single-instance, recálculo a medianoche y al reanudar del sleep.
+
+## Novedades de v0.2.1
+
+- **Nueva identidad visual «Adhani» y logo unificado:** nombre visible actualizado a **Adhani** en escritorio y Android, corrección de la letra **A** del isotipo oficial y regeneración de todos los iconos multiplataforma.
+- **APK universal para Android (`android-universal.apk`):** paquete único compatible con 64 bits (`arm64-v8a`) y 32 bits (`armeabi-v7a`), conectado al botón único de descarga en la landing page.
 
 ## Novedades de v0.2.0
 
