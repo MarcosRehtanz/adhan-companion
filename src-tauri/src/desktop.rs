@@ -176,7 +176,7 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let tray = TrayIconBuilder::with_id("tray")
         .icon(scheduler::icon_de(scheduler::IconoEstado::Dia))
         .menu(&menu)
-        .tooltip("Adhan Companion")
+        .tooltip("Adhani")
         .on_menu_event(move |app, ev| match ev.id().as_ref() {
             // (los ítems test_adhan/test_notification solo existen en
             // dev — en release estas arm llegan solo si el IPC los

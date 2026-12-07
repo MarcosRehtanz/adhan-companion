@@ -12,7 +12,7 @@
         android:layout_width="34dp"
         android:layout_height="34dp"
         android:src="@mipmap/ic_launcher"
-        android:contentDescription="Adhan Companion"
+        android:contentDescription="Adhani"
         android:layout_marginEnd="12dp" />
 
     <LinearLayout

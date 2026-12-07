@@ -22,14 +22,14 @@
             android:layout_width="18dp"
             android:layout_height="18dp"
             android:src="@mipmap/ic_launcher"
-            android:contentDescription="Adhan Companion"
+            android:contentDescription="Adhani"
             android:layout_marginEnd="6dp" />
 
         <TextView
             android:id="@+id/widget_city"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Adhan Companion"
+            android:text="Adhani"
             android:textColor="#bfe3d2"
             android:textSize="12sp"
             android:textStyle="bold"

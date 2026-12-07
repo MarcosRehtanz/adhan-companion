@@ -482,7 +482,7 @@ export default function App() {
   ], [
     { id: "apariencia", label: "Apariencia", value: `Tema ${themes[appearance.theme].toLowerCase()}, acento ${palettes[appearance.accent].name.toLowerCase()}` },
     { id: "widgets" as Page, label: "Widgets de inicio", value: `${widgetIntervalLabel(cfg.widget?.interval_minutes ?? 1)}${cfg.widget?.show_clock !== false ? " • Reloj" : ""}` },
-    ...(!isAndroid ? [{ id: "inicio" as Page, label: "Inicio de sesión", value: "Abrir Adhan Companion en la bandeja al iniciar sesión" }] : []),
+    ...(!isAndroid ? [{ id: "inicio" as Page, label: "Inicio de sesión", value: "Abrir Adhani en la bandeja al iniciar sesión" }] : []),
     // Solo builds con credencial OAuth; las publicadas por la CI todavía no la tienen.
     ...(runtime?.google_sync ? [{ id: "respaldo" as Page, label: "Respaldo y sincronización", value: "Configuración, rezos y lectura en tu cuenta de Google" }] : []),
     { id: "actualizaciones", label: "Actualizaciones", value: `Versión ${verActual || "0.2.0"}` },
@@ -506,7 +506,7 @@ export default function App() {
       {mobile && <div className="marca-mas">
         <img src={logo} className="logo-mas" alt="" />
         <div className="marca-mas-texto">
-          <h2>Adhan Companion</h2>
+          <h2>Adhani</h2>
           <span className="version-mas">v{verActual || "0.2.0"}</span>
         </div>
       </div>}
@@ -532,11 +532,11 @@ export default function App() {
     {page === "actualizaciones" && <div className="page-stack">{isAndroid ? <AndroidUpdates /> : <DesktopUpdates />}</div>}
     {page === "acerca" && <div className="page-stack">
       <div className="acerca-branding">
-        <img src={logo} className="logo-acerca" alt="Adhan Companion" />
-        <h2>Adhan Companion</h2>
+        <img src={logo} className="logo-acerca" alt="Adhani" />
+        <h2>Adhani</h2>
         <span className="version-acerca">v{verActual || "0.2.0"}{isAndroid ? " para Android" : ""}</span>
       </div>
-      <section className="panel setting-panel"><div className="panel-heading"><div><h2>Archivo de configuración</h2><p>Preferencias locales de Adhan Companion.</p></div></div><div className="read-grid"><div><span>Ubicación</span><b><code>{runtime?.config_path ?? "Consultando ubicación…"}</code></b></div><div><span>Compatibilidad</span><b>Schema del nodo</b></div></div></section>
+      <section className="panel setting-panel"><div className="panel-heading"><div><h2>Archivo de configuración</h2><p>Preferencias locales de Adhani.</p></div></div><div className="read-grid"><div><span>Ubicación</span><b><code>{runtime?.config_path ?? "Consultando ubicación…"}</code></b></div><div><span>Compatibilidad</span><b>Schema del nodo</b></div></div></section>
       <p className="nota">Cálculo local con PrayTimes; textos del Qur’an de Tanzil y traducción de Raúl González Bórnez.</p>
     </div>}
   </>;
@@ -577,7 +577,7 @@ export default function App() {
   return (
     <div className={"App-root" + (mobile ? " mobile" : "") + (isAndroid ? " platform-android" : "")}>
       {!mobile && <aside className="sidebar">
-        <div className="brand"><img src={logo} className="logo" alt="" /><span>Adhan<br />Companion</span></div>
+        <div className="brand"><img src={logo} className="logo" alt="" /><span>Adhani</span></div>
         <nav className="nav-main" aria-label="Navegación principal">
           {SIDEBAR.map(({ id, label, Icon }) => (
             <button key={id} className={"nav-item " + (section === id ? "activa" : "")} aria-label={label} aria-current={section === id ? "page" : undefined} disabled={saving} onClick={() => go(id)}>

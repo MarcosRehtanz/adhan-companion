@@ -492,7 +492,7 @@ pub fn notify_standard(app: &tauri::AppHandle, title: &str, body: &str) {
 
 /// Notificación de prueba del canal (validación dev)
 pub fn notify_test(app: &tauri::AppHandle) {
-    notify(app, "Adhan Companion", "Notificación de prueba — así te avisamos el preaviso y el adhan");
+    notify(app, "Adhani", "Notificación de prueba — así te avisamos el preaviso y el adhan");
 }
 
 fn notify(app: &tauri::AppHandle, title: &str, body: &str) {
