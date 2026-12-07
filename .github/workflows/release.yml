@@ -285,6 +285,23 @@ jobs:
       - name: Assemble Android update index
         run: python3 scripts/android-release.py merge
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: '15859902'
+          packages: 'build-tools;36.0.0'
+          log-accepted-android-sdk-licenses: false
+
+      - name: Assemble and sign universal Android APK
+        env:
+          ANDROID_KEY_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: python3 scripts/android-release.py universal
+
       - name: Verify bundles and generate checksums
         shell: bash
         run: |
@@ -296,7 +313,7 @@ jobs:
           root = Path("release-assets")
           version = os.environ["GITHUB_REF_NAME"].removeprefix("v")
           bundles = []
-          for pattern in ("*.deb", "*.AppImage", "*-setup.exe", "*_android-arm64.apk", "*_android-armv7.apk"):
+          for pattern in ("*.deb", "*.AppImage", "*-setup.exe", "*_android-arm64.apk", "*_android-armv7.apk", "*_android-universal.apk"):
               matches = list(root.rglob(pattern))
               if len(matches) != 1 or version not in matches[0].name:
                   raise SystemExit(f"Expected exactly one v{version} bundle for {pattern}, found: {matches}")

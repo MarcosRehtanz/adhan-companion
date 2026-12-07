@@ -1,11 +1,12 @@
 {
   "tag_name": "v0.2.0",
   "version": "0.2.0",
-  "updated_at": "2026-12-05T00:31:51.047Z",
+  "updated_at": "2026-12-07T17:46:08.052Z",
   "assets": {
     "deb": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.0/Adhan.Companion_0.2.0_amd64.deb",
     "appimage": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.0/Adhan.Companion_0.2.0_amd64.AppImage",
     "windows": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.0/Adhan.Companion_0.2.0_x64-setup.exe",
+    "android_universal": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.0/Adhan-Companion_0.2.0_android-universal.apk",
     "android_arm64": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.0/Adhan-Companion_0.2.0_android-arm64.apk",
     "android_armv7": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.0/Adhan-Companion_0.2.0_android-armv7.apk",
     "sha256": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.0/SHA256SUMS"

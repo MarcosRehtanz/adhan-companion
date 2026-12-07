@@ -30,6 +30,7 @@ const releaseData = {
     deb: `${baseUrl}/Adhan.Companion_${targetVersion}_amd64.deb`,
     appimage: `${baseUrl}/Adhan.Companion_${targetVersion}_amd64.AppImage`,
     windows: `${baseUrl}/Adhan.Companion_${targetVersion}_x64-setup.exe`,
+    android_universal: `${baseUrl}/Adhan-Companion_${targetVersion}_android-universal.apk`,
     android_arm64: `${baseUrl}/Adhan-Companion_${targetVersion}_android-arm64.apk`,
     android_armv7: `${baseUrl}/Adhan-Companion_${targetVersion}_android-armv7.apk`,
     sha256: `${baseUrl}/SHA256SUMS`
@@ -53,6 +54,7 @@ if (existsSync(htmlPath)) {
   html = html.replace(/Adhan\.Companion_\d+\.\d+\.\d+_amd64\.deb/g, `Adhan.Companion_${targetVersion}_amd64.deb`);
   html = html.replace(/Adhan\.Companion_\d+\.\d+\.\d+_amd64\.AppImage/g, `Adhan.Companion_${targetVersion}_amd64.AppImage`);
   html = html.replace(/Adhan\.Companion_\d+\.\d+\.\d+_x64-setup\.exe/g, `Adhan.Companion_${targetVersion}_x64-setup.exe`);
+  html = html.replace(/Adhan-Companion_\d+\.\d+\.\d+_android-universal\.apk/g, `Adhan-Companion_${targetVersion}_android-universal.apk`);
   html = html.replace(/Adhan-Companion_\d+\.\d+\.\d+_android-arm64\.apk/g, `Adhan-Companion_${targetVersion}_android-arm64.apk`);
   html = html.replace(/Adhan-Companion_\d+\.\d+\.\d+_android-armv7\.apk/g, `Adhan-Companion_${targetVersion}_android-armv7.apk`);
 

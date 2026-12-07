@@ -39,6 +39,7 @@
           deb: findUrl(a => a.name.endsWith('.deb')),
           appimage: findUrl(a => a.name.endsWith('.AppImage')),
           windows: findUrl(a => a.name.endsWith('-setup.exe') || a.name.endsWith('.exe')),
+          android_universal: findUrl(a => a.name.includes('android-universal') || a.name.includes('universal.apk')),
           android_arm64: findUrl(a => a.name.includes('android-arm64') || a.name.includes('arm64.apk')),
           android_armv7: findUrl(a => a.name.includes('android-armv7') || a.name.includes('armv7.apk')),
           sha256: findUrl(a => a.name === 'SHA256SUMS')
@@ -86,6 +87,7 @@
         'deb': assets.deb,
         'appimage': assets.appimage,
         'windows': assets.windows,
+        'android-universal': assets.android_universal || assets.android_arm64,
         'android-arm64': assets.android_arm64,
         'android-armv7': assets.android_armv7,
         'sha256': assets.sha256
@@ -194,8 +196,8 @@
 
     if (os === 'android') {
       setButtonLabel(heroCta, 'Descargar APK para Android');
-      heroCta.setAttribute('data-release-link', 'android-arm64');
-      if (heroCtaSub) heroCtaSub.textContent = 'Paquete APK oficial firmado • ARM64 y 32-bit';
+      heroCta.setAttribute('data-release-link', 'android-universal');
+      if (heroCtaSub) heroCtaSub.textContent = 'APK universal firmado • compatible con 64-bit y 32-bit';
       const card = document.getElementById('card-android');
       if (card) card.classList.add('is-recommended-os');
     } else if (os === 'windows') {

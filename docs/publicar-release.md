@@ -27,7 +27,7 @@ git tag -a v0.1.9 -m "Adhan Companion v0.1.9"
 git push origin v0.1.9
 ```
 
-El workflow vuelve a ejecutar tests y builds, comprueba que el tag coincide con las versiones del proyecto y exige un paquete de cada tipo para esa versión. Luego publica los tres instaladores de escritorio, los APK ARMv7/ARM64 firmados, el índice de actualización Android, `SHA256SUMS` y las notas de `docs/releases/v0.1.9.md`.
+El workflow vuelve a ejecutar tests y builds, comprueba que el tag coincide con las versiones del proyecto y exige un paquete de cada tipo para esa versión. Luego publica los tres instaladores de escritorio, los APK ARMv7, ARM64 y Universal firmados, el índice de actualización Android, `SHA256SUMS` y las notas de `docs/releases/v0.1.9.md`.
 
 La consulta de actualizaciones de la app usa la última release pública de GitHub. Desde Configuración → Actualizaciones, **Actualizar ahora** instala la versión nueva en los tres formatos de escritorio:
 
@@ -43,6 +43,6 @@ Desde v0.1.9, Release también compila ambas arquitecturas en modo release (sin 
 
 `ANDROID_VERSION_CODE` se deriva de la versión: `1000000 + major*1000000 + minor*10000 + patch*100` (minor y patch menores que 100). v0.1.9 corresponde a 1010900, superior a 10018. No reducirlo, cambiar la identidad ni rotar la clave. El workflow experimental conserva su contador anterior y no debe usarse para sustituir una versión oficial instalada con un código superior.
 
-`scripts/android-release.py` firma/prepara los APK, combina los índices y genera un puente para la compilación 10018. Después del release oficial se crea una prerelease `android-experimental-<commit>` con copias idénticas de los APK y nombres/índice compatibles con el actualizador anterior. No reemplaza Latest. El actualizador nuevo admite releases oficiales y conserva la compatibilidad anterior.
+`scripts/android-release.py` firma/prepara los APK (`prepare`), combina los índices (`merge`), ensambla y firma el APK universal `arm64-v8a` + `armeabi-v7a` (`universal`) y genera un puente para la compilación 10018 (`bridge`). Después del release oficial se crea una prerelease `android-experimental-<commit>` con copias idénticas de los APK y nombres/índice compatibles con el actualizador anterior. No reemplaza Latest. El actualizador nuevo admite releases oficiales y conserva la compatibilidad anterior.
 
 Antes de etiquetar, revisar el PR, los tests Linux/Windows y las compilaciones de las cuatro plataformas/arquitecturas. Tras etiquetar, verificar los cinco paquetes, los hashes del índice y SHA256SUMS y la firma persistente de los APK. La publicación no equivale a haber probado visual/audio/instalación en todos los equipos.
