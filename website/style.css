@@ -298,9 +298,8 @@ body::before {
   border-color: var(--accent);
 }
 
-/* ==========================================================================
-   Hero Section
-   ========================================================================== */
+/* Alternancia de fondos: las secciones pares usan un beige cálido para dar
+   ritmo visual y aliviar la oscuridad continua. */
 .hero {
   position: relative;
   z-index: 1;
@@ -449,29 +448,10 @@ body::before {
   flex-wrap: wrap;
 }
 
-/* Los botones del hero quedan emparejados: misma caja y la columna de descarga
-   se estira para que el botón primario mida lo mismo que el secundario. */
-/* Los botones del hero quedan emparejados: la columna de descarga se estira
-   para que el botón primario mida exactamente lo mismo que el secundario. */
 .hero-cta-main {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  min-width: 250px;
-}
-
-.btn-primary-hero,
-.btn-secondary-hero {
-  height: 64px;
-  font-size: 1.05rem;
-  padding: 0 32px;
-}
-
-.hero-cta-main {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   gap: 8px;
 }
 
@@ -1059,10 +1039,6 @@ body::before {
   align-items: stretch;
 }
 
-.download-card .download-actions {
-  margin-top: auto;
-}
-
 /* Altura fija por botón para que los dos botones internos midan idéntico
    en las tres cards (descarga primaria/secundaria y teaser de video). */
 .download-card .btn-download,
@@ -1482,7 +1458,7 @@ body::before {
    ritmo visual y aliviar la oscuridad continua. */
 .features {
   padding: 96px 0;
-  background: linear-gradient(180deg, var(--bg-primary) 0%, var(--beige) 18%, var(--beige) 82%, var(--bg-primary) 100%);
+  background: var(--beige);
 }
 
 .section-header {
@@ -1568,7 +1544,7 @@ body::before {
    ========================================================================== */
 .downloads {
   padding: 96px 0;
-  background: var(--bg-elevated);
+  background: var(--beige);
   border-top: 1px solid var(--border);
 }
 
@@ -1864,7 +1840,7 @@ body::before {
    ========================================================================== */
 .privacy-banner {
   padding: 64px 0 96px;
-  background: linear-gradient(180deg, var(--bg-primary) 0%, var(--beige) 25%, var(--beige) 75%, var(--bg-primary) 100%);
+  background: var(--beige);
 }
 
 .privacy-box {
