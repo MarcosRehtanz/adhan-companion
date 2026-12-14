@@ -15,6 +15,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ---
 
+## [v0.2.2] - 2026-12-14
+
+### Corregido
+- **Logotipo sin fondo blanco en escritorio:** eliminación del recuadro y fondo blanco residual en `.logo` (`src/App.css`) para integrar el isotipo transparente de Adhani sobre la barra lateral.
+- Ver [notas completas de la versión v0.2.2](docs/releases/v0.2.2.md).
+
+---
+
 ## [v0.2.1] - 2026-12-07
 
 ### Añadido

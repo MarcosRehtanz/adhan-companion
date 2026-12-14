@@ -6,13 +6,13 @@ App de escritorio **tray-first** para Linux y Windows: el tray es la app — hor
 
 ## Estado
 
-✅ **v0.2.1 para Linux, Windows y Android** — nuevo módulo «Árabe coránico» (palabra del día, alfabeto, harakat, vocabulario por niveles, flashcards mnemotécnicas con autoevaluación y racha de estudio), integración interactiva con el lector del Qur’an (resaltado de términos clave, glosario modal al toque y navegación bidireccional), tarjeta destacada en Hoy, tipografía moderna Poppins 100% offline, blindaje de alarmas en Android, ganchos NSIS para cierre automático en Windows, widgets nativos con reloj en vivo, ubicación GPS de alta precisión, respaldo y sincronización con Google Drive (Wave 2) y motor unificado. Descargas: `.deb`, `.AppImage`, instalador de Windows x64 y APK de Android en [Releases](https://github.com/MarcosRehtanz/adhan-companion/releases/latest). Ver [notas de la versión](docs/releases/v0.2.1.md) y [Changelog](CHANGELOG.md).
+✅ **v0.2.2 para Linux, Windows y Android** — nuevo módulo «Árabe coránico» (palabra del día, alfabeto, harakat, vocabulario por niveles, flashcards mnemotécnicas con autoevaluación y racha de estudio), integración interactiva con el lector del Qur’an (resaltado de términos clave, glosario modal al toque y navegación bidireccional), tarjeta destacada en Hoy, tipografía moderna Poppins 100% offline, blindaje de alarmas en Android, ganchos NSIS para cierre automático en Windows, widgets nativos con reloj en vivo, ubicación GPS de alta precisión, respaldo y sincronización con Google Drive (Wave 2) y motor unificado. Descargas: `.deb`, `.AppImage`, instalador de Windows x64 y APK de Android en [Releases](https://github.com/MarcosRehtanz/adhan-companion/releases/latest). Ver [notas de la versión](docs/releases/v0.2.2.md) y [Changelog](CHANGELOG.md).
 
 ## Instalar (Ubuntu, sin toolchain)
 
 ```bash
 # Descargá el .deb más reciente desde la página de Releases y luego:
-sudo apt install "./Adhan.Companion_0.2.1_amd64.deb"
+sudo apt install "./Adhan.Companion_0.2.2_amd64.deb"
 ```
 
 Queda como app nativa: tray en el menú, autostart, single-instance y config en `~/.config/adhan-companion/config.json`.
