@@ -335,4 +335,40 @@
     window.addEventListener('resize', function () { resize(); seedMotes(); });
     requestAnimationFrame(frame);
   }
+
+  /* ---------------- Header fijo: estado compacto al hacer scroll ---------------- */
+
+  var header = document.querySelector('.site-header');
+  if (header) {
+    var syncHeader = function () {
+      header.classList.toggle('scrolled', window.scrollY > 24);
+    };
+    syncHeader();
+    window.addEventListener('scroll', syncHeader, { passive: true });
+  }
+
+  /* ---------------- Entradas cinematográficas de sección ----------------
+     Donde el navegador soporta animation-timeline (CSS) el fundido ya va
+     ligado al scroll; para el resto, un IntersectionObserver revela la
+     escena una sola vez. Si el usuario pide menos movimiento, se muestra
+     directa (CSS reduced-motion) y no hace falta observar. */
+
+  var scenes = Array.prototype.slice.call(document.querySelectorAll('.scene'));
+  if (scenes.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if ('IntersectionObserver' in window) {
+      var ioScene = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) {
+            e.target.classList.add('is-visible');
+            ioScene.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.08, rootMargin: '0px 0px -60px 0px' });
+      scenes.forEach(function (s) { ioScene.observe(s); });
+    } else {
+      scenes.forEach(function (s) { s.classList.add('is-visible'); });
+    }
+  } else {
+    scenes.forEach(function (s) { s.classList.add('is-visible'); });
+  }
 })();
