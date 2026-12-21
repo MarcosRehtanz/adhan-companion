@@ -1,7 +1,7 @@
 {
   "tag_name": "v0.2.2",
   "version": "0.2.2",
-  "updated_at": "2026-12-14T14:36:35.126Z",
+  "updated_at": "2026-12-21T01:16:44.260Z",
   "assets": {
     "deb": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.2/Adhan.Companion_0.2.2_amd64.deb",
     "appimage": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.2/Adhan.Companion_0.2.2_amd64.AppImage",

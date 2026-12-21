@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <script>document.documentElement.classList.add('js');</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Adhani — Horarios de Rezo, Adhan y Qur'an Local-First</title>
   <meta name="description" content="Aplicación de rezo respetuosa y local-first: horarios de oración con cálculo astronómico PrayTimes C, adhan de Doha, widgets solares para Android, lector del Qur'an con recitación y sincronización privada en Google Drive. Para Android, Windows y Linux.">
@@ -30,7 +31,7 @@
         <img src="assets/Logo%20Adhan%20Companion.svg" alt="Adhani Logo" class="brand-logo">
         <div class="brand-info">
           <span class="brand-name">ADHANI</span>
-          <span class="brand-badge" data-release-version>v0.2.2</span>
+          <!-- <span class="brand-badge" data-release-version>v0.2.2</span> -->
         </div>
       </a>
       <nav>
@@ -115,23 +116,17 @@
               </label>
               <button type="submit">Calcular</button>
             </form>
-            <p class="lw-note">El cálculo de horarios ocurre en tu navegador. Solo al confirmar, las coordenadas se envían a Nominatim (OpenStreetMap) para obtener el nombre de tu ciudad; nunca lo pedimos si preferís no compartir la ubicación.</p>
+            <p class="lw-note">El cálculo de horarios ocurre en tu navegador. Este dato es confidencial, nunca lo compartiremos y no lo exigimos si preferís no compartir la ubicación.</p>
           </div>
         </div>
 
-        <!-- Smart CTA Buttons -->
+        <!-- Smart CTA Buttons: un solo div, botón y caption perfectamente alineados -->
         <div class="hero-cta-group">
-          <div class="hero-cta-main">
-            <a href="#descargas" id="hero-download-btn" class="btn-primary-hero" data-release-link="android-universal">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-              <span>Descargar gratis</span>
-            </a>
-            <small id="hero-download-sub" class="hero-cta-caption">Para Android, Windows y Linux • 100% Local y Gratuito</small>
-          </div>
-          <a href="#experiencia" class="btn-secondary-hero">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            <span>Ver cómo funciona</span>
+          <a href="#descargas" id="hero-download-btn" class="btn-primary-hero" data-release-link="android-universal">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            <span>Descargar gratis</span>
           </a>
+          <small id="hero-download-sub" class="hero-cta-caption">Para Android, Windows y Linux • 100% Local y Gratuito</small>
         </div>
 
         <!-- Trust Badges -->
@@ -352,7 +347,7 @@
     </section>
 
     <!-- Spiritual Quote Banner -->
-    <section class="spiritual-quote-banner">
+    <section class="spiritual-quote-banner scene tone-a">
       <svg class="quote-ornament reveal" viewBox="0 0 120 60" aria-hidden="true">
         <path d="M60 4 L74 30 H46 Z M60 56 L46 30 H74 Z" fill="none" stroke="currentColor" stroke-width="1.4"/>
         <circle cx="60" cy="30" r="9" fill="none" stroke="currentColor" stroke-width="1.4"/>
@@ -376,7 +371,7 @@
     </section>
 
     <!-- Features Section -->
-    <section id="funciones" class="features">
+    <section id="funciones" class="features scene tone-b">
       <div class="container">
         <div class="section-header reveal">
           <span class="section-label">Filosofía de Desarrollo</span>
@@ -443,7 +438,7 @@
     </section>
 
     <!-- Downloads Section -->
-    <section id="descargas" class="downloads">
+    <section id="descargas" class="downloads scene tone-a">
       <div class="container">
         <div class="section-header reveal">
           <span class="section-label">Instalación y Paquetes</span>
@@ -490,6 +485,9 @@
             </div>
             <p class="download-desc">Instalador liviano por usuario. Se minimiza discretamente en la bandeja del sistema junto al reloj y cuenta con auto-actualizador integrado.</p>
             
+            <!-- La demo en video vive dentro de las acciones: así la card de
+                 Windows tiene exactamente la misma pila (2 bloques de 74px + gap
+                 de 12px) que las de Android y Linux y queda alineada. -->
             <div class="download-actions">
               <a href="https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.2/Adhan.Companion_0.2.2_x64-setup.exe" class="btn-download primary-dl" data-release-link="windows">
                 <div class="dl-text">
@@ -498,18 +496,16 @@
                 </div>
                 <span class="file-tag" data-release-tag>v0.2.2</span>
               </a>
+              <button id="open-video-windows" class="video-teaser" type="button">
+                <span class="video-teaser-thumb" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                </span>
+                <span class="video-teaser-copy">
+                  <strong>Mirá la app en Windows</strong>
+                </span>
+                <span class="file-tag">Demo</span>
+              </button>
             </div>
-
-            <!-- Demo en video: se abre en un modal con marco dorado metalizado -->
-            <button id="open-video-windows" class="video-teaser" type="button">
-              <span class="video-teaser-thumb" aria-hidden="true">
-                <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-              </span>
-              <span class="video-teaser-copy">
-                <strong>Mirá la app en Windows</strong>
-                <small>Bandeja, adhan con confirmación y lector offline</small>
-              </span>
-            </button>
           </div>
 
           <!-- Linux Card -->
@@ -584,7 +580,7 @@
     </section>
 
     <!-- Privacy Callout -->
-    <section class="privacy-banner">
+    <section class="privacy-banner scene tone-b">
       <div class="container">
         <div class="privacy-box reveal">
           <div class="privacy-content">
