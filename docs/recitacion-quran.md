@@ -4,11 +4,13 @@ Implementación incorporada al release v0.1.9, desarrollada desde el 19/10/2026.
 
 ## Uso
 
-En **Qur’an**, una barra compacta al pie del lector mantiene visibles la sura, la aleya, Parhizgar y los controles al desplazarse. **Opciones** despliega encima el volumen, la última escucha, las descargas y las fuentes. El panel se cierra con su botón o Escape; cerrar descarta una edición de volumen no guardada.
+En **Qur’an**, una barra compacta al pie del lector mantiene visibles la sura, la aleya, Parhizgar y los controles al desplazarse. **Opciones** despliega encima el volumen, la velocidad, el modo «Al escuchar», la última escucha, las descargas y las fuentes. El panel se cierra con su botón o Escape; cerrar descarta una edición de volumen no guardada.
 
 Controles:
 
-- **Escuchar desde aquí** en una aleya inicia su recitación y continúa hasta el final de esa sura. Allí se detiene.
+- **Escuchar** en una aleya inicia su recitación según el modo **Al escuchar** (Opciones, con Editar/Guardar/Cancelar): **Toda la sura** (predeterminado) sigue hasta el final de la sura y allí se detiene; **Solo la aleya** se detiene al terminar la aleya elegida. Anterior/Siguiente respetan el modo. El modo se guarda en el estado de escucha (`continuous`); cambiarlo durante una escucha aplica al terminar la aleya que suena (escritorio: `Inner.single`; Android: `QuranPlayer.limit`).
+- **Cambio consciente de recitación:** con una escucha en curso (sonando, cargando o en pausa), la aleya que suena ofrece **Pausar/Reanudar**, y cualquier otra ofrece **Escuchar desde aquí**, que no corta el audio: pide «¿Cambiar la recitación de 2:3 a 2:5?» con **Seguir escuchando** (foco inicial) y **Cambiar**. La confirmación se descarta sola a los 8 s, al elegir otra aleya o si la escucha termina. Sin escucha en curso, Escuchar arranca directo.
+- La pronunciación de «Escuchar aleya» en Árabe coránico (`play_single`) reproduce una sola aleya y no cambia la última escucha en escritorio.
 - **Pausar**, **Reanudar**, **Anterior**, **Siguiente** y **Detener** controlan el reproductor del core. Cerrar la ventana mantiene la reproducción; salir de la app la detiene.
 - **Pulsar la sura/aleya de la barra** encuadra el pasaje sin guardar otro punto de lectura. La aleya de la sesión se resalta cuando está visible; no se cambia de página automáticamente.
 - **Seguimiento:** desde el 20/10/2026, la vista acompaña con un desplazamiento suave a la aleya que suena, dentro de la sura en pantalla. Desplazarse a mano, tocar otra aleya o navegar lo suspende. **Seguir la recitación** o cualquier acción de escucha lo retoma. Detalle en el [lector](lector-quran.md#lectura-y-navegación).

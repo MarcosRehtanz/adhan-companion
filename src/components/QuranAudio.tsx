@@ -60,6 +60,8 @@ export function QuranAudio({ audio, position, onLocate }: { audio: QuranAudioCon
   const { state, command, busy, error, pendingAction, statusError, refresh } = audio;
   const [volume, setVolume] = useState<number | null>(null);
   const [speed, setSpeed] = useState<number | null>(null);
+  // Borrador del modo de escucha (null = modo lectura). Se guarda con «Guardar» y lo confirma el core.
+  const [mode, setMode] = useState<boolean | null>(null);
   const [speedSaving, setSpeedSaving] = useState(false);
   const [speedError, setSpeedError] = useState("");
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -72,6 +74,7 @@ export function QuranAudio({ audio, position, onLocate }: { audio: QuranAudioCon
     setOptionsOpen(false);
     setVolume(null);
     setSpeed(null);
+    setMode(null);
     optionsButton.current?.focus();
   }
   const downloading = state?.download.phase === "downloading";
@@ -94,6 +97,14 @@ export function QuranAudio({ audio, position, onLocate }: { audio: QuranAudioCon
           <p>Shahriar Parhizgar · recitación en árabe</p>
           {state && (volume === null ? <p>Volumen <b>{state.volume}%</b> <button className="link-button" onClick={() => setVolume(state.volume)}>Editar</button></p> : <div className="editor"><label>Volumen · {volume}%<input type="range" min="0" max="100" value={volume} onChange={e => setVolume(Number(e.target.value))} /></label><div className="editor-actions"><button className="secondary-button" disabled={busy} onClick={() => setVolume(null)}>Cancelar</button><button className="secondary-button" disabled={busy} onClick={async () => { if (await command("volume", undefined, volume)) setVolume(null); }}>Guardar</button></div></div>)}
           {state && (speed === null ? <p>Velocidad <b>{Number((state.speed ?? 1).toFixed(2))}x</b> <button className="link-button" onClick={() => { setSpeedError(""); setSpeed(state.speed ?? 1); }}>Editar</button></p> : <div className="editor"><label>Velocidad · {Number(speed.toFixed(2))}x<input type="range" min="0.5" max="2.0" step="0.05" value={speed} onChange={e => setSpeed(Math.round(Number(e.target.value) * 100) / 100)} /></label><div className="quran-speed-presets">{[0.75, 0.85, 1, 1.25, 1.5].map(preset => (<button key={preset} type="button" className={`quran-speed-chip ${Math.abs(speed - preset) < 0.01 ? "active" : ""}`} onClick={() => setSpeed(preset)}>{preset}x</button>))}</div><div className="editor-actions"><button className="secondary-button" disabled={busy || speedSaving} onClick={() => { setSpeedError(""); setSpeed(null); }}>Cancelar</button><button className="secondary-button" disabled={busy || speedSaving} onClick={async () => { setSpeedSaving(true); setSpeedError(""); try { await invoke("quran_audio_set_speed", { speed }); await refresh(); setSpeed(null); } catch (e) { setSpeedError(String(e)); } finally { setSpeedSaving(false); } }}>Guardar</button></div></div>)}
+          {state && (mode === null
+            ? <p>Al escuchar <b>{state.continuous === false ? "Solo la aleya" : "Toda la sura"}</b> <button className="link-button" onClick={() => setMode(state.continuous !== false)}>Editar</button></p>
+            : <div className="editor"><fieldset className="quran-modo-escucha"><legend>Al escuchar</legend>
+                <label><input type="radio" name="quran-modo-escucha" checked={mode} onChange={() => setMode(true)} />Toda la sura<span className="nota">Sigue con la aleya siguiente hasta el final de la sura.</span></label>
+                <label><input type="radio" name="quran-modo-escucha" checked={!mode} onChange={() => setMode(false)} />Solo la aleya<span className="nota">Se detiene al terminar la aleya elegida.</span></label>
+              </fieldset>
+              {sessionActive && <p className="nota">Si hay una escucha en curso, el cambio aplica al terminar la aleya que suena.</p>}
+              <div className="editor-actions"><button className="secondary-button" disabled={busy} onClick={() => setMode(null)}>Cancelar</button><button className="secondary-button" disabled={busy} onClick={async () => { if (await command(mode ? "mode_sura" : "mode_aya")) setMode(null); }}>Guardar</button></div></div>)}
           {state?.last && <div className="quran-last-listened"><span>Última escucha</span><p>{positionLabel(state.last)}</p><button className="link-button" disabled={busy} onClick={() => void command("retake")}>Retomar escucha</button></div>}
         </div>
         <div className="quran-option-block">
@@ -117,7 +128,7 @@ export function QuranAudio({ audio, position, onLocate }: { audio: QuranAudioCon
         </div>
       </div>
       <details className="quran-audio-sources"><summary>Acerca de la recitación y sus fuentes</summary>
-        <p>El audio continúa hasta el final de la sura, también con la ventana cerrada o la pantalla apagada. Puede haber pausas entre aleyas. Los avisos de rezo tienen prioridad; después debés reanudar la escucha manualmente. Escuchar o ver la aleya no cambia tu punto de lectura.</p>
+        <p>Según «Al escuchar», el audio sigue hasta el final de la sura o se detiene al terminar la aleya elegida, también con la ventana cerrada o la pantalla apagada. Puede haber pausas entre aleyas. Los avisos de rezo tienen prioridad; después debés reanudar la escucha manualmente. Escuchar o ver la aleya no cambia tu punto de lectura.</p>
         <p>Las descargas se guardan por sura. Cancelar conserva las aleyas verificadas; eliminar audio conserva marcadores y lectura. Espacio máximo: 300 MiB por sura y 1 GiB en total. Para conservar audio sin conexión, usá Descargar sura.</p>
         <p>Recitador: Shahriar Parhizgar. Edición <code>ar.parhizgar</code> de Al Quran Cloud / Islamic Network. Grabaciones originales, sin agregar basmalas ni voces sintéticas. Calidad publicada: 48 kbps; la tasa real puede variar.</p>
         <p>El proveedor publica permisos para redistribución gratuita no comercial y reproducción y descarga personal o educativa. Los derechos permanecen con los recitadores o sus herederos, que pueden solicitar su retirada. Condiciones independientes de MIT, del texto y de la traducción.</p>

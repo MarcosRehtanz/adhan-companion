@@ -98,6 +98,9 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
 fn default_speed() -> f32 {
     1.0
 }
+fn default_continuous() -> bool {
+    true
+}
 #[derive(Clone, Serialize, Deserialize)]
 struct Saved {
     edition: String,
@@ -105,6 +108,9 @@ struct Saved {
     volume: u8,
     #[serde(default = "default_speed")]
     speed: f32,
+    /// Modo de escucha del lector: `true` sigue hasta el final de la sura; `false` reproduce solo la aleya pedida.
+    #[serde(default = "default_continuous")]
+    continuous: bool,
 }
 #[derive(Clone, Serialize, Deserialize)]
 struct Receipt {
@@ -137,8 +143,12 @@ struct Inner {
     interrupted: bool,
     #[cfg(desktop)]
     session: u64,
+    /// La sesión termina al final de la aleya actual (modo «solo la aleya» o pronunciación de Árabe).
     #[cfg(desktop)]
     single: bool,
+    /// La sesión actualiza el punto de escucha (`false` solo para «Escuchar aleya» de Árabe coránico).
+    #[cfg(desktop)]
+    record: bool,
     #[cfg(desktop)]
     player: Option<Arc<rodio::Player>>,
     download: Download,
@@ -162,7 +172,7 @@ fn engine() -> Result<&'static Arc<Engine>, String> {
         }
         let saved: Saved = match fs::read(state_path()) {
             Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| format!("El estado de escucha no es válido; se conservó el archivo: {e}"))?,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Saved { edition: EDITION.into(), last: None, volume: 70, speed: 1.0 },
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Saved { edition: EDITION.into(), last: None, volume: 70, speed: 1.0, continuous: true },
             Err(e) => return Err(format!("No se pudo leer el punto de escucha: {e}")),
         };
         if saved.edition != EDITION || saved.volume > 100 || !(0.5..=2.0).contains(&saved.speed) { return Err("El estado de escucha tiene una edición, volumen o velocidad inválidos; se conservó el archivo.".into()); }
@@ -182,6 +192,8 @@ fn engine() -> Result<&'static Arc<Engine>, String> {
                 session: 0,
                 #[cfg(desktop)]
                 single: false,
+                #[cfg(desktop)]
+                record: true,
                 #[cfg(desktop)]
                 player: None,
                 download: Download::default(),
@@ -420,7 +432,7 @@ fn fail(e: &Engine, session: u64, error: String) {
     }
 }
 #[cfg(desktop)]
-fn playback(e: Arc<Engine>, session: u64, mut p: Position, single: bool) {
+fn playback(e: Arc<Engine>, session: u64, mut p: Position, record: bool) {
     let result = (|| -> Result<(), String> {
         let mut device = rodio::DeviceSinkBuilder::open_default_sink()
             .map_err(|e| format!("Dispositivo de audio: {e}"))?;
@@ -456,7 +468,7 @@ fn playback(e: Arc<Engine>, session: u64, mut p: Position, single: bool) {
                 if i.session != session {
                     return Ok(());
                 }
-                if !single {
+                if record {
                     let mut saved = i.saved.clone();
                     saved.last = Some(p);
                     save(&saved)?;
@@ -493,6 +505,8 @@ fn playback(e: Arc<Engine>, session: u64, mut p: Position, single: bool) {
                 // No avanzar mientras una pausa coincide con el final de un archivo.
                 if i.phase != "paused" && player.empty() {
                     i.player = None;
+                    // Se lee en cada aleya: cambiar el modo durante la escucha aplica al terminar la actual.
+                    let single = i.single;
                     if single || p.aya == count(p.sura)? {
                         i.phase = if single { "stopped" } else { "finished" }.into();
                         if single {
@@ -511,7 +525,7 @@ fn playback(e: Arc<Engine>, session: u64, mut p: Position, single: bool) {
     }
 }
 #[cfg(desktop)]
-fn start(p: Position, preserve_pause: bool, single: bool) -> Result<(), String> {
+fn start(p: Position, preserve_pause: bool, single: bool, record: bool) -> Result<(), String> {
     number(p)?;
     let e = engine()?.clone();
     let session = {
@@ -531,6 +545,7 @@ fn start(p: Position, preserve_pause: bool, single: bool) -> Result<(), String> 
         let paused = preserve_pause && i.phase == "paused";
         i.session += 1;
         i.single = single;
+        i.record = record;
         i.position = Some(p);
         i.phase = if paused { "paused" } else { "loading" }.into();
         i.error.clear();
@@ -539,7 +554,7 @@ fn start(p: Position, preserve_pause: bool, single: bool) -> Result<(), String> 
         }
         i.session
     };
-    std::thread::spawn(move || playback(e, session, p, single));
+    std::thread::spawn(move || playback(e, session, p, record));
     Ok(())
 }
 #[cfg(desktop)]
@@ -683,10 +698,10 @@ pub fn status(sura: u16) -> Result<serde_json::Value, String> {
         .lock()
         .map_err(|_| "No se pudo acceder a la escucha.")?;
     #[cfg(desktop)]
-    let value = serde_json::json!({ "phase": i.phase, "position": i.position, "last": i.saved.last, "volume": i.saved.volume, "speed": i.saved.speed, "error": i.error, "interrupted": i.interrupted, "download": i.download, "offline": offline, "storage_error": storage_error });
+    let value = serde_json::json!({ "phase": i.phase, "position": i.position, "last": i.saved.last, "volume": i.saved.volume, "speed": i.saved.speed, "continuous": i.saved.continuous, "error": i.error, "interrupted": i.interrupted, "download": i.download, "offline": offline, "storage_error": storage_error });
     #[cfg(target_os = "android")]
     let value = {
-        let mut value = serde_json::json!({ "last": i.saved.last, "volume": i.saved.volume, "speed": i.saved.speed, "download": i.download, "offline": offline, "storage_error": storage_error });
+        let mut value = serde_json::json!({ "last": i.saved.last, "volume": i.saved.volume, "speed": i.saved.speed, "continuous": i.saved.continuous, "download": i.download, "offline": offline, "storage_error": storage_error });
         // El servicio nativo informa la sesión; nunca se consulta con el estado bloqueado.
         drop(i);
         let session = native("state", serde_json::json!({}))?;
@@ -759,14 +774,14 @@ pub fn control(
                 save(&saved)?;
                 i.saved = saved;
                 if i.phase == "playing" {
-                    i.position.map(|p| (p, i.single))
+                    i.position.map(|p| (p, i.single, i.record))
                 } else {
                     None
                 }
             };
             #[cfg(desktop)]
-            if let Some((pos, single)) = restart {
-                start(pos, false, single)?;
+            if let Some((pos, single, record)) = restart {
+                start(pos, false, single, record)?;
             }
             #[cfg(target_os = "android")]
             {
@@ -780,6 +795,33 @@ pub fn control(
                 i.saved = saved;
                 drop(i);
                 native("speed", serde_json::json!({ "speed": speed }))?;
+            }
+            Ok(())
+        }
+        // Modo de escucha del lector. Se guarda y, si hay una escucha del lector en curso, decide al terminar la aleya actual.
+        "mode_sura" | "mode_aya" => {
+            let continuous = action == "mode_sura";
+            let mut i = e
+                .inner
+                .lock()
+                .map_err(|_| "No se pudo acceder a la escucha.")?;
+            let mut saved = i.saved.clone();
+            saved.continuous = continuous;
+            save(&saved)?;
+            i.saved = saved;
+            #[cfg(desktop)]
+            if i.record && matches!(i.phase.as_str(), "playing" | "loading" | "paused") {
+                i.single = !continuous;
+            }
+            #[cfg(target_os = "android")]
+            {
+                drop(i);
+                let session = native("state", serde_json::json!({}))?;
+                let position: Option<Position> = serde_json::from_value(session["position"].clone()).unwrap_or(None);
+                if let (Some(p), Some("playing" | "loading" | "paused")) = (position, session["phase"].as_str()) {
+                    let end = if continuous { count(p.sura)? } else { p.aya };
+                    native("limit", serde_json::json!({ "count": end }))?;
+                }
             }
             Ok(())
         }
@@ -819,6 +861,13 @@ pub fn control(
 }
 #[cfg(desktop)]
 fn playback_control(e: &Engine, action: &str, sura: Option<u16>, aya: Option<u16>) -> Result<(), String> {
+    // Escuchar desde el lector respeta el modo guardado; `play_single` es la pronunciación de Árabe coránico.
+    let single = !e
+        .inner
+        .lock()
+        .map_err(|_| "No se pudo acceder a la escucha.")?
+        .saved
+        .continuous;
     match action {
         "play" => start(
             Position {
@@ -826,7 +875,8 @@ fn playback_control(e: &Engine, action: &str, sura: Option<u16>, aya: Option<u16
                 aya: aya.ok_or("Falta la aleya.")?,
             },
             false,
-            false,
+            single,
+            true,
         ),
         "play_single" => start(
             Position {
@@ -835,6 +885,7 @@ fn playback_control(e: &Engine, action: &str, sura: Option<u16>, aya: Option<u16
             },
             false,
             true,
+            false,
         ),
         "stop" => {
             stop();
@@ -883,7 +934,7 @@ fn playback_control(e: &Engine, action: &str, sura: Option<u16>, aya: Option<u16
                     .map_err(|_| "No se pudo acceder a la escucha.")?;
                 (i.position, i.saved.last)
             };
-            start(target(action, current, last)?, matches!(action, "previous" | "next"), false)
+            start(target(action, current, last)?, matches!(action, "previous" | "next"), single, true)
         }
         _ => Err("Acción de recitación desconocida.".into()),
     }
@@ -897,6 +948,12 @@ fn native(action: &str, mut args: serde_json::Value) -> Result<serde_json::Value
 }
 #[cfg(target_os = "android")]
 fn playback_control(e: &Engine, action: &str, sura: Option<u16>, aya: Option<u16>) -> Result<(), String> {
+    let continuous = e
+        .inner
+        .lock()
+        .map_err(|_| "No se pudo acceder a la escucha.")?
+        .saved
+        .continuous;
     let start = |p: Position, keep_pause: bool, single: bool| -> Result<(), String> {
         number(p)?;
         let (volume, speed) = {
@@ -920,7 +977,7 @@ fn playback_control(e: &Engine, action: &str, sura: Option<u16>, aya: Option<u16
                 aya: aya.ok_or("Falta la aleya.")?,
             },
             false,
-            false,
+            !continuous,
         ),
         "play_single" => start(
             Position {
@@ -941,7 +998,7 @@ fn playback_control(e: &Engine, action: &str, sura: Option<u16>, aya: Option<u16
                 .map_err(|_| "No se pudo acceder a la escucha.")?
                 .saved
                 .last;
-            start(target(action, current, last)?, matches!(action, "previous" | "next"), false)
+            start(target(action, current, last)?, matches!(action, "previous" | "next"), !continuous)
         }
         _ => Err("Acción de recitación desconocida.".into()),
     }
