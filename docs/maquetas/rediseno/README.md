@@ -329,3 +329,21 @@ En escritorio, desde `min-width: 1000px`, dos columnas: tarjeta principal | rezo
 - `01-sistema-y-hoy.html`: sistema visual, Hoy y Registro.
 - `02-quran-y-arabe.html`: lector, recitación y Árabe coránico.
 - `03-navegacion-y-configuracion.html`: navegación y Configuración.
+
+## Etapa 1 — implementada
+
+**Hecho** (`src/App.css`, `AppearanceSettings.tsx` y cambios de marcado sin lógica):
+- Tokens en `:root` y `:root[data-theme="dark"]`: paleta «Papel y petróleo» (crema, `--elevada`, `--borde` decorativo, `--borde-control`, dorados `--oro`/`--oro-texto`/`--oro-claro`/`--sol`, `--exito`/`--atencion`/`--error` con fondo y borde), escala `--t-*` y `--ar-*`, espaciado `--e-*`, radios `--r-sm|md|lg|full` y sombras `--sombra-1..3`. Ajustes respecto a la tabla para cumplir contraste: `--borde-control #8C8170` (≥3:1 también sobre `--bg` y `--elevada`) y `--exito #2B774B` (≥4,5:1 sobre `--exito-fondo`). En el celular (`max-width: 720px` y `.App-root.mobile`) cambian `--t-base`, `--t-display`, `--alto-control` y `--alto-chip`.
+- Cada paleta de Apariencia suma `deep`/`darkDeep` (`--acento-profundo`) y `on`/`darkOn` (`--sobre-acento`). El Verde usa los valores de la maqueta (`bright #4FBFAE`, `darkWash #173A35`, `sidebar #0F4A43`).
+- Componentes base: `.boton` (`--primario`, `--secundario`, `--texto`, `--peligro`, `--icono`, `--bloque`), `.aviso` (`--info`, `--exito`, `--atencion`, `--error`, `--neutra`, `--compacto`, `.franja`), `.etiqueta*`, `.chip`, `.segmentado`, `.lista`/`.fila`/`.switch`/`.pref-fila`, `.cargando` con `.spinner` y `.esqueleto`. El primario usa `--acento` + `--sobre-acento` (en oscuro, `--acento-solido` con texto oscuro no tendría contraste).
+- Alias: `.secondary-button`, `.edit-button` y `button.test` → secundario; `.guardar` y `.primary-button` (antes sin definir) → primario; `.link-button` con tokens. Los `<p>`/`<div role="alert">` sin clase se ven como `.aviso--error` hasta migrar. Se definieron `aviso-inline`, `ramadan-referencia` y `campo-imsak`.
+- Foco con `outline` en todos los controles (regla de `:focus-visible` aparte, que chrome80 descarta). `.cal-cell.sel` ya no usa el anillo de foco.
+- Sin `font-weight: 650`; el 700 queda solo para cifras. Tamaños de fuente latinos reducidos a la escala (quedan en px solo las muestras del panel «Lectura» y los tamaños árabes del lector y de la guía). Radios reducidos a los cuatro tokens.
+- Hexadecimales de Tailwind (avisos y badges de Android, Árabe, permisos) reemplazados por tokens. `style={}` triviales movidos a clases; quedan solo los dinámicos (anchos de progreso y muestras de color).
+- `.lista-opciones`/`.marca`/`.seg-check`/inputs usan `--borde-control`; titulares grandes, `--acento-profundo`; el árabe del próximo rezo, `--oro-texto`.
+
+**Pendiente:**
+- `--lectura-*` sin cambios: `--lectura-ornamento` conserva su valor porque `--oro` claro (#A88130) baja a 3,1:1 sobre `--lectura-bg`.
+- Migrar el marcado de cada apartado a `.boton`, `.aviso`, `.fila`, `.tarjeta-pref` y `.marca` nueva (etapas 2 a 4); `.arabic-tabs`/`.arabic-subtab` → `.segmentado` (etapa 4).
+- Decisión del usuario sobre el acento «Ámbar» (compite con el dorado de marca).
+- Revisión nativa en WebKitGTK, Windows y el J7.

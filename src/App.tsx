@@ -418,7 +418,7 @@ export default function App() {
     }
   };
 
-  if (!cfg) return <div className="cargando">{configError ? <div role="alert"><p>No se pudo cargar la configuración.</p><pre style={{ whiteSpace: "pre-wrap" }}>{configError}</pre><button onClick={() => window.location.reload()}>Reintentar</button></div> : "Cargando configuración…"}</div>;
+  if (!cfg) return <div className="carga-inicial">{configError ? <div role="alert"><p>No se pudo cargar la configuración.</p><pre className="pre-ajustado">{configError}</pre><button className="secondary-button" onClick={() => window.location.reload()}>Reintentar</button></div> : <span className="cargando" role="status"><span className="spinner" aria-hidden="true" />Cargando configuración…</span>}</div>;
 
   const upd = (patch: Partial<Config>) => { if (!saveLock.current) setCfg(current => current ? { ...current, ...patch } : current); };
   const updAudio = (patch: Partial<Config["audio"]>) => { if (!saveLock.current) setCfg(current => current ? { ...current, audio: { ...current.audio, ...patch } } : current); };
@@ -461,8 +461,8 @@ export default function App() {
       <div className="panel-heading"><div><h2>Ubicación</h2><p>Ciudad y coordenadas usadas para calcular los horarios.</p></div>{editando !== "ubicacion" && <button disabled={!!editando || saving} className="edit-button" onClick={() => iniciarEdicion("ubicacion")}><Pencil size={14} />Editar ubicación</button>}</div>
       {editando === "ubicacion" ? <div className="editor">
         <label>Ciudad<input disabled={detectando || localizando} value={cfg.city} onChange={(e) => upd({ city: e.target.value })} /></label>
-        <div className="fila"><label>Latitud<NumberInput disabled={detectando || localizando} min={-90} max={90} step="0.000001" fallback={0} value={cfg.lat} onChange={(lat) => { setGpsAccuracy(null); upd({ lat: lat === "" ? 0 : lat }); }} /></label><label>Longitud<NumberInput disabled={detectando || localizando} min={-180} max={180} step="0.000001" fallback={0} value={cfg.lon} onChange={(lon) => { setGpsAccuracy(null); upd({ lon: lon === "" ? 0 : lon }); }} /></label></div>
-        {gpsAccuracy != null && <p className="gps-badge"><Check size={14} style={{ verticalAlign: -2, marginRight: 4 }} />Coordenadas fijadas por GPS (precisión ±{gpsAccuracy} m)</p>}
+        <div className="fila-campos"><label>Latitud<NumberInput disabled={detectando || localizando} min={-90} max={90} step="0.000001" fallback={0} value={cfg.lat} onChange={(lat) => { setGpsAccuracy(null); upd({ lat: lat === "" ? 0 : lat }); }} /></label><label>Longitud<NumberInput disabled={detectando || localizando} min={-180} max={180} step="0.000001" fallback={0} value={cfg.lon} onChange={(lon) => { setGpsAccuracy(null); upd({ lon: lon === "" ? 0 : lon }); }} /></label></div>
+        {gpsAccuracy != null && <p className="gps-badge"><Check size={14} className="icono-inline" />Coordenadas fijadas por GPS (precisión ±{gpsAccuracy} m)</p>}
         <div className="fila-botones-ubicacion">
           <button className="test boton-gps" disabled={localizando || detectando} onClick={obtenerUbicacionGPS}><Navigation size={14} />{localizando ? "Obteniendo señal GPS…" : "Usar ubicación precisa del GPS"}</button>
           <button className="test" disabled={detectando || localizando} onClick={detectarPorIP}><LocateFixed size={14} />{detectando ? "Detectando…" : "Sugerir por IP"}</button>

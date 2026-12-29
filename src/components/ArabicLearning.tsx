@@ -345,7 +345,7 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah, audioAvailable 
             </div>
             <div className="arabic-stat-box">
               <strong className="is-gold">
-                <CalendarCheck size={14} style={{ verticalAlign: "-2px", marginRight: 4 }} />
+                <CalendarCheck size={14} className="icono-inline" />
                 {progress.streak} d
               </strong>
               <span>Racha</span>
@@ -401,7 +401,7 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah, audioAvailable 
                     <button type="button" className="link-button" onClick={() => setAyahAudioError("")}>Cerrar</button>
                   </div>
                 )}
-                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "8px" }}>
+                <div className="arabic-ayah-links">
                   {quranAudio && (
                     <button
                       type="button"
@@ -535,7 +535,7 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah, audioAvailable 
                       <div className="arabic-letter-detail-head">
                         <div>
                           <strong>{selectedLetter.name}</strong>
-                          <span className="arabic-badge accent" style={{ marginLeft: 8 }}>{selectedLetter.translit}</span>
+                          <span className="arabic-badge accent ml-2">{selectedLetter.translit}</span>
                         </div>
                         <div className="arabic-letter-actions">
                           <button type="button" className="icon-btn-mini" onClick={() => handleSpeak(selectedLetter.isolated)} aria-label="Escuchar letra">
@@ -547,7 +547,7 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah, audioAvailable 
                             onClick={() => toggleLetterDone(selectedLetter.id)}
                           >
                             {progress.alphabetDone.includes(selectedLetter.id) ? (
-                              <><Check size={13} style={{ verticalAlign: -1, marginRight: 4 }} /> Aprendida</>
+                              <><Check size={13} className="icono-inline" /> Aprendida</>
                             ) : (
                               "Marcar aprendida"
                             )}
@@ -734,7 +734,7 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah, audioAvailable 
                   <Volume2 size={16} />
                 </button>
 
-                <span className="arabic-badge green" style={{ marginBottom: 10 }}>{currentCard.role}</span>
+                <span className="arabic-badge green arabic-badge-rol">{currentCard.role}</span>
                 <div className="arabic-word-big" lang="ar" dir="rtl">{currentCard.ar}</div>
 
                 {flipped ? (

@@ -71,7 +71,7 @@ export function WidgetSettings({
             </select>
           </label>
 
-          <div style={{ marginTop: 14 }}>
+          <div className="mt-3">
             <label className="fila-check">
               <input
                 type="checkbox"
@@ -80,12 +80,12 @@ export function WidgetSettings({
               />
               Mostrar hora del teléfono en la cabecera (ej. Cali • 09:04)
             </label>
-            <p className="nota" style={{ marginTop: 4 }}>
+            <p className="nota mt-1">
               Utiliza el reloj nativo del sistema, sincronizado en vivo al segundo sin consumo adicional de batería.
             </p>
           </div>
 
-          <p className="nota" style={{ marginTop: 12 }}>
+          <p className="nota mt-3">
             En reposo profundo con la pantalla apagada, Android suspende los refrescos para cuidar la batería y se sincroniza al instante al desbloquear la pantalla. Guardar confirma el cambio; Cancelar restaura la configuración anterior.
           </p>
 

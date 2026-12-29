@@ -174,12 +174,12 @@ export function AndroidAlerts() {
           {/* Banner de estado */}
           {status.error ? (
             <div className="android-banner-status warn" role="alert">
-              <div className="android-banner-tit"><AlertTriangle size={15} style={{ verticalAlign: -2, marginRight: 6 }} />Requiere atención</div>
+              <div className="android-banner-tit"><AlertTriangle size={15} className="icono-inline" />Requiere atención</div>
               <div className="android-banner-sub">Último inconveniente: {status.error}</div>
             </div>
           ) : !permissions ? (
             <div className="android-banner-status warn" role="alert">
-              <div className="android-banner-tit"><AlertCircle size={15} style={{ verticalAlign: -2, marginRight: 6 }} />Faltan permisos del sistema</div>
+              <div className="android-banner-tit"><AlertCircle size={15} className="icono-inline" />Faltan permisos del sistema</div>
               <div className="android-banner-sub">
                 Concedé las notificaciones y alarmas exactas para que el teléfono despierte y suene al momento del rezo.
               </div>
@@ -194,7 +194,7 @@ export function AndroidAlerts() {
           ) : (
             <div className="android-banner-status ok" role="status">
               <div className="android-banner-tit">
-                <span style={{ color: "var(--acento)" }}>●</span> Avisos activos y programados
+                <span className="texto-acento">●</span> Avisos activos y programados
               </div>
               <div className="android-banner-sub">
                 Próximo aviso: <b>{status.next ? new Date(status.next).toLocaleString() : "Calculando próximo horario…"}</b>
@@ -208,16 +208,16 @@ export function AndroidAlerts() {
             disabled={busy || !status.notifications}
             onClick={() => void action("test")}
           >
-            <Bell size={16} style={{ verticalAlign: -2, marginRight: 6 }} />
+            <Bell size={16} />
             {busy ? "Enviando…" : "Probar aviso y sonido ahora"}
           </button>
-          {feedback && <p role="status" className="nota" style={{ fontWeight: 600, color: "var(--acento)" }}>{feedback}</p>}
+          {feedback && <p role="status" className="nota nota-confirmada">{feedback}</p>}
           <p className="nota">
             Prueba de 5 segundos con sonido, vibración y notificación persistente en la barra. Verificala con el volumen de alarmas de tu teléfono.
           </p>
 
           {/* Acciones principales */}
-          <div className="editor-actions" style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
+          <div className="editor-actions android-update-actions">
             {!status.enabled && (
               <button className="guardar" disabled={busy} onClick={() => void action("enable")}>
                 {busy ? "Aplicando…" : "Activar avisos"}
@@ -251,7 +251,7 @@ export function AndroidAlerts() {
       )}
 
       {queryError && (
-        <div role="alert" style={{ marginTop: 12 }}>
+        <div role="alert">
           <p>{status ? "No se pudo actualizar el estado de los avisos; se muestra la última lectura" : "No se pudo confirmar el estado de los avisos"}: {queryError}</p>
           <button className="secondary-button" disabled={busy} onClick={() => void query()}>
             Reintentar consulta

@@ -95,10 +95,10 @@ export function RamadanSettings({
 
           {current.enabled && (
             <>
-              <div className="campo-imsak" style={{ marginTop: 12 }}>
+              <div className="campo-imsak">
                 <label>
                   Adelanto de Imsak (fin del suhur)
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 4 }}>
+                  <div className="campo-imsak-fila">
                     <NumberInput
                       min={5}
                       max={60}
@@ -108,17 +108,17 @@ export function RamadanSettings({
                       onChange={(val) => {
                         onChange({ ...current, imsak_minutes: val === "" ? 10 : val });
                       }}
-                      style={{ width: 80 }}
+                      className="campo-imsak-input"
                     />
                     <span className="min">minutos antes de Fajr</span>
                   </div>
                 </label>
-                <p className="nota" style={{ marginTop: 4 }}>
+                <p className="nota mt-1">
                   El adelanto es una precaución prudencial para concluir la comida previa (suhur). El ayuno formal comienza al despuntar el alba (Fajr, Corán 2:187).
                 </p>
               </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
+              <div className="ramadan-avisos">
                 <label className="fila-check">
                   <input
                     type="checkbox"
@@ -145,7 +145,7 @@ export function RamadanSettings({
             </>
           )}
 
-          <div className="editor-actions" style={{ marginTop: 16 }}>
+          <div className="editor-actions mt-4">
             <button className="secondary-button" onClick={onCancel}>
               Cancelar
             </button>
@@ -172,11 +172,11 @@ export function RamadanSettings({
         </div>
       )}
 
-      <div className="ramadan-referencia" style={{ marginTop: 16, padding: "12px 14px", borderRadius: 10, background: "var(--acento-claro)", fontSize: 13, color: "var(--texto)" }}>
-        <p style={{ margin: "0 0 6px 0", fontWeight: 600 }}>
+      <div className="ramadan-referencia">
+        <p>
           Sobre los horarios del ayuno:
         </p>
-        <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.5, color: "var(--texto-suave)" }}>
+        <ul>
           <li><b>Inicio del ayuno:</b> Corresponde exactamente a la oración de Fajr calculada según tu método.</li>
           <li><b>Imsak:</b> Recordatorio previo opcional para concluir el suhur con tranquilidad. No es una sexta oración ni modifica la hora de Fajr.</li>
           <li><b>Iftar (ruptura):</b> Coincide con la oración de Maghrib calculada para tu método activo.</li>

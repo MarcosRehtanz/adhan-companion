@@ -73,7 +73,7 @@ export function Today({ schedule, scheduleError, onRetry, qibla, qiblaError, and
     {notice && (
       <div className="aviso-permisos-destacado" role="alert">
         <div>
-          <b><AlertTriangle size={15} style={{ verticalAlign: -2, marginRight: 5 }} />{notice.title}</b>
+          <b><AlertTriangle size={15} className="icono-inline" />{notice.title}</b>
           <p>{notice.text}</p>
         </div>
         <button onClick={() => onOpen("avisos")}>
