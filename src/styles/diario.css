@@ -1,0 +1,235 @@
+/* ── Uso diario: Hoy, Registro y sus confirmaciones (rediseño, etapa 2) ─────────
+   Referencia visual: docs/maquetas/rediseno/01-sistema-y-hoy.html. Estados: docs/rediseno/etapa-2.md.
+   Contrato chrome80: sin :has(), container queries, color-mix(), :is(), `inset` ni media queries
+   de rango. `gap` solo en grid; en flex se usan márgenes. Los componentes base (.boton, .aviso,
+   .etiqueta, .cargando, .esqueleto) vienen de App.css (etapa 1). */
+
+/* Aviso inferior inverso (Deshacer): el acento del aviso sigue al de Apariencia. */
+:root { --inverso-fondo: #1f1d18; --inverso-texto: #f6f1e7; --inverso-accion: var(--acento-claro); }
+:root[data-theme="dark"] { --inverso-fondo: #ece8df; --inverso-texto: #16211f; --inverso-accion: var(--acento-solido); }
+
+/* ===================== Tarjetas ===================== */
+.hoy--diario .tarjeta, .registro-diario .tarjeta { display: block; padding: var(--pad-tarjeta); border: 1px solid transparent; border-radius: var(--r-lg); background: var(--tarjeta); color: var(--texto); box-shadow: var(--sombra-1); }
+:root[data-theme="dark"] .hoy--diario .tarjeta, :root[data-theme="dark"] .registro-diario .tarjeta { border-color: var(--borde); }
+.hoy--diario h2, .registro-diario h2 { margin: 0; }
+.hoy--diario p, .registro-diario p { margin: 0; }
+
+/* ===================== Hoy ===================== */
+.hoy--diario > * + *, .hoy__cuerpo > * + * { margin-top: var(--sep-tarjetas); }
+@media (min-width: 1000px) {
+  .App-root:not(.mobile) .hoy.hoy--diario { max-width: 1040px; }
+  .App-root:not(.mobile) .hoy__cuerpo { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
+  .App-root:not(.mobile) .hoy__cuerpo > * + * { margin-top: 0; }
+}
+
+/* Franja: una línea, la más grave. */
+.hoy--diario .franja .aviso__cuerpo { min-width: 0; }
+.franja__texto { overflow: hidden; color: var(--texto); font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
+.hoy--diario .franja > .boton { min-height: 36px; }
+
+/* Tarjeta principal */
+.principal__fila { display: flex; align-items: center; justify-content: space-between; min-height: 24px; }
+.principal__etiquetas { display: flex; flex-wrap: wrap; justify-content: flex-end; }
+.principal__etiquetas .etiqueta { margin-left: 6px; }
+.principal__rotulo { color: var(--texto-suave); font-size: var(--t-sm); font-weight: 500; }
+.principal--ramadan .principal__rotulo { margin-top: 6px; }
+.principal__ramadan.boton { min-height: 32px; padding: 0; }
+.principal__ramadan svg { margin-left: 2px; }
+.principal__nombre-fila { display: flex; align-items: baseline; justify-content: space-between; margin-top: 2px; }
+.hoy--diario .principal__nombre { color: var(--acento-profundo); font-size: var(--t-display); font-weight: 600; line-height: 1.1; letter-spacing: -.5px; }
+.principal__ar { margin-left: 12px; color: var(--oro-texto); font-family: "Amiri Quran", serif; font-size: 30px; font-weight: 400; line-height: 1.3; }
+.principal__hora-fila { display: flex; align-items: baseline; margin-top: 2px; }
+.principal__hora { margin-right: 10px; font-size: var(--t-xl); font-weight: 600; font-variant-numeric: tabular-nums; }
+.principal__cuenta { color: var(--texto-suave); font-size: var(--t-base); font-variant-numeric: tabular-nums; }
+.hoy--diario .principal__meta { margin-top: 2px; color: var(--texto-suave); font-size: var(--t-base); font-variant-numeric: tabular-nums; }
+.principal__acciones { display: flex; margin-top: 12px; }
+.principal__acciones .boton { flex: 1 1 0; min-width: 0; padding: 4px 10px; white-space: normal; }
+.principal__acciones .boton + .boton { margin-left: 8px; }
+.hoy--diario .principal__despues { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--borde); color: var(--texto-suave); font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.principal__despues b { color: var(--texto); font-weight: 600; }
+.principal .aviso { margin-top: 12px; }
+.principal > .aviso:first-child { margin-top: 0; }
+.hoy--diario .principal__cuenta-grande { color: var(--acento-profundo); font-size: var(--t-display); font-weight: 600; line-height: 1.1; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.hoy--diario .ramadan-linea { display: flex; flex-wrap: wrap; margin-top: 8px; color: var(--texto-suave); font-size: var(--t-sm); }
+.ramadan-linea span { margin-right: 16px; }
+.ramadan-linea b { color: var(--texto); font-weight: 600; font-variant-numeric: tabular-nums; }
+.principal .arco-sol { margin-top: 8px; }
+.esqueleto.principal__esqueleto { margin-top: 14px; }
+.esqueleto.principal__esqueleto span:nth-child(1) { width: 55%; height: 36px; }
+.esqueleto.principal__esqueleto span:nth-child(2) { width: 35%; height: 18px; }
+.esqueleto.principal__esqueleto span:nth-child(3) { width: 100%; height: 56px; border-radius: var(--r-md); }
+.spinner--sobre-acento { border-color: rgba(255, 255, 255, .35); border-top-color: var(--sobre-acento); }
+:root[data-theme="dark"] .spinner--sobre-acento { border-color: rgba(0, 0, 0, .25); border-top-color: var(--sobre-acento); }
+
+/* Lista de rezos (Hoy y el detalle de Registro) */
+.hoy--diario .rezos, .registro-diario .rezos { padding: 0; overflow: hidden; }
+.rezos__cab { display: flex; align-items: center; min-height: 48px; padding: 10px 12px 8px 16px; }
+.rezos__cab h2 { display: flex; align-items: center; font-size: var(--t-md); font-weight: 600; white-space: nowrap; }
+.rezos__estrella { margin-right: 6px; color: var(--oro); fill: var(--oro); }
+.rezos__cuenta { flex: 1; margin-left: 8px; color: var(--texto-suave); font-size: var(--t-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.etiqueta--enlace { min-height: 30px; border: 0; font-family: inherit; cursor: pointer; }
+.barra-dia { height: 4px; margin: 0 16px 8px; border-radius: 2px; background: var(--elevada); overflow: hidden; }
+.barra-dia span { display: block; height: 100%; background: var(--acento); transition: width .25s ease-out; }
+.barra-dia--oro span { background: var(--oro); }
+.rezos__lista { margin: 0; padding: 0; list-style: none; }
+
+/* Fila de rezo: estado base por clase (rezado, curso, pasado, siguiente, no, consultando) y
+   estados de operación (guardando, error). La marca usa el acento: es una elección del usuario. */
+.rezo { display: flex; align-items: center; width: 100%; min-height: 52px; margin: 0; padding: 2px 16px 2px 4px; border: 0; border-top: 1px solid var(--borde); border-radius: 0; background: transparent; color: var(--texto); font-family: inherit; font-size: inherit; text-align: left; cursor: pointer; }
+.rezo:disabled { cursor: default; }
+.rezo:focus { outline-offset: -2px; }
+.marca { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; }
+.marca__circulo { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 2px solid var(--borde-control); border-radius: 50%; color: var(--sobre-acento); transition: background .15s, border-color .15s; }
+.rezo--rezado .marca__circulo { border-color: var(--acento); background: var(--acento); }
+.rezo--curso .marca__circulo { border-color: var(--acento); }
+.rezo--pasado .marca__circulo { border-color: var(--oro); }
+.rezo--no .marca__circulo, .rezo--consultando .marca__circulo { border-style: dashed; }
+.rezo--siguiente .marca__circulo { border-color: transparent; }
+.rezo--guardando .marca__circulo { border-color: var(--borde); background: transparent; }
+.rezo--guardando .spinner { width: 14px; height: 14px; }
+.rezo--error .marca__circulo { border-color: var(--error); }
+.rezo__cuerpo { display: flex; flex: 1; flex-direction: column; min-width: 0; margin-left: 4px; }
+.rezo__nombre { font-size: var(--t-md); font-weight: 500; line-height: 1.25; }
+.rezo__estado { color: var(--texto-tenue); font-size: var(--t-xs); line-height: 1.3; }
+.rezo--curso .rezo__estado { color: var(--acento); font-weight: 500; }
+.rezo--pasado .rezo__estado { color: var(--atencion); }
+.rezo--guardando .rezo__estado { color: var(--texto-suave); }
+.rezo--error .rezo__estado { color: var(--error); font-weight: 500; }
+.rezo--no .rezo__nombre, .rezo--consultando .rezo__nombre { color: var(--texto-suave); }
+.rezo .etiqueta { margin-left: 8px; }
+.rezo__hora { margin-left: 8px; color: var(--texto-suave); font-size: var(--t-base); font-variant-numeric: tabular-nums; text-align: right; }
+.rezo--siguiente .rezo__hora { color: var(--texto); font-weight: 600; }
+.rezos > .aviso, .detalle__aviso { margin: 4px 12px 12px; }
+.rezos__pie.boton { display: flex; justify-content: flex-start; width: 100%; padding: 0 16px; border-top: 1px solid var(--borde); border-radius: 0; }
+.rezos__pie svg { margin-left: 2px; }
+.hoy--diario .rezos__nota, .registro-diario .rezos__nota { padding: 10px 16px 14px; border-top: 1px solid var(--borde); color: var(--texto-tenue); font-size: var(--t-xs); }
+
+/* Esqueleto de las cinco filas: mismo alto que las reales, así no salta la pantalla. */
+.esq-fila { display: flex; align-items: center; min-height: 52px; padding: 0 16px 0 14px; border-top: 1px solid var(--borde); }
+.esq-fila span { display: block; height: 12px; border-radius: var(--r-sm); background: var(--elevada); animation: pulso 1.4s ease-in-out infinite; }
+.esq-fila .esq-fila__marca { width: 24px; height: 24px; margin-right: 18px; border-radius: 50%; }
+.esq-fila__nombre { width: 40%; }
+.esq-fila__hora { width: 44px; margin-left: auto; }
+
+/* Qibla y Palabra del día */
+.secundarios { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sep-tarjetas); }
+.hoy--diario .mini { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 12px 14px; font-family: inherit; text-align: left; cursor: pointer; }
+.mini__rotulo { display: flex; align-items: center; color: var(--texto-suave); font-size: var(--t-xs); font-weight: 500; }
+.mini__rotulo svg { margin-right: 6px; color: var(--acento); }
+.mini__valor { margin-top: 4px; font-size: var(--t-base); font-weight: 600; }
+.mini__ar.arabic-inline-hoy { display: block; margin-top: 2px; color: var(--oro-texto); font-family: "Amiri Quran", serif; font-size: var(--ar-inline); font-weight: 400; line-height: 1.5; }
+.mini__sub { max-width: 100%; overflow: hidden; color: var(--texto-tenue); font-size: var(--t-xs); white-space: nowrap; text-overflow: ellipsis; }
+
+/* Deshacer: aviso inferior que aparece solo tras la confirmación del core. */
+.deshacer { position: fixed; z-index: 40; left: 208px; bottom: 24px; display: flex; align-items: center; width: 400px; max-width: calc(100vw - 232px); min-height: 48px; padding: 4px 4px 4px 16px; border-radius: var(--r-md); background: var(--inverso-fondo); color: var(--inverso-texto); box-shadow: var(--sombra-2); font-size: var(--t-sm); }
+.deshacer__texto { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.deshacer .boton { flex: none; color: var(--inverso-accion); }
+.deshacer .boton--icono { color: var(--inverso-texto); }
+.deshacer .spinner { margin-right: 10px; border-color: rgba(127, 127, 127, .4); border-top-color: var(--inverso-accion); }
+@media (max-width: 720px) {
+  .deshacer { left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: auto; max-width: none; }
+}
+.App-root.mobile .deshacer { left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: auto; max-width: none; }
+
+/* ===================== Registro ===================== */
+.registro-diario > * + *, .registro-diario__col > * + * { margin-top: var(--sep-tarjetas); }
+@media (min-width: 1000px) {
+  .App-root:not(.mobile) .page-stack.registro { max-width: 1040px; }
+  .App-root:not(.mobile) .registro-diario { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; align-items: start; }
+  .App-root:not(.mobile) .registro-diario > * + * { margin-top: 0; }
+}
+
+/* Racha */
+.racha { display: flex; align-items: center; }
+.racha__cifra { margin-right: 12px; color: var(--acento-profundo); font-size: 40px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.racha__txt { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.racha__txt b { font-size: var(--t-md); font-weight: 600; }
+.racha__txt span { color: var(--texto-suave); font-size: var(--t-sm); }
+.racha__actualizando { margin-left: 8px; }
+.racha-tarjeta .aviso { margin-top: 12px; }
+.registro-diario .racha__nota { margin-top: 10px; color: var(--texto-tenue); font-size: var(--t-xs); }
+.esqueleto.racha__esqueleto { margin-top: 12px; }
+.esqueleto.racha__esqueleto span:nth-child(1) { width: 30%; height: 32px; }
+.esqueleto.racha__esqueleto span:nth-child(2) { width: 100%; height: 28px; }
+.esqueleto.tira__esqueleto { margin-top: 14px; }
+.esqueleto.tira__esqueleto span:last-child { width: 100%; height: 32px; }
+.tira { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 14px 0 0; padding: 0; list-style: none; color: var(--texto-tenue); font-size: var(--t-xs); text-align: center; }
+.tira i { display: block; width: 14px; height: 14px; margin: 0 auto 4px; border: 2px solid var(--borde-control); border-radius: 50%; }
+.tira i.c { border-color: var(--acento); background: var(--acento); }
+.tira i.p { border-color: var(--acento); background: var(--acento-claro); }
+.tira i.h { border-color: var(--acento); border-style: dashed; }
+
+/* Calendario civil: relleno por estado (no solo color) y leyenda. */
+.cal__cab { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+.cal__cab h2 { font-size: var(--t-lg); font-weight: 600; }
+.cal__cab .boton { min-height: 32px; }
+.cal__nav { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 8px; }
+.cal__mes { font-size: var(--t-base); font-weight: 600; }
+.cal__nav .boton--icono { width: 40px; height: 40px; min-height: 40px; }
+.cal__cargando { margin-bottom: 8px; }
+.cal__grilla { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal__dsem { padding-bottom: 2px; color: var(--texto-tenue); font-size: var(--t-xs); font-weight: 500; text-align: center; }
+.cal-celda { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 48px; min-height: 48px; padding: 0; border: 2px solid transparent; border-radius: var(--r-sm); background: transparent; color: var(--texto); font: 500 var(--t-sm)/1.1 "Poppins", system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }
+.cal-celda small { display: block; margin-top: 1px; font-size: var(--t-xs); font-weight: 500; line-height: 1; }
+.cal-celda--completo { background: var(--acento); color: var(--sobre-acento); }
+.cal-celda--parcial { background: var(--acento-claro); color: var(--acento-profundo); }
+.cal-celda--vacio { border-color: var(--borde); }
+.cal-celda--futuro { color: var(--texto-tenue); }
+.cal-celda--desconocido { background: var(--elevada); color: var(--texto-suave); }
+.cal-celda:disabled { cursor: default; }
+.cal-celda--hoy::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--acento-profundo); }
+.cal-celda--completo.cal-celda--hoy::after { background: var(--sobre-acento); }
+/* En una celda parcial el «n/5» ocupa el pie: el punto de hoy pasa a la esquina. */
+.cal-celda--parcial.cal-celda--hoy::after { top: 4px; right: 4px; bottom: auto; left: auto; margin: 0; }
+.cal-celda.cal-celda--sel, .cal-celda.cal-celda--sel:hover { border-color: var(--acento-profundo); box-shadow: inset 0 0 0 2px var(--tarjeta); }
+.leyenda { display: flex; flex-wrap: wrap; margin-top: 12px; color: var(--texto-suave); font-size: var(--t-xs); }
+.leyenda span { display: inline-flex; align-items: center; margin: 0 14px 4px 0; }
+.leyenda i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border: 2px solid transparent; border-radius: 3px; }
+.leyenda i.c { background: var(--acento); }
+.leyenda i.p { border-color: var(--acento-claro); background: var(--acento-claro); }
+.leyenda i.v { border-color: var(--borde-control); }
+.leyenda i.h { width: 6px; height: 6px; margin: 0 9px 0 3px; border: 0; border-radius: 50%; background: var(--acento-profundo); }
+.leyenda i.s { border-color: var(--acento-profundo); }
+.calendario-civil .aviso { margin-top: 12px; }
+.registro-diario .cal__placeholder { margin-top: 12px; padding: 24px 16px; border: 1px dashed var(--borde-control); border-radius: var(--r-md); color: var(--texto-suave); font-size: var(--t-sm); text-align: center; }
+.detalle .rezos__cab h2 { flex: 1; min-width: 0; white-space: normal; }
+.detalle .rezos__cuenta { flex: none; }
+.aviso__cuerpo > .boton--texto { margin: 4px 0 0 -8px; min-height: 32px; }
+
+/* Solo con puntero: en pantallas táctiles el hover queda pegado después del toque. */
+@media (hover: hover) {
+  .rezo:hover:not(:disabled) { background: var(--bg); }
+  .hoy--diario .mini:hover { box-shadow: var(--sombra-2); }
+  .cal-celda:hover:not(:disabled) { border-color: var(--borde-control); }
+  .etiqueta--enlace:hover { text-decoration: underline; }
+}
+
+/* ===================== Confirmación: hoja (celular) / diálogo (ancha) ===================== */
+.confirmacion { position: fixed; z-index: 60; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; cursor: default; }
+.confirmacion__velo { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: var(--velo); }
+.confirmacion__hoja { position: relative; width: 420px; max-width: calc(100vw - 32px); padding: 24px; border-radius: var(--r-lg); background: var(--tarjeta); color: var(--texto); box-shadow: var(--sombra-3); font-family: "Poppins", system-ui, sans-serif; text-align: left; }
+.confirmacion__asa { display: none; width: 36px; height: 4px; margin: 0 auto 14px; border-radius: 2px; background: var(--borde-control); }
+.confirmacion h2 { margin: 0; color: var(--texto); font-size: var(--t-lg); font-weight: 600; line-height: 1.3; }
+.confirmacion p { margin: 6px 0 0; color: var(--texto-suave); font-size: var(--t-sm); line-height: 1.5; }
+.confirmacion .aviso { margin-top: 12px; }
+.confirmacion .aviso p { margin: 0; }
+.confirmacion__acciones { display: flex; justify-content: flex-end; margin-top: 18px; }
+.confirmacion__acciones .boton + .boton { margin-left: 8px; }
+.confirmacion__acciones .spinner { border-color: rgba(127, 127, 127, .35); border-top-color: var(--error); }
+@media (max-width: 720px) {
+  .confirmacion { align-items: flex-end; }
+  .confirmacion__hoja { width: 100%; max-width: none; padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: var(--r-lg) var(--r-lg) 0 0; }
+  .confirmacion__asa { display: block; }
+  .confirmacion__acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .confirmacion__acciones .boton + .boton { margin-left: 0; }
+}
+.App-root.mobile .confirmacion { align-items: flex-end; }
+.App-root.mobile .confirmacion__hoja { width: 100%; max-width: none; padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: var(--r-lg) var(--r-lg) 0 0; }
+.App-root.mobile .confirmacion__asa { display: block; }
+.App-root.mobile .confirmacion__acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.App-root.mobile .confirmacion__acciones .boton + .boton { margin-left: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .barra-dia span, .marca__circulo { transition: none; }
+  .esq-fila span { animation: none; }
+}

@@ -528,17 +528,9 @@ export default function App() {
 
   const content = <>
     {page === "quran" && <QuranReader audioAvailable={runtime?.quran_audio ?? false} initialPosition={quranPedido} />}
-    {page === "hoy" && cfg && enPausa(cfg.follow_up.paused_until, hoy) && <div className="aviso-pausa" role="status"><p>Los avisos están en pausa. Vuelven el {fechaVuelta(cfg.follow_up.paused_until!)}.</p><button className="link-button" onClick={() => go("avisos")}>Ver la pausa</button></div>}
-    {page === "hoy" && <Today schedule={schedule} scheduleError={scheduleError} onRetry={loadSchedule} qibla={qibla} qiblaError={qiblaError} android={isAndroid} onOpen={go} onMarked={() => { void loadSchedule(); void loadStats(); }}
+    {page === "hoy" && <Today schedule={schedule} scheduleError={scheduleError} onRetry={loadSchedule} qibla={qibla} qiblaError={qiblaError} android={isAndroid} pausedUntil={cfg.follow_up.paused_until} racha={stats?.racha_actual ?? null} onOpen={go} onMarked={() => { void loadSchedule(); void loadStats(); }}
       onGuia={GUIA_REZO ? prayer => { setGuiaPedido({ rezo: prayer.toLowerCase() as Rezo, n: Date.now() }); go("guia"); } : undefined} />}
-    {page === "registro" && <div className="page-stack registro">
-      {statsLoading && stats && <p role="status" className="nota">Actualizando estadísticas…</p>}
-      {statsError ? <ResourceError message={statsError} onRetry={loadStats} /> : !stats ? <p role="status">Consultando estadísticas…</p> : <div className="racha">
-        <p className="racha-numero"><b>{stats.racha_actual}</b> {stats.racha_actual === 1 ? "día seguido" : "días seguidos"}</p>
-        <p className="racha-detalle">Mejor racha: {stats.mejor_racha} {stats.mejor_racha === 1 ? "día" : "días"}. En total, {stats.dias_completos} días completos y {stats.rezos_marcados} rezos marcados.</p>
-      </div>}
-      <section className="panel"><PrayerRegister schedule={schedule} /></section>
-    </div>}
+    {page === "registro" && <div className="page-stack registro"><PrayerRegister schedule={schedule} stats={stats} statsLoading={statsLoading} statsError={statsError} onRetryStats={loadStats} /></div>}
     {page === "mas" && <div className="opciones">
       {mobile && <div className="marca-mas">
         <img src={logo} className="logo-mas" alt="" />

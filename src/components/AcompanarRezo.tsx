@@ -8,7 +8,11 @@
 //   iqama hasta la taʿqībāt); «contador» solo cuenta rakʿas y, con «Terminé», sigue con la taʿqībāt.
 //   Un paso con cuenta (tasbīḥ de Fátima) suma un toque por repetición y avanza al completarla.
 //   La posición no se guarda: si la app se cierra, el rezo se vuelve a empezar desde la guía.
-//   «Terminar» (o Escape) sale sin marcar. El modo y las opciones quedan en localStorage.
+//   «Terminar» (o Escape) pide confirmación antes de salir sin marcar (etapa 2 del rediseño): se
+//   abre «¿Terminar el acompañamiento?» con el foco en «Seguir rezando»; mientras está abierta, los
+//   toques y las teclas no avanzan el rezo. «Seguir rezando», Escape o el velo vuelven al mismo
+//   paso; «Terminar» sale. En el fin no se pregunta: ya no hay nada que perder.
+//   El modo y las opciones quedan en localStorage.
 //   «sensor» (solo Android) avanza con toques como «tocar» y, además, cada postración detectada
 //   lleva al próximo sujūd y levantarse pasa al paso siguiente. Estados del sensor: apagado,
 //   activando, lejos, postración detectada, error (sigue con toques). En Android la pantalla
@@ -28,6 +32,8 @@ import { prayerReached } from "../lib/prayers";
 import { COMBINAR, ESCUELAS, pasosEnOrden, REZOS, visible, type Avance, type Escuela, type Paso, type Rezo, type RezoArmado, type TextoFormula } from "../lib/guia";
 
 import { CorpusBloque, FormulaBloque, NotaOculta, PosturaIcono } from "./GuiaBloques";
+import { HojaConfirmacion } from "./HojaConfirmacion";
+import "../styles/diario.css";
 
 /** El rezo al que se une Asr o Isha (el mismo par que valida el core). */
 const UNIDO_A: Partial<Record<string, string>> = { Asr: "Dhuhr", Isha: "Maghrib" };
@@ -223,6 +229,8 @@ export function AcompanarRezo({ armado, escuela, completo, combinado, viajero, a
   // Con el contador de rakʿas, «Terminé» sigue paso a paso con la taʿqībāt.
   const [enTaqibat, setEnTaqibat] = useState(false);
   const [cuenta, setCuenta] = useState(0);
+  // «Terminar» pide confirmación mientras se está rezando.
+  const [confirmarSalida, setConfirmarSalida] = useState(false);
   const avance: Avance = enTaqibat ? "tocar" : avanceElegido;
   const nombre = REZOS[armado.rezo].nombre;
   const actual = pasos[Math.min(i, pasos.length - 1)];
@@ -233,7 +241,7 @@ export function AcompanarRezo({ armado, escuela, completo, combinado, viajero, a
 
   const irA = (n: number) => { setI(n); setCuenta(0); };
   const siguiente = () => {
-    if (fin) return;
+    if (fin || confirmarSalida) return;
     if (avance === "contador") setRakat(n => Math.min(n + 1, armado.total));
     else if (fases && cuenta < totalCuenta) setCuenta(c => c + 1);
     else if (i + 1 < pasos.length) irA(i + 1);
@@ -258,7 +266,7 @@ export function AcompanarRezo({ armado, escuela, completo, combinado, viajero, a
   // En escritorio: espacio, Enter o flecha derecha avanzan; flecha izquierda vuelve.
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
-      if ((e.target as Element).closest?.("button, a, input")) return;
+      if (confirmarSalida || (e.target as Element).closest?.("button, a, input")) return;
       if (e.key === " " || e.key === "Enter" || e.key === "ArrowRight") { e.preventDefault(); siguiente(); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); anterior(); }
     };
@@ -275,7 +283,7 @@ export function AcompanarRezo({ armado, escuela, completo, combinado, viajero, a
   const combinar = sigue && (c.puede === true || (c.puede === "causa" && viajero)) ? sigue : null;
 
   return <dialog ref={ref} tabIndex={-1} className={"acompanar" + (fin ? " fin" : "")} aria-label={`Acompañando ${nombre}`}
-    onCancel={e => { e.preventDefault(); onSalir(); }} onClick={siguiente}>
+    onCancel={e => { e.preventDefault(); if (fin) onSalir(); else setConfirmarSalida(c => !c); }} onClick={siguiente}>
     {fin ? <div className="acompanar-fin">
       {puntos}
       <PosturaIcono postura="sentado" className="acompanar-postura" />
@@ -289,7 +297,7 @@ export function AcompanarRezo({ armado, escuela, completo, combinado, viajero, a
     </div> : <>
       <div className="acompanar-barra">
         <span><b>{nombre}</b> · {enRakat === 0 ? "antes del rezo" : enRakat > armado.total ? "taʿqībāt" : `rakʿa ${enRakat} de ${armado.total}`}</span>
-        <button className="acompanar-salir" onClick={parar(onSalir)}>Terminar</button>
+        <button className="acompanar-salir" onClick={parar(() => setConfirmarSalida(true))}>Terminar</button>
       </div>
       {puntos}
       {avance === "contador" ? <div className="acompanar-centro contador" aria-live="polite">
@@ -324,6 +332,10 @@ export function AcompanarRezo({ armado, escuela, completo, combinado, viajero, a
         {avance === "contador" && <button className="acompanar-atras" onClick={parar(termine)}>Terminé</button>}
         {fases && <button className="acompanar-atras" onClick={parar(() => { if (i + 1 < pasos.length) irA(i + 1); else setFin(true); })}>Saltar</button>}
       </div>
+      {confirmarSalida && <HojaConfirmacion titulo="¿Terminar el acompañamiento?" seguro="Seguir rezando" accion="Terminar" escape={false}
+        onCancelar={() => setConfirmarSalida(false)} onConfirmar={onSalir}>
+        <p>Salís sin marcar {nombre}. El avance no se guarda: para retomarlo hay que empezar de nuevo desde la guía.</p>
+      </HojaConfirmacion>}
     </>}
   </dialog>;
 }
