@@ -15,7 +15,8 @@ export function prayerReached(schedule: Schedule | null, date: string, name: str
   if (!schedule || date !== schedule.date) return true;
   const slot = schedule.prayers.find(s => s.name === name);
   const dhuhr = schedule.prayers.find(s => s.name === "Dhuhr")?.dec ?? 12;
-  if (!slot || !Number.isFinite(slot.dec) || (name !== "Fajr" && slot.dec < dhuhr)) return true;
+  // Igual que `scheduler::mark_time_rule`: un rezo después de medianoche (dec ≥ 24) se marca en su día.
+  if (!slot || !Number.isFinite(slot.dec) || (name !== "Fajr" && (slot.dec < dhuhr || slot.dec >= 24))) return true;
   return hoursOf(now) >= slot.dec;
 }
 

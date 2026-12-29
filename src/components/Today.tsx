@@ -56,7 +56,8 @@ export function Today({ schedule, scheduleError, onRetry, qibla, qiblaError, and
   async function toggle(name: string) {
     if (lock.current || !schedule) return;
     lock.current = true; setPending(name); setError("");
-    try { await invoke("mark_prayed", { date: schedule.date, prayer: name }); onMarked(); }
+    // Se pide el estado que ve el usuario: si el core ya lo tenía (vista atrasada), confirma sin invertir la marca.
+    try { await invoke("mark_prayed", { date: schedule.date, prayer: name, marcar: !schedule.marked.includes(name) }); onMarked(); }
     catch (e) { if (mounted.current) setError(`No se pudo guardar: ${e}`); }
     finally { lock.current = false; if (mounted.current) setPending(null); }
   }

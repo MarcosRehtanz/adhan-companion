@@ -1084,6 +1084,10 @@ pub fn play_arabic_word(text: &str) -> Result<(), String> {
     if clean.is_empty() {
         return Err("Texto vacío.".into());
     }
+    // Solo palabras o frases cortas: limita lo que se envía al servicio de voz y el tamaño de la caché.
+    if clean.chars().count() > 80 {
+        return Err("El texto es demasiado largo para la pronunciación.".into());
+    }
     let session = WORD_SESSION.fetch_add(1, Ordering::SeqCst) + 1;
     let hash = format!("{:x}", Sha256::digest(clean.as_bytes()));
     let dir = crate::config::config_dir().join("arabic-audio");
@@ -1114,6 +1118,8 @@ pub fn play_arabic_word(text: &str) -> Result<(), String> {
                 "8",
                 "--max-time",
                 "15",
+                "--max-filesize",
+                "1048576",
                 "-A",
                 "Mozilla/5.0",
                 "-o",
@@ -1149,6 +1155,15 @@ pub fn play_arabic_word(text: &str) -> Result<(), String> {
     }
 
     let source = decode(bytes)?;
+    // Los avisos de rezo tienen prioridad: no empieza mientras suena uno y se corta si empieza.
+    {
+        let _coordinate = crate::audio::COORDINATION
+            .lock()
+            .map_err(|_| "No se pudo coordinar el audio.")?;
+        if crate::audio::is_playing() {
+            return Err("Hay un aviso de rezo sonando.".into());
+        }
+    }
     let mut device = rodio::DeviceSinkBuilder::open_default_sink()
         .map_err(|e| format!("Dispositivo de audio: {e}"))?;
     device.log_on_drop(false);
@@ -1160,7 +1175,7 @@ pub fn play_arabic_word(text: &str) -> Result<(), String> {
     player.set_volume(vol as f32 / 100.0);
     player.append(source);
     while !player.empty() {
-        if WORD_SESSION.load(Ordering::SeqCst) != session {
+        if WORD_SESSION.load(Ordering::SeqCst) != session || crate::audio::is_playing() {
             player.stop();
             return Ok(());
         }

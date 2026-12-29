@@ -500,13 +500,37 @@ pub fn validar(cfg: &Config) -> Result<(), String> {
     if !(-2..=2).contains(&cfg.calendar.adjustment_days) {
         return Err("El ajuste del calendario debe estar entre -2 y +2 días.".into());
     }
+    let o = &cfg.offsets;
+    if [o.fajr, o.dhuhr, o.asr, o.maghrib, o.isha].iter().any(|m| !(-60..=60).contains(m)) {
+        return Err("Los ajustes de horario deben estar entre -60 y +60 minutos.".into());
+    }
+    if !(0..=120).contains(&cfg.notice.minutes_before) {
+        return Err("El preaviso debe estar entre 0 y 120 minutos.".into());
+    }
     cfg.follow_up.validar()?;
     cfg.ramadan.validar()?;
     cfg.widget.validar()?;
     Ok(())
 }
 
+/// Serializa las escrituras del config (IPC, pausa y sync corren en hilos distintos).
+static SAVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 pub fn save(cfg: &Config) -> Result<(), String> {
+    let _guard = SAVE_LOCK.lock().map_err(|_| "No se pudo acceder a la configuración.")?;
+    save_locked(cfg)
+}
+
+/// Lee el config confirmado en disco, lo modifica y lo guarda sin que otra escritura se intercale.
+pub fn update(change: impl FnOnce(&mut Config) -> Result<(), String>) -> Result<Config, String> {
+    let _guard = SAVE_LOCK.lock().map_err(|_| "No se pudo acceder a la configuración.")?;
+    let mut cfg = read_saved()?;
+    change(&mut cfg)?;
+    save_locked(&cfg)?;
+    Ok(cfg)
+}
+
+fn save_locked(cfg: &Config) -> Result<(), String> {
     let path = config_path();
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("mkdir del config: {e}"))?;

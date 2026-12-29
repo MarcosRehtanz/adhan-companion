@@ -112,6 +112,11 @@ object PrayerAlarms {
             val resume = dayStart(followUp?.optString("paused_until", "") ?: "")
             val from = maxOf(now, resume)
             val events = mutableListOf<Event>()
+            // Un aviso cuya hora acaba de pasar y todavía no se entregó (Doze lo demoró y la app se abrió, o cambió
+            // la configuración) se reprograma: si no, cancelarlo arriba lo perdería. Dentro de la tolerancia de entrega.
+            val due = { prayer: String, at: Long, kind: Int ->
+                at > from || (resume <= now && at > now - lateFor(kind) && p.getString("last_$kind", "") != "$prayer:$at:$kind")
+            }
             val date = Calendar.getInstance().apply {
                 if (resume > now) timeInMillis = resume
                 set(Calendar.HOUR_OF_DAY, 12); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
@@ -126,14 +131,14 @@ object PrayerAlarms {
                 prayers.forEachIndexed { i, prayer ->
                     if (!times.isNull(i)) {
                         val at = atOf(i)
-                        if (at > from) events.add(Event(prayer, at, KIND_PRAYER, day))
-                        if (before > 0 && at - before * 60000L > from) events.add(Event(prayer, at - before * 60000L, KIND_PRE, day))
+                        if (due(prayer, at, KIND_PRAYER)) events.add(Event(prayer, at, KIND_PRAYER, day))
+                        if (before > 0 && due(prayer, at - before * 60000L, KIND_PRE)) events.add(Event(prayer, at - before * 60000L, KIND_PRE, day))
                         if (reminder) {
                             // Hasta que empiece el rezo siguiente del mismo día; Fajr, hasta la salida del sol.
                             var next = (i + 1 until prayers.size).firstOrNull { !times.isNull(it) }?.let { atOf(it) } ?: Long.MAX_VALUE
                             if (i == 0 && sunrise != null) next = minOf(next, sunrise)
                             val at2 = at + reminderMinutes * 60000L
-                            if (at2 > from && at2 < next) events.add(Event(prayer, at2, KIND_REMINDER, day))
+                            if (due(prayer, at2, KIND_REMINDER) && at2 < next) events.add(Event(prayer, at2, KIND_REMINDER, day))
                         }
                     }
                 }
@@ -152,6 +157,8 @@ object PrayerAlarms {
             try { BasePrayerWidgetProvider.updateAllWidgets(c) } catch (_: Throwable) {}
         } catch (e: Throwable) { failure(c, e) }
     }
+    /** El recordatorio tolera algo más de demora (Doze); el Adhan y el preaviso, jitter de reloj y despertar. */
+    private fun lateFor(kind: Int) = if (kind == KIND_REMINDER) 900000L else 300000L
     fun failure(c: Context, e: Throwable) {
         prefs(c).edit().putString("error", e.message ?: "No se pudo programar el aviso.").commit()
     }
@@ -171,8 +178,7 @@ object PrayerAlarms {
         val kind = intent.getIntExtra("kind", -1)
         val id = "$prayer:$at:$kind"
         try {
-            // El recordatorio tolera algo más de demora (Doze); el Adhan tolera jitter de reloj y despertar.
-            val late = if (kind == KIND_REMINDER) 900000L else 300000L
+            val late = lateFor(kind)
             val diff = System.currentTimeMillis() - at
             if (kind !in CODES.indices || !p.getBoolean("enabled", false) || !notifications(c) || prayer !in prayers ||
                 intent.getLongExtra("generation", -1) != p.getLong("generation", 0) ||

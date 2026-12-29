@@ -663,7 +663,7 @@ pub fn respaldo_actual() -> Result<Respaldo, String> {
         datos: Datos {
             config: config_json,
             lector: leer_json(&quran_reader_path()),
-            registro: registro::load_all(),
+            registro: registro::load_all()?,
         },
     })
 }
@@ -1125,8 +1125,9 @@ pub async fn sync_core(app: &tauri::AppHandle) -> Result<EstadoIpc, String> {
     let remoto = parsear_respaldo(&texto)?;
     set_estado(|e| e.respaldo = Some(info_de(&remoto, texto.len())));
 
-    // 3) RESTAURACIÓN propuesta: registro local vacío con historial remoto
-    let local_events = registro::load_all();
+    // 3) RESTAURACIÓN propuesta: registro local vacío con historial remoto.
+    // Un registro ilegible corta el sync: tratarlo como vacío subiría `registro: []` y borraría el historial de Drive.
+    let local_events = registro::load_all()?;
     if local_events.is_empty() && !remoto.datos.registro.is_empty() && !estado().lock().unwrap().restaurar_descartada {
         set_estado(|e| {
             e.restaurar = Some(RestaurarInfo {
@@ -1143,27 +1144,7 @@ pub async fn sync_core(app: &tauri::AppHandle) -> Result<EstadoIpc, String> {
     agregar_al_registro(app, &nuevos)?;
 
     // 5) config y lector en tres vías contra la base del último sync
-    let base = leer_base();
-    let config_local = leer_json(&config::config_path())
-        .unwrap_or_else(|| serde_json::to_value(config::load_or_init()).unwrap_or_default());
-    let (Some(cfg_local), Some(cfg_remota)) = (config_local.as_object(), remoto.datos.config.as_object()) else {
-        return Err("el config local o el del respaldo no tienen el formato esperado".into());
-    };
-    let m_cfg = mezclar(cfg_local, cfg_remota, base.as_ref().and_then(|b| b.config.as_object()), &grupos_de([cfg_local, cfg_remota], GRUPOS_CONFIG));
-    let config_detalles: Vec<String> = m_cfg.conflictos.iter().map(|g| describir_config(g, cfg_local, cfg_remota)).collect();
-
-    let lector_local = leer_json(&quran_reader_path());
-    let base_lector = base.as_ref().and_then(|b| b.lector.as_ref()).and_then(|v| v.as_object());
-    let (m_lec, lector_detalles) = match (lector_local.as_ref().and_then(|v| v.as_object()), remoto.datos.lector.as_ref().and_then(|v| v.as_object())) {
-        (Some(l), Some(r)) => {
-            let m = mezclar_lector(l, r, base_lector);
-            let detalles = m.conflictos.iter().map(|g| describir_lector(g, l, r)).collect();
-            (Some(m), detalles)
-        }
-        // sin lector local todavía: se toma el del respaldo
-        (None, Some(r)) => (Some(Mezcla { local: r.clone(), remota: r.clone(), conflictos: Vec::new() }), Vec::new()),
-        _ => (None, Vec::new()),
-    };
+    let (m_cfg, config_detalles, m_lec, lector_detalles) = mezclas(&remoto)?;
 
     if !config_detalles.is_empty() || !lector_detalles.is_empty() {
         set_estado(|e| {
@@ -1197,6 +1178,34 @@ pub async fn sync_core(app: &tauri::AppHandle) -> Result<EstadoIpc, String> {
     Ok(snapshot().await)
 }
 
+/// Mezcla en tres vías del config y del lector locales (leídos ahora del disco) contra el respaldo y la base del
+/// último sync. Devuelve las mezclas y la descripción de los grupos en conflicto.
+#[allow(clippy::type_complexity)]
+fn mezclas(remoto: &Respaldo) -> Result<(Mezcla, Vec<String>, Option<Mezcla>, Vec<String>), String> {
+    let base = leer_base();
+    let config_local = leer_json(&config::config_path())
+        .unwrap_or_else(|| serde_json::to_value(config::load_or_init()).unwrap_or_default());
+    let (Some(cfg_local), Some(cfg_remota)) = (config_local.as_object(), remoto.datos.config.as_object()) else {
+        return Err("el config local o el del respaldo no tienen el formato esperado".into());
+    };
+    let m_cfg = mezclar(cfg_local, cfg_remota, base.as_ref().and_then(|b| b.config.as_object()), &grupos_de([cfg_local, cfg_remota], GRUPOS_CONFIG));
+    let config_detalles: Vec<String> = m_cfg.conflictos.iter().map(|g| describir_config(g, cfg_local, cfg_remota)).collect();
+
+    let lector_local = leer_json(&quran_reader_path());
+    let base_lector = base.as_ref().and_then(|b| b.lector.as_ref()).and_then(|v| v.as_object());
+    let (m_lec, lector_detalles) = match (lector_local.as_ref().and_then(|v| v.as_object()), remoto.datos.lector.as_ref().and_then(|v| v.as_object())) {
+        (Some(l), Some(r)) => {
+            let m = mezclar_lector(l, r, base_lector);
+            let detalles = m.conflictos.iter().map(|g| describir_lector(g, l, r)).collect();
+            (Some(m), detalles)
+        }
+        // sin lector local todavía: se toma el del respaldo
+        (None, Some(r)) => (Some(Mezcla { local: r.clone(), remota: r.clone(), conflictos: Vec::new() }), Vec::new()),
+        _ => (None, Vec::new()),
+    };
+    Ok((m_cfg, config_detalles, m_lec, lector_detalles))
+}
+
 /// "Sincronizar ahora" (manual): baja el respaldo, aplica las reglas y sube.
 pub async fn sync_ahora(app: tauri::AppHandle) -> Result<EstadoIpc, String> {
     con_registro(sync_core(&app).await)
@@ -1226,16 +1235,31 @@ pub async fn sync_resolver(eleccion: String, app: tauri::AppHandle) -> Result<Es
 }
 
 pub async fn resolver(eleccion: &str, app: &tauri::AppHandle) -> Result<EstadoIpc, String> {
+    // Mismo guard que el sync: resolver no corre en paralelo con un sync diferido o manual.
+    if EN_VUELO.swap(true, Ordering::SeqCst) {
+        return Err("Hay una sincronización en curso. Probá de nuevo en unos segundos.".into());
+    }
+    let _vuelo = EnVuelo;
     let pendiente = estado().lock().unwrap().pendiente.clone();
     let Some(p) = pendiente else {
         return Err("no hay conflicto pendiente de resolver".into());
     };
-    let (config, lector) = match eleccion {
-        "local" => (p.config_local, p.lector_local),
-        "remota" => (p.config_remota, p.lector_remota),
+    let local = match eleccion {
+        "local" => true,
+        "remota" => false,
         otro => return Err(format!("elección desconocida: {otro}")),
     };
+    // La mezcla se rehace con el disco actual y el respaldo actual: lo que se cambió acá mientras el conflicto
+    // esperaba no se pierde con una foto vieja.
     let token = acceso().await?;
+    let texto = drive_bajar(&token, &p.remoto_id).await?;
+    let remoto = parsear_respaldo(&texto)?;
+    let (m_cfg, _, m_lec, _) = mezclas(&remoto)?;
+    let (config, lector) = if local {
+        (serde_json::Value::Object(m_cfg.local), m_lec.map(|m| serde_json::Value::Object(m.local)))
+    } else {
+        (serde_json::Value::Object(m_cfg.remota), m_lec.map(|m| serde_json::Value::Object(m.remota)))
+    };
     let cambios = aplicar(app, &config, lector.as_ref())?;
     subir_respaldo_actual(&token, Some(&p.remoto_id)).await?;
     set_estado(|e| {
@@ -1262,6 +1286,10 @@ pub async fn sync_restaurar(acepta: bool, app: tauri::AppHandle) -> Result<Estad
 }
 
 pub async fn restaurar(app: &tauri::AppHandle) -> Result<EstadoIpc, String> {
+    if EN_VUELO.swap(true, Ordering::SeqCst) {
+        return Err("Hay una sincronización en curso. Probá de nuevo en unos segundos.".into());
+    }
+    let _vuelo = EnVuelo;
     let token = acceso().await?;
     let remoto_id = drive_buscar_respaldo(&token)
         .await?
@@ -1270,7 +1298,7 @@ pub async fn restaurar(app: &tauri::AppHandle) -> Result<EstadoIpc, String> {
     let remoto = parsear_respaldo(&texto)?;
     let cambios = aplicar(app, &remoto.datos.config, remoto.datos.lector.as_ref())?;
     // registro vacío: se copia tal cual (con sus horas); si entretanto se marcó algo, se mezcla
-    let local = registro::load_all();
+    let local = registro::load_all()?;
     let traer = if local.is_empty() { remoto.datos.registro.clone() } else { eventos_a_agregar(&local, &remoto.datos.registro) };
     agregar_al_registro(app, &traer)?;
     subir_respaldo_actual(&token, Some(&remoto_id)).await?;

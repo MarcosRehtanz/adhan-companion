@@ -57,12 +57,13 @@ export function PrayerRegister({ schedule }: { schedule: Schedule | null }) {
     if (lock.current || !ready || selected > today) return;
     lock.current = true; setPending(prayer); setSaveError("");
     try {
-      await invoke("mark_prayed", { date: selected, prayer });
+      const want = !marked(selected).has(prayer);
+      await invoke("mark_prayed", { date: selected, prayer, marcar: want });
       // El core confirmó: el día cambia ya y el mes se refresca sin ocultarse.
       if (mounted.current) setRecords(current => {
         if (!current || current.month !== month) return current;
         const values = new Map(current.values), day = new Set(values.get(selected) ?? []);
-        if (day.has(prayer)) day.delete(prayer); else day.add(prayer);
+        if (want) day.add(prayer); else day.delete(prayer);
         values.set(selected, day);
         return { month, values };
       });

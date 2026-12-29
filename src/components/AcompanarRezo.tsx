@@ -177,7 +177,7 @@ function MarcarRezo({ nombre, combinado, secundario = false, schedule, scheduleE
   async function marcar() {
     if (!schedule || marca.estado === "marcando") return;
     setMarca({ estado: "marcando" });
-    try { await invoke("mark_prayed", { date: schedule.date, prayer: nombre, combinado: unido }); if (montado.current) setMarca({ estado: "marcado" }); onMarked(); }
+    try { await invoke("mark_prayed", { date: schedule.date, prayer: nombre, combinado: unido, marcar: true }); if (montado.current) setMarca({ estado: "marcado" }); onMarked(); }
     catch (e) { if (montado.current) setMarca({ estado: "error", mensaje: String(e) }); }
   }
   return <>
@@ -197,7 +197,7 @@ function MarcarYSeguir({ nombre, siguiente, schedule, onMarked, onCombinar }: { 
     if (!schedule || marcando) return;
     if (!yaMarcado) {
       setMarcando(true); setError("");
-      try { await invoke("mark_prayed", { date: schedule.date, prayer: nombre }); onMarked(); }
+      try { await invoke("mark_prayed", { date: schedule.date, prayer: nombre, marcar: true }); onMarked(); }
       catch (e) { setError(String(e)); setMarcando(false); return; }
     }
     onCombinar(siguiente);

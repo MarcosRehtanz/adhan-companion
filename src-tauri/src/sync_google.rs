@@ -70,8 +70,9 @@ pub fn abrir_navegador(url: &str) -> bool {
     }
     #[cfg(target_os = "windows")]
     {
-        std::process::Command::new("cmd")
-            .args(["/C", "start", "", url])
+        // Sin `cmd`: su intérprete corta la URL en cada `&` (y permitiría inyectar comandos).
+        std::process::Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", url])
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .status()
@@ -139,12 +140,14 @@ pub fn esperar_callback(listener: TcpListener, state_esperado: &str) -> Result<C
             continue;
         }
         if state.as_deref() != Some(state_esperado) {
+            // Un pedido ajeno (otro proceso local, una pestaña vieja) se rechaza y se sigue esperando el propio.
             responder(
                 &mut stream,
                 "400 Bad Request",
                 "La autorización no corresponde a este pedido y se descartó. Volvé a la app y conectá de nuevo.",
             );
-            return Err("la respuesta de Google no coincide con el pedido (state) y se descartó".into());
+            crate::log!("sync: callback OAuth con state distinto; se sigue esperando");
+            continue;
         }
         if let Some(error) = error_param {
             responder(
