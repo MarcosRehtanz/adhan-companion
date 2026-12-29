@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adhani · Rediseño «Papel y petróleo» · 01 Sistema, Hoy y Registro</title>
+<!--
+  Maqueta estática del rediseño (etapas 1 y 2). No es código de la app.
+  CSS apto para chrome80 (WebView de Android 8.1 en el J7):
+  sin :has(), container queries, color-mix(), :is(), la propiedad `inset`
+  ni media queries de rango. `gap` solo en grid; en flex se usan márgenes
+  hasta leer el userAgent del J7 (etapa 0).
+  El JS solo cambia tema/acento, arma los estados de cada marco y mide el pliegue.
+-->
+<style>
+/* ===================== Fuentes ===================== */
+@font-face { font-family: "Poppins"; font-weight: 400; font-style: normal; font-display: swap; src: url("../../../src/assets/fonts/poppins-400.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 500; font-style: normal; font-display: swap; src: url("../../../src/assets/fonts/poppins-500.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 600; font-style: normal; font-display: swap; src: url("../../../src/assets/fonts/poppins-600.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 700; font-style: normal; font-display: swap; src: url("../../../src/assets/fonts/poppins-700.woff2") format("woff2"); }
+@font-face { font-family: "Amiri Quran"; font-display: swap; src: url("../../../public/quran/fonts/AmiriQuran.ttf") format("truetype"); }
+
+/* ===================== Tokens: claro ===================== */
+:root {
+  --bg: #F6F1E7; --tarjeta: #FFFDF9; --elevada: #EFE8DA;
+  --borde: #E6DDCC; --borde-control: #9A8F7C; --borde-tarjeta: transparent;
+  --texto: #1F1D18; --texto-suave: #5A5347; --texto-tenue: #6F675A;
+  --acento: #0E6F63; --acento-solido: #0E6F63; --acento-profundo: #0B4F47; --acento-claro: #E3F0EB; --sobre-acento: #FFFFFF;
+  --sidebar: #0F4A43; --sobre-sidebar: #F6F1E7;
+  --oro: #A88130; --oro-texto: #7F611E; --oro-claro: #F4EAD2; --sol: #C49A45;
+  --exito: #2E7D4F; --exito-fondo: #E6F2EA; --exito-borde: #9CCBAE;
+  --atencion: #8A5A00; --atencion-fondo: #FBF0D9; --atencion-borde: #E2C27A;
+  --error: #B42318; --error-fondo: #FBEAE8; --error-borde: #F0B8B1;
+  --inverso-fondo: #1F1D18; --inverso-texto: #F6F1E7; --inverso-accion: #9FD8CB;
+  --velo: rgba(31,29,24,.45);
+  --sombra-1: 0 1px 2px rgba(31,29,24,.06), 0 1px 1px rgba(31,29,24,.04);
+  --sombra-2: 0 6px 18px rgba(31,29,24,.12);
+  --sombra-3: 0 18px 48px rgba(31,29,24,.22);
+
+  --t-xs: 12px; --t-sm: 13px; --t-base: 14px; --t-md: 16px; --t-lg: 19px; --t-xl: 24px; --t-display: 44px;
+  --ar-inline: 20px; --ar-lector: 34px; --ar-tarjeta: 44px; --ar-display: 120px;
+  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px; --e-6: 32px;
+  --pad-tarjeta: 20px; --sep-tarjetas: 16px; --margen-pagina: 32px;
+  --alto-control: 40px; --alto-chip: 36px;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 20px; --r-full: 999px;
+}
+/* ===================== Tokens: oscuro (tinte verde, familia «Noche») ===================== */
+:root[data-theme="dark"] {
+  --bg: #0F1716; --tarjeta: #16211F; --elevada: #1C2A27;
+  --borde: #2B3A37; --borde-control: #5F7570; --borde-tarjeta: #2B3A37;
+  --texto: #ECE8DF; --texto-suave: #B9B2A5; --texto-tenue: #9A9486;
+  --sobre-sidebar: #ECE8DF;
+  --oro: #D9B45A; --oro-texto: #E2C276; --oro-claro: #2E2817; --sol: #C49A45;
+  --exito: #6FCF97; --exito-fondo: #14302A; --exito-borde: #2F6B52;
+  --atencion: #E8B65A; --atencion-fondo: #2F2614; --atencion-borde: #7A5E25;
+  --error: #F08A7E; --error-fondo: #341A18; --error-borde: #7A3A33;
+  --inverso-fondo: #ECE8DF; --inverso-texto: #0F1716; --inverso-accion: #0E6F63;
+  --velo: rgba(0,0,0,.55);
+  --sombra-1: 0 1px 2px rgba(0,0,0,.4);
+  --sombra-2: 0 6px 18px rgba(0,0,0,.5);
+  --sombra-3: 0 18px 48px rgba(0,0,0,.6);
+}
+/* Los --acento* y --sidebar los pone el JS por paleta (como useAppearance en la app). */
+
+/* ===================== Base ===================== */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 400 14px/1.5 "Poppins", system-ui, sans-serif; color: var(--texto); background: var(--elevada); -webkit-font-smoothing: antialiased; }
+[lang="ar"], .ar { font-family: "Amiri Quran", "Amiri", serif; direction: rtl; font-weight: 400; }
+.num, time { font-variant-numeric: tabular-nums; }
+h1, h2, h3, h4, p { margin: 0; }
+a { color: var(--acento); }
+svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+
+/* Foco: outline, nunca box-shadow (no se pierde en .cal-celda.sel) */
+button:focus, a:focus, summary:focus, [tabindex]:focus, input:focus, select:focus, .quran-aya:focus, .m-foco { outline: 2px solid var(--acento); outline-offset: 2px; }
+/* Regla aparte: en chrome80 :focus-visible no existe, se descarta sola y el foco queda siempre visible. */
+button:focus:not(:focus-visible), a:focus:not(:focus-visible) { outline: none; }
+.m-foco { outline: 2px solid var(--acento) !important; outline-offset: 2px; }
+
+/* ===================== Componentes base ===================== */
+/* .boton */
+.boton { display: inline-flex; align-items: center; justify-content: center; height: var(--alto-control); padding: 0 16px; border-radius: var(--r-sm); border: 1px solid transparent; background: transparent; color: var(--acento); font: 600 var(--t-base)/1 "Poppins", system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+.boton svg.i { margin-right: 8px; }
+.boton--primario { background: var(--acento); color: var(--sobre-acento); }
+.boton--secundario { border-color: var(--acento); }
+.boton--texto { padding: 0 8px; }
+.boton--peligro { color: var(--error); border-color: var(--error-borde); }
+.boton--icono { width: 44px; height: 44px; padding: 0; color: var(--texto-suave); }
+.boton--icono svg.i { margin: 0; }
+.boton--bloque { display: flex; width: 100%; }
+.boton:disabled { opacity: .45; cursor: default; }
+.boton .spinner { margin-right: 8px; border-color: currentColor; border-top-color: transparent; }
+
+/* .aviso y .franja */
+.aviso { display: flex; align-items: flex-start; padding: 12px 12px 12px 12px; border-radius: var(--r-md); border-left: 3px solid; font-size: var(--t-sm); }
+.aviso > svg.i { margin: 1px 12px 0 0; }
+.aviso__cuerpo { -webkit-box-flex: 1; flex: 1; min-width: 0; }
+.aviso__titulo { font-weight: 600; font-size: var(--t-base); color: var(--texto); }
+.aviso__texto { color: var(--texto-suave); }
+.aviso > .boton { margin: -8px -4px -8px 8px; align-self: center; }
+.aviso--info { background: var(--acento-claro); border-color: var(--acento); } .aviso--info > svg.i { color: var(--acento); }
+.aviso--exito { background: var(--exito-fondo); border-color: var(--exito); } .aviso--exito > svg.i { color: var(--exito); }
+.aviso--atencion { background: var(--atencion-fondo); border-color: var(--atencion); } .aviso--atencion > svg.i { color: var(--atencion); }
+.aviso--error { background: var(--error-fondo); border-color: var(--error); } .aviso--error > svg.i { color: var(--error); }
+.aviso--neutra { background: var(--tarjeta); border-color: var(--texto-suave); box-shadow: var(--sombra-1); } .aviso--neutra > svg.i { color: var(--texto-suave); }
+.aviso--error .aviso > .boton, .aviso--error > .boton--texto { color: var(--error); }
+.aviso--atencion > .boton--texto { color: var(--atencion); }
+.franja { align-items: center; min-height: 44px; padding: 4px 4px 4px 12px; }
+.franja > svg.i { margin-top: 0; }
+.franja .aviso__texto { color: var(--texto); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.franja > .boton { margin: 0 0 0 8px; }
+.aviso--compacto { padding: 8px 10px; }
+
+/* .cargando y .esqueleto */
+.cargando { display: inline-flex; align-items: center; color: var(--texto-suave); font-size: var(--t-sm); }
+.cargando .spinner { margin-right: 8px; }
+.spinner { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--borde); border-top-color: var(--acento); -webkit-animation: girar .9s linear infinite; animation: girar .9s linear infinite; flex: none; }
+@-webkit-keyframes girar { to { -webkit-transform: rotate(360deg); } }
+@keyframes girar { to { transform: rotate(360deg); } }
+.esqueleto span, .esq { display: block; height: 12px; border-radius: 6px; background: var(--elevada); -webkit-animation: pulso 1.4s ease-in-out infinite; animation: pulso 1.4s ease-in-out infinite; }
+.esqueleto span + span { margin-top: 10px; }
+@keyframes pulso { 50% { opacity: .45; } }
+@-webkit-keyframes pulso { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .spinner, .esqueleto span, .esq { -webkit-animation: none; animation: none; } .spinner { border-top-color: var(--acento); border-right-color: var(--acento); } }
+
+/* .etiqueta (no interactiva; la variante enlace se marca aparte) */
+.etiqueta { display: inline-flex; align-items: center; border-radius: var(--r-full); padding: 2px 10px; font: 500 12px/1.5 "Poppins", system-ui, sans-serif; background: var(--elevada); color: var(--texto-suave); white-space: nowrap; text-decoration: none; }
+.etiqueta svg.i { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
+.etiqueta--acento { background: var(--acento-claro); color: var(--acento); }
+.etiqueta--exito { background: var(--exito-fondo); color: var(--exito); }
+.etiqueta--atencion { background: var(--atencion-fondo); color: var(--atencion); }
+.etiqueta--error { background: var(--error-fondo); color: var(--error); }
+.etiqueta--oro { background: var(--oro-claro); color: var(--oro-texto); }
+.etiqueta--oro svg.i { color: var(--oro); fill: var(--oro); }
+a.etiqueta { padding: 4px 10px; }
+
+/* .chip */
+.chip { display: inline-flex; align-items: center; height: var(--alto-chip); padding: 0 14px; margin: 0 8px 8px 0; border-radius: var(--r-full); border: 1px solid var(--borde-control); background: var(--tarjeta); color: var(--texto); font: 500 var(--t-sm)/1 "Poppins", system-ui, sans-serif; cursor: pointer; }
+.chip svg.i { display: none; width: 16px; height: 16px; margin-right: 6px; }
+.chip[aria-pressed="true"] { background: var(--acento-claro); border-color: var(--acento); color: var(--acento); }
+.chip[aria-pressed="true"] svg.i { display: inline-block; }
+
+/* .segmentado */
+.segmentado { display: flex; padding: 3px; border-radius: var(--r-sm); background: var(--elevada); }
+.segmentado button { -webkit-box-flex: 1; flex: 1; height: 34px; border: 0; border-radius: 6px; background: transparent; color: var(--texto-suave); font: 500 var(--t-sm)/1 "Poppins", system-ui, sans-serif; cursor: pointer; }
+.segmentado button[aria-selected="true"] { background: var(--tarjeta); color: var(--texto); font-weight: 600; box-shadow: var(--sombra-1); }
+
+/* .lista y .fila */
+.lista { background: var(--tarjeta); border-radius: var(--r-lg); box-shadow: var(--sombra-1); border: 1px solid var(--borde-tarjeta); overflow: hidden; }
+.lista__titulo { padding: 14px 16px 4px; font-size: var(--t-xs); font-weight: 500; color: var(--texto-suave); }
+.fila { display: flex; align-items: center; min-height: 52px; padding: 8px 12px 8px 16px; border-bottom: 1px solid var(--borde); color: var(--texto); text-decoration: none; }
+.fila:last-child { border-bottom: 0; }
+.fila__icono { width: 24px; height: 24px; margin-right: 12px; color: var(--acento); }
+.fila__cuerpo { -webkit-box-flex: 1; flex: 1; min-width: 0; }
+.fila__rotulo { display: block; font-size: var(--t-md); font-weight: 500; line-height: 1.3; }
+.fila__nota { display: block; font-size: var(--t-xs); color: var(--texto-tenue); }
+.fila__valor { margin-left: 12px; font-size: var(--t-sm); color: var(--texto-suave); text-align: right; }
+.fila__valor--debajo { display: block; margin: 2px 0 0; text-align: left; }
+.fila__chevron { margin-left: 4px; color: var(--texto-tenue); }
+.switch { -webkit-appearance: none; -moz-appearance: none; appearance: none; position: relative; width: 44px; height: 26px; margin: 0 0 0 12px; border-radius: 13px; background: var(--borde-control); cursor: pointer; flex: none; -webkit-transition: background .15s; transition: background .15s; }
+.switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--tarjeta); box-shadow: 0 1px 2px rgba(0,0,0,.3); -webkit-transition: -webkit-transform .15s; transition: transform .15s; }
+.switch:checked { background: var(--acento); }
+.switch:checked::before { background: var(--sobre-acento); -webkit-transform: translateX(18px); transform: translateX(18px); }
+.switch:disabled { opacity: .45; }
+.pref-fila { display: flex; align-items: baseline; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--borde); }
+.pref-fila:last-of-type { border-bottom: 0; }
+.pref-fila dt { font-size: var(--t-sm); color: var(--texto-suave); }
+.pref-fila dd { margin: 0 0 0 12px; font-size: var(--t-base); font-weight: 500; text-align: right; }
+
+/* .tarjeta y .tarjeta-pref */
+.tarjeta, .tarjeta-pref { background: var(--tarjeta); border-radius: var(--r-lg); box-shadow: var(--sombra-1); border: 1px solid var(--borde-tarjeta); padding: var(--pad-tarjeta); }
+.tarjeta-pref__cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.tarjeta-pref__cab h3 { font-size: var(--t-lg); font-weight: 600; }
+.tarjeta-pref dl { margin: 0; }
+.tarjeta-pref details { margin-top: 8px; font-size: var(--t-sm); color: var(--texto-suave); }
+.tarjeta-pref summary { cursor: pointer; color: var(--acento); font-weight: 500; padding: 6px 0; }
+.tarjeta-pref--edicion { border: 2px solid var(--acento); padding-bottom: 0; }
+.pref-acciones { position: -webkit-sticky; position: sticky; bottom: 0; display: flex; align-items: center; margin: 16px calc(-1 * var(--pad-tarjeta)) 0; padding: 10px var(--pad-tarjeta); background: var(--tarjeta); border-top: 1px solid var(--borde); border-radius: 0 0 18px 18px; }
+.pref-acciones__estado { -webkit-box-flex: 1; flex: 1; font-size: var(--t-sm); color: var(--texto-suave); }
+.pref-acciones__estado .punto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--oro); margin-right: 6px; }
+.pref-acciones .boton + .boton { margin-left: 8px; }
+.campo { display: block; margin-top: 12px; }
+.campo__rotulo { display: block; font-size: var(--t-sm); font-weight: 500; margin-bottom: 4px; }
+.campo-numero { display: inline-flex; align-items: center; height: var(--alto-control); border: 1px solid var(--borde-control); border-radius: var(--r-sm); background: var(--tarjeta); padding: 0 12px; }
+.campo-numero input { width: 56px; border: 0; background: transparent; color: var(--texto); font: 500 var(--t-md)/1 "Poppins", system-ui, sans-serif; font-variant-numeric: tabular-nums; outline-offset: 6px; }
+.campo-numero__unidad { color: var(--texto-suave); font-size: var(--t-sm); }
+.campo__ayuda { display: block; margin-top: 4px; font-size: var(--t-xs); color: var(--texto-tenue); }
+.campo__ayuda--ajuste { color: var(--atencion); }
+
+/* .marca (círculo de 24 en un área de 44) */
+.marca { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; border-radius: 50%; flex: none; color: var(--sobre-acento); }
+.marca__circulo { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--borde-control); }
+.marca__circulo svg.i { width: 16px; height: 16px; stroke-width: 3; }
+.marca--rezado .marca__circulo { background: var(--acento); border-color: var(--acento); }
+.marca--curso .marca__circulo { border-color: var(--acento); }
+.marca--pasado .marca__circulo { border-color: var(--atencion-borde); }
+.marca--no .marca__circulo { border-style: dashed; }
+.marca--no { cursor: default; }
+.marca--guardando .marca__circulo { border-color: var(--borde); }
+.marca--guardando .spinner { width: 14px; height: 14px; }
+.marca--siguiente { cursor: default; }
+.marca--siguiente .marca__circulo { border: 0; }
+.marca:disabled { cursor: default; }
+.marca:disabled.marca--rezado, .marca:disabled.marca--curso, .marca:disabled.marca--pasado { opacity: .55; }
+
+/* Fila de rezo: común a Hoy y Registro */
+.rezo { display: flex; align-items: center; min-height: 52px; padding: 2px 16px 2px 4px; border-top: 1px solid var(--borde); }
+.rezo__cuerpo { -webkit-box-flex: 1; flex: 1; min-width: 0; margin-left: 4px; }
+.rezo__nombre { display: block; font-size: var(--t-md); font-weight: 500; line-height: 1.25; }
+.rezo__estado { display: block; font-size: var(--t-xs); color: var(--texto-tenue); line-height: 1.3; }
+.rezo__estado--curso { color: var(--acento); font-weight: 500; }
+.rezo__estado--pasado { color: var(--atencion); }
+.rezo__hora { font-size: var(--t-base); color: var(--texto-suave); font-variant-numeric: tabular-nums; text-align: right; }
+.rezo--siguiente .rezo__hora { color: var(--texto); font-weight: 600; }
+.rezo--siguiente .etiqueta { margin-right: 8px; }
+.rezo--no .rezo__nombre { color: var(--texto-suave); }
+
+/* .hoja (celular) / .dialogo (escritorio) y velo */
+.velo { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: var(--velo); z-index: 20; }
+.hoja { position: absolute; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--tarjeta); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: var(--sombra-3); padding: 8px 16px 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.hoja__asa { width: 36px; height: 4px; border-radius: 2px; background: var(--borde-control); margin: 0 auto 14px; }
+.hoja h3, .dialogo h3 { font-size: var(--t-lg); font-weight: 600; }
+.hoja p, .dialogo p { margin-top: 6px; font-size: var(--t-sm); color: var(--texto-suave); }
+.hoja__acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+.hoja .aviso { margin-top: 12px; }
+.dialogo { position: absolute; z-index: 21; left: 50%; top: 50%; width: 420px; margin: -110px 0 0 -210px; background: var(--tarjeta); border-radius: var(--r-lg); box-shadow: var(--sombra-3); padding: 24px; }
+.dialogo .hoja__acciones { display: flex; justify-content: flex-end; }
+.dialogo .hoja__acciones .boton + .boton { margin-left: 8px; }
+
+/* .deshacer */
+.deshacer { display: flex; align-items: center; min-height: 48px; padding: 4px 4px 4px 16px; border-radius: var(--r-md); background: var(--inverso-fondo); color: var(--inverso-texto); box-shadow: var(--sombra-2); font-size: var(--t-sm); }
+.deshacer__texto { -webkit-box-flex: 1; flex: 1; }
+.deshacer .boton { color: var(--inverso-accion); }
+.deshacer .spinner { margin-right: 10px; border-color: rgba(127,127,127,.4); border-top-color: var(--inverso-accion); }
+
+/* .estado-hero */
+.estado-hero__icono { width: 32px; height: 32px; }
+.estado-hero__frase { margin: 8px 0 2px; font-size: var(--t-md); font-weight: 600; }
+.estado-hero__sub { font-size: var(--t-sm); color: var(--texto-suave); }
+.estado-hero .boton { margin-top: 14px; }
+.estado-hero .boton + .boton { margin-left: 8px; }
+.progreso { height: 6px; border-radius: 3px; background: var(--elevada); overflow: hidden; margin-top: 10px; }
+.progreso span { display: block; height: 100%; background: var(--acento); border-radius: 3px; }
+
+/* ===================== Pantalla Hoy ===================== */
+.cabecera { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 12px; }
+.cabecera__fecha { font-size: var(--t-md); font-weight: 600; line-height: 1.3; }
+.cabecera__sub { font-size: var(--t-sm); color: var(--texto-suave); }
+.cabecera__sub a { color: var(--acento); text-decoration: none; font-weight: 500; }
+.bloque { margin-bottom: var(--sep-tarjetas); }
+.principal__fila { display: flex; align-items: center; justify-content: space-between; min-height: 24px; }
+.principal__rotulo { font-size: var(--t-sm); font-weight: 500; color: var(--texto-suave); }
+.principal__nombre-fila { display: flex; align-items: baseline; justify-content: space-between; margin-top: 2px; }
+.principal__nombre { font-size: var(--t-display); font-weight: 600; line-height: 1.05; color: var(--acento-profundo); letter-spacing: -.5px; }
+.principal__ar { font-size: 30px; line-height: 1; color: var(--oro-texto); }
+.principal__hora-fila { display: flex; align-items: baseline; margin-top: 4px; }
+.principal__hora { font-size: var(--t-xl); font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 10px; }
+.principal__cuenta { font-size: var(--t-base); color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.principal__meta { margin-top: 2px; font-size: var(--t-base); color: var(--texto-suave); }
+.principal__acciones { display: flex; margin-top: 12px; }
+.principal__acciones .boton { -webkit-box-flex: 1; flex: 1; padding: 0 10px; }
+.principal__acciones .boton + .boton { margin-left: 8px; }
+.principal__despues { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--borde); font-size: var(--t-sm); color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.principal__despues b { color: var(--texto); font-weight: 600; }
+.principal .aviso { margin-top: 12px; }
+.principal__cuenta-grande { font-size: var(--t-display); font-weight: 600; line-height: 1.05; color: var(--acento-profundo); font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+.ramadan-linea { display: flex; margin-top: 8px; font-size: var(--t-sm); color: var(--texto-suave); }
+.ramadan-linea span + span { margin-left: 16px; }
+.ramadan-linea b { color: var(--texto); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sunpath { display: block; width: 100%; height: 70px; margin-top: 8px; }
+.sunpath__eje { display: flex; justify-content: space-between; font-size: var(--t-xs); color: var(--texto-tenue); font-variant-numeric: tabular-nums; }
+.rezos { padding: 0; overflow: hidden; }
+.rezos__cab { display: flex; align-items: center; padding: 12px 12px 8px 16px; }
+.rezos__cab h3 { font-size: var(--t-md); font-weight: 600; white-space: nowrap; }
+.rezos__cab h3 svg.i { color: var(--oro); fill: var(--oro); margin-right: 4px; }
+.rezos__cuenta { white-space: nowrap; margin-left: 8px; font-size: var(--t-sm); color: var(--texto-suave); font-variant-numeric: tabular-nums; -webkit-box-flex: 1; flex: 1; }
+.barra { height: 4px; margin: 0 16px 8px; border-radius: 2px; background: var(--elevada); overflow: hidden; }
+.barra span { display: block; height: 100%; background: var(--acento); }
+.barra--oro span { background: var(--oro); }
+.secundarios { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mini { padding: 12px 14px; }
+.mini__rotulo { display: flex; align-items: center; font-size: var(--t-xs); font-weight: 500; color: var(--texto-suave); }
+.mini__rotulo svg.i { width: 16px; height: 16px; margin-right: 6px; color: var(--acento); }
+.mini__valor { margin-top: 4px; font-size: var(--t-base); font-weight: 600; }
+.mini__ar { font-size: var(--ar-inline); color: var(--oro-texto); line-height: 1.5; display: block; text-align: left; }
+.mini__sub { font-size: var(--t-xs); color: var(--texto-tenue); }
+.esq-fila { display: flex; align-items: center; min-height: 52px; padding: 0 16px; border-top: 1px solid var(--borde); }
+.esq-fila .esq { height: 12px; }
+
+/* ===================== Registro ===================== */
+.racha { display: flex; align-items: center; }
+.racha__cifra { font-size: 40px; font-weight: 700; line-height: 1; color: var(--acento-profundo); font-variant-numeric: tabular-nums; margin-right: 10px; }
+.racha__txt { -webkit-box-flex: 1; flex: 1; }
+.racha__txt b { display: block; font-size: var(--t-md); font-weight: 600; }
+.racha__txt span { font-size: var(--t-sm); color: var(--texto-suave); }
+.tira { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 14px; text-align: center; font-size: var(--t-xs); color: var(--texto-tenue); }
+.tira i { display: block; width: 14px; height: 14px; margin: 0 auto 4px; border-radius: 50%; border: 2px solid var(--borde-control); }
+.tira i.c { background: var(--acento); border-color: var(--acento); }
+.tira i.p { background: var(--acento-claro); border-color: var(--acento); }
+.tira i.h { border-color: var(--acento); border-style: dashed; }
+.cal__cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cal__cab h3 { font-size: var(--t-lg); font-weight: 600; }
+.cal__mes { display: flex; align-items: center; font-weight: 600; font-size: var(--t-base); }
+.cal__mes .boton--icono { width: 36px; height: 36px; }
+.cal__grilla { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal__dsem { text-align: center; font-size: var(--t-xs); color: var(--texto-tenue); font-weight: 500; padding-bottom: 2px; }
+.cal-celda { position: relative; height: 48px; padding: 0; border: 2px solid transparent; border-radius: var(--r-sm); background: transparent; color: var(--texto); font: 500 var(--t-sm)/1.1 "Poppins", system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }
+.cal-celda small { display: block; font-size: 12px; font-weight: 500; margin-top: 1px; }
+.cal-celda--completo { background: var(--acento); color: var(--sobre-acento); }
+.cal-celda--parcial { background: var(--acento-claro); color: var(--acento-profundo); }
+.cal-celda--vacio { border-color: var(--borde); }
+.cal-celda--futuro { color: var(--texto-tenue); cursor: default; }
+.cal-celda--hoy::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--acento-profundo); }
+.cal-celda--completo.cal-celda--hoy::after { background: var(--sobre-acento); }
+.cal-celda--sel { border-color: var(--acento-profundo); box-shadow: inset 0 0 0 2px var(--tarjeta); }
+.cal-celda--esq { cursor: default; }
+.cal-celda.esq { background: var(--elevada); }
+.leyenda { display: flex; flex-wrap: wrap; margin-top: 12px; font-size: var(--t-xs); color: var(--texto-suave); }
+.leyenda span { display: inline-flex; align-items: center; margin: 0 14px 4px 0; }
+.leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; border: 2px solid transparent; }
+.leyenda i.c { background: var(--acento); } .leyenda i.p { background: var(--acento-claro); border-color: var(--acento-claro); } .leyenda i.v { border-color: var(--borde); }
+.leyenda i.h { width: 6px; height: 6px; border-radius: 50%; background: var(--acento-profundo); margin-left: 3px; margin-right: 9px; }
+.leyenda i.s { border-color: var(--acento-profundo); }
+.detalle__cab { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
+.detalle__cab h3 { font-size: var(--t-md); font-weight: 600; }
+.placeholder { padding: 24px 16px; border: 1px dashed var(--borde-control); border-radius: var(--r-md); text-align: center; color: var(--texto-suave); font-size: var(--t-sm); }
+
+/* ===================== Marcos: celular y escritorio ===================== */
+.dispositivo { position: relative; background: var(--bg); color: var(--texto); overflow: hidden; }
+.cel { width: 360px; min-height: 640px; border-radius: 18px; box-shadow: 0 0 0 8px #2a2a2a, 0 10px 30px rgba(0,0,0,.25);
+  --t-base: 15px; --t-display: 40px; --ar-lector: 30px; --pad-tarjeta: 16px; --sep-tarjetas: 12px; --margen-pagina: 16px; --alto-control: 44px; --alto-chip: 44px; }
+.cel .pantalla { padding: 16px 16px 80px; }
+.cel .velo, .cel .hoja { position: absolute; }
+.cel .hoja { bottom: auto; top: auto; }
+.navinf { position: absolute; left: 0; right: 0; top: 576px; height: 64px; display: flex; background: var(--tarjeta); border-top: 1px solid var(--borde); z-index: 10; }
+.navinf a { -webkit-box-flex: 1; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-decoration: none; color: var(--texto-suave); font-size: var(--t-xs); font-weight: 500; }
+.navinf a span.p { display: flex; align-items: center; justify-content: center; width: 52px; height: 28px; border-radius: 14px; margin-bottom: 2px; }
+.navinf a[aria-current="page"] { color: var(--acento); font-weight: 600; }
+.navinf a[aria-current="page"] span.p { background: var(--acento-claro); }
+.cel .deshacer { position: absolute; left: 12px; right: 12px; top: 516px; z-index: 11; }
+.cel .hoja-pos { position: absolute; left: 0; right: 0; top: 0; height: 640px; z-index: 30; }
+.cel .hoja-pos .velo { z-index: 1; } .cel .hoja-pos .hoja { z-index: 2; bottom: 0; }
+
+.esc { width: 1200px; height: 800px; display: flex; border-radius: 10px; box-shadow: 0 0 0 1px rgba(0,0,0,.2), 0 20px 50px rgba(0,0,0,.2); }
+.esc .pantalla { -webkit-box-flex: 1; flex: 1; padding: 28px 32px; overflow: hidden; position: relative; }
+.esc .pantalla-in { max-width: 900px; margin: 0 auto; }
+.barra-lat { width: 232px; flex: none; background: var(--sidebar); color: var(--sobre-sidebar); padding: 20px 12px; display: flex; flex-direction: column; }
+.barra-lat__marca { display: flex; align-items: center; padding: 0 8px 20px; font-weight: 600; font-size: 17px; }
+.barra-lat__marca img { width: 30px; height: 30px; margin-right: 10px; }
+.barra-lat a { display: flex; align-items: center; height: 40px; padding: 0 12px; margin-bottom: 2px; border-radius: var(--r-sm); color: var(--sobre-sidebar); text-decoration: none; font-weight: 500; opacity: .85; position: relative; }
+.barra-lat a svg.i { margin-right: 12px; }
+.barra-lat a[aria-current="page"] { background: rgba(255,255,255,.12); opacity: 1; font-weight: 600; }
+.barra-lat a[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--sol); }
+.barra-lat__grupo { margin: 18px 12px 6px; font-size: var(--t-xs); text-transform: none; opacity: .7; font-weight: 500; }
+.barra-lat__pie { margin-top: auto; }
+/* Equivalente a @media (min-width: 1000px) en la app: la maqueta no puede usar container queries, así que el marco ancho lo fija con clase. */
+.ancho .hoy-cuerpo { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; margin-bottom: 16px; }
+.ancho .hoy-cuerpo .bloque { margin-bottom: 0; }
+.ancho .reg-cuerpo { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; align-items: start; }
+.ancho .reg-cuerpo > div > .bloque:last-child { margin-bottom: 0; }
+.esc .deshacer { position: absolute; left: 32px; bottom: 24px; width: 380px; z-index: 11; }
+
+/* Pliegue: la regla de 640 px y la medición de los 2 rezos */
+.m-pliegue { position: absolute; left: 0; right: 0; top: 640px; bottom: 0; background: repeating-linear-gradient(135deg, rgba(120,120,120,.22) 0 6px, rgba(120,120,120,.08) 6px 12px); border-top: 2px dashed #d0342c; z-index: 40; pointer-events: none; }
+.m-pliegue::before { content: "640 px · lo de abajo requiere desplazar"; position: absolute; right: 6px; top: 6px; font: 600 11px/1 system-ui, sans-serif; color: #fff; background: #d0342c; padding: 3px 6px; border-radius: 4px; }
+.m-pliegue--nav { position: absolute; left: 0; right: 0; top: 576px; border-top: 1px dotted #d0342c; z-index: 41; pointer-events: none; }
+.m-medida { display: inline-block; margin-top: 8px; font: 600 12px/1.4 system-ui, sans-serif; padding: 3px 8px; border-radius: 4px; }
+.m-medida.ok { background: #1e7a3c; color: #fff; } .m-medida.mal { background: #b42318; color: #fff; }
+
+/* ===================== Maqueta (no es diseño de la app) ===================== */
+.m-barra { position: -webkit-sticky; position: sticky; top: 0; z-index: 100; display: flex; flex-wrap: wrap; align-items: center; padding: 10px 24px; background: var(--tarjeta); border-bottom: 1px solid var(--borde); box-shadow: var(--sombra-1); }
+.m-barra b { margin-right: 16px; font-weight: 600; }
+.m-barra .segmentado { width: 220px; margin-right: 16px; }
+.m-barra nav a { margin-right: 14px; font-size: var(--t-sm); font-weight: 500; text-decoration: none; }
+.m-pagina { max-width: 1320px; margin: 0 auto; padding: 24px; }
+.m-pagina > h1 { font-size: 28px; font-weight: 600; color: var(--acento-profundo); }
+.m-lead { max-width: 820px; color: var(--texto-suave); margin-top: 6px; }
+.m-parte { margin-top: 48px; }
+.m-parte > h2 { font-size: 22px; font-weight: 600; padding-bottom: 6px; border-bottom: 2px solid var(--oro); margin-bottom: 16px; }
+.m-seccion { background: var(--bg); border-radius: 14px; padding: 20px; margin-bottom: 20px; }
+.m-seccion > h3 { font-size: var(--t-lg); font-weight: 600; margin-bottom: 4px; }
+.m-seccion > p.m-d { font-size: var(--t-sm); color: var(--texto-suave); margin-bottom: 14px; max-width: 900px; }
+.m-grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.m-grilla--3 { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.m-muestra { font-size: 11px; color: var(--texto-tenue); margin: 10px 0 4px; font-family: ui-monospace, monospace; }
+.m-fila-h { display: flex; flex-wrap: wrap; align-items: center; }
+.m-fila-h > * { margin: 0 10px 10px 0; }
+.m-pila > * + * { margin-top: 10px; }
+.m-tokens { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.m-token { display: flex; align-items: center; padding: 8px; background: var(--tarjeta); border-radius: 10px; border: 1px solid var(--borde); font-size: 12px; }
+.m-token i { width: 40px; height: 40px; border-radius: 8px; margin-right: 10px; flex: none; border: 1px solid rgba(127,127,127,.25); }
+.m-token code { display: block; font-weight: 600; color: var(--texto); }
+.m-token span { color: var(--texto-tenue); }
+table.m-contraste { width: 100%; border-collapse: collapse; font-size: 12px; background: var(--tarjeta); border-radius: 10px; overflow: hidden; }
+.m-contraste th, .m-contraste td { padding: 6px 10px; border-bottom: 1px solid var(--borde); text-align: left; }
+.m-contraste td.r { font-variant-numeric: tabular-nums; font-weight: 600; }
+.m-contraste .ej { display: inline-block; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+.m-ok { color: #1e7a3c; } .m-mal { color: #b42318; } :root[data-theme="dark"] .m-ok { color: #6FCF97; } :root[data-theme="dark"] .m-mal { color: #F08A7E; }
+.m-escala > div { display: flex; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--borde); }
+.m-escala code { width: 190px; flex: none; font-size: 11px; color: var(--texto-tenue); }
+.m-esp { display: flex; align-items: flex-end; }
+.m-esp div { margin-right: 18px; text-align: center; font-size: 11px; color: var(--texto-tenue); }
+.m-esp div i { display: block; background: var(--acento); margin: 0 auto 4px; }
+.m-caja { display: inline-flex; align-items: center; justify-content: center; width: 120px; height: 72px; margin: 0 14px 14px 0; background: var(--tarjeta); font-size: 11px; color: var(--texto-suave); text-align: center; }
+.m-estado { margin-bottom: 36px; }
+.m-estado > h3 { font-size: 18px; font-weight: 600; margin-bottom: 2px; }
+.m-estado > p.m-d { font-size: var(--t-sm); color: var(--texto-suave); margin-bottom: 12px; max-width: 980px; }
+.m-par { display: flex; align-items: flex-start; }
+.m-par > figure { margin: 0 32px 0 0; }
+.m-par figcaption { font-size: 12px; color: var(--texto-tenue); margin-bottom: 14px; font-weight: 500; }
+.m-esc-escala { width: 600px; height: 400px; overflow: hidden; }
+.m-esc-escala > .esc { -webkit-transform: scale(.5); transform: scale(.5); -webkit-transform-origin: 0 0; transform-origin: 0 0; }
+.m-nota { -webkit-box-flex: 1; flex: 1; min-width: 220px; max-width: 320px; font-size: 12px; line-height: 1.55; background: var(--tarjeta); border-left: 3px solid var(--oro); border-radius: 8px; padding: 12px 14px; color: var(--texto-suave); }
+.m-nota b { color: var(--texto); }
+.m-nota code { font-size: 11px; background: var(--elevada); padding: 1px 4px; border-radius: 4px; color: var(--texto); }
+.m-nota ul { margin: 6px 0 0; padding-left: 16px; }
+.m-nota p + p { margin-top: 8px; }
+@media (max-width: 1100px) { .m-par { flex-wrap: wrap; } .m-par > figure { margin-bottom: 20px; } }
+</style>
+</head>
+<body>
+<!-- Sprite de íconos (trazos de lucide) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-chev-i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-bell-off" viewBox="0 0 24 24"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-libro" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
+  <symbol id="i-luna" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-lapiz" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
+  <symbol id="i-basura" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-bajar" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-guia" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/></symbol>
+  <symbol id="i-nube" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m9 14 2 2 4-4"/></symbol>
+</svg>
+
+<header class="m-barra">
+  <b>Adhani · rediseño</b>
+  <div class="segmentado" role="tablist" aria-label="Tema">
+    <button role="tab" aria-selected="true" data-tema="light">Claro</button>
+    <button role="tab" aria-selected="false" data-tema="dark">Oscuro</button>
+  </div>
+  <div class="segmentado" role="tablist" aria-label="Acento">
+    <button role="tab" aria-selected="true" data-acento="verde">Verde</button>
+    <button role="tab" aria-selected="false" data-acento="rosa">Rosa</button>
+  </div>
+  <nav><a href="#parte-a">A · Sistema</a><a href="#parte-b">B · Hoy</a><a href="#parte-c">C · Registro</a></nav>
+</header>
+
+<main class="m-pagina">
+  <h1>«Papel y petróleo» · 01 Sistema, Hoy y Registro</h1>
+  <p class="m-lead">Maqueta estática del rediseño. Superficies crema, petróleo para la acción y dorado solo para ornamento y logros. Cada estado se muestra en el celular (360×640, Samsung J7) y en escritorio (1200×800, reducido al 50 %). Las notas doradas indican la fuente de verdad y las transiciones. Probá el tema y el acento en la barra superior: los contrastes se recalculan.</p>
+
+  <!-- ============================ PARTE A ============================ -->
+  <section class="m-parte" id="parte-a">
+    <h2>Parte A · Hoja del sistema</h2>
+
+    <div class="m-seccion">
+      <h3>Paleta</h3>
+      <p class="m-d">Tokens de <code>:root</code> y <code>:root[data-theme="dark"]</code>. Los <code>--acento*</code> y <code>--sidebar</code> dependen de la paleta elegida en Apariencia (cada paleta suma <code>profundo</code> y <code>sobre</code>). Valores leídos en vivo del tema actual.</p>
+      <div class="m-tokens" id="m-tokens"></div>
+    </div>
+
+    <div class="m-seccion">
+      <h3>Contraste (WCAG 2.1), calculado con el tema y el acento actuales</h3>
+      <p class="m-d">Texto chico ≥ 4,5:1; indicadores no textuales y contornos de control ≥ 3:1. <code>--borde</code> es decorativo y queda fuera de la regla a propósito: los controles usan <code>--borde-control</code>.</p>
+      <table class="m-contraste"><thead><tr><th>Muestra</th><th>Texto / indicador</th><th>Sobre</th><th>Ratio</th><th>Mínimo</th><th>Resultado</th></tr></thead><tbody id="m-contraste"></tbody></table>
+    </div>
+
+    <div class="m-seccion">
+      <h3>Tipografía</h3>
+      <p class="m-d">Poppins 400 texto · 500 rótulos y navegación · 600 títulos y botones · 700 solo cifras grandes. El 650 desaparece. Amiri Quran para todo el árabe. Cifras siempre con <code>tabular-nums</code>. Entre paréntesis, el valor en el celular cuando cambia.</p>
+      <div class="m-escala">
+        <div><code>--t-xs 12 · 500</code><span style="font-size:12px;font-weight:500">Etiquetas y metadatos · nada por debajo de 12</span></div>
+        <div><code>--t-sm 13</code><span style="font-size:13px">Ayuda y rótulos de fila: «Entre 5 y 120 min»</span></div>
+        <div><code>--t-base 14 (15)</code><span style="font-size:14px">Texto y valores: Método Liga Musulmana Mundial</span></div>
+        <div><code>--t-md 16 · 500</code><span style="font-size:16px;font-weight:500">Título de fila e inputs: Ubicación y cálculo</span></div>
+        <div><code>--t-lg 19 · 600</code><span style="font-size:19px;font-weight:600">Título de tarjeta: Adhan y avisos</span></div>
+        <div><code>--t-xl 24 · 600</code><span style="font-size:24px;font-weight:600" class="num">faltan 2 h 3 min</span></div>
+        <div><code>--t-display 44 (40) · 600</code><span style="font-size:44px;font-weight:600;line-height:1.1;color:var(--acento-profundo)">Maghrib</span></div>
+        <div><code>700 · cifra de racha</code><span style="font-size:40px;font-weight:700;color:var(--acento-profundo)" class="num">6</span></div>
+        <div><code>--ar-inline 20</code><span class="ar" lang="ar" style="font-size:20px;color:var(--oro-texto)">رَحْمَة</span></div>
+        <div><code>--ar-lector 34 (30) · lh 2,4 (2,2)</code><span class="ar" lang="ar" style="font-size:34px;line-height:2.4">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</span></div>
+        <div><code>--ar-tarjeta 44</code><span class="ar" lang="ar" style="font-size:44px;line-height:1.6">صَبْر</span></div>
+        <div><code>--ar-display 120</code><span class="ar" lang="ar" style="font-size:120px;line-height:1.3;color:var(--oro-texto)">ٱللَّهُ أَكْبَرُ</span></div>
+      </div>
+    </div>
+
+    <div class="m-seccion">
+      <h3>Espaciado, radios, sombras y foco</h3>
+      <p class="m-d">Base 4. Tarjeta: padding 16 (celular) / 20 (escritorio); separación 12 / 16; márgenes de página 16 / 32. En oscuro las tarjetas suman un borde de 1 px <code>--borde</code>.</p>
+      <div class="m-esp">
+        <div><i style="width:4px;height:4px"></i>--e-1 4</div><div><i style="width:8px;height:8px"></i>--e-2 8</div><div><i style="width:12px;height:12px"></i>--e-3 12</div><div><i style="width:16px;height:16px"></i>--e-4 16</div><div><i style="width:24px;height:24px"></i>--e-5 24</div><div><i style="width:32px;height:32px"></i>--e-6 32</div>
+      </div>
+      <p class="m-muestra">Radios</p>
+      <div class="m-fila-h">
+        <span class="m-caja" style="border-radius:8px;box-shadow:var(--sombra-1)">--r-sm 8<br>campos, botones, celdas</span>
+        <span class="m-caja" style="border-radius:12px;box-shadow:var(--sombra-1)">--r-md 12<br>chips, globos, avisos</span>
+        <span class="m-caja" style="border-radius:20px;box-shadow:var(--sombra-1)">--r-lg 20<br>tarjetas y hojas</span>
+        <span class="m-caja" style="border-radius:999px;box-shadow:var(--sombra-1)">--r-full<br>etiquetas y píldoras</span>
+      </div>
+      <p class="m-muestra">Sombras</p>
+      <div class="m-fila-h">
+        <span class="m-caja" style="border-radius:12px;box-shadow:var(--sombra-1)">--sombra-1<br>tarjetas</span>
+        <span class="m-caja" style="border-radius:12px;box-shadow:var(--sombra-2)">--sombra-2<br>globos, glosario, minirreproductor</span>
+        <span class="m-caja" style="border-radius:12px;box-shadow:var(--sombra-3)">--sombra-3<br>hojas y diálogos</span>
+      </div>
+      <p class="m-muestra">Foco: outline 2 px --acento, offset 2 (nunca box-shadow). Se ve también sobre una celda seleccionada.</p>
+      <div class="m-fila-h">
+        <button class="boton boton--primario m-foco">Marcar Asr</button>
+        <button class="boton boton--secundario m-foco">Cancelar</button>
+        <span class="tarjeta" style="padding:8px;display:inline-block;width:70px"><button class="cal-celda cal-celda--completo cal-celda--sel m-foco" style="width:52px">27</button></span>
+      </div>
+    </div>
+
+    <div class="m-seccion">
+      <h3>Componentes base</h3>
+      <p class="m-d">Sin <code>:has()</code>: cada variante es una clase. Un solo <code>:disabled</code> (opacidad 0,45). Alto de control 40 en escritorio y 44 en el celular.</p>
+      <div class="m-grilla m-grilla--3">
+        <div class="tarjeta">
+          <p class="m-muestra">.boton</p>
+          <div class="m-fila-h">
+            <button class="boton boton--primario"><i data-i="check"></i>Marcar Asr</button>
+            <button class="boton boton--secundario"><i data-i="lapiz"></i>Editar</button>
+            <button class="boton boton--texto">Reintentar</button>
+            <button class="boton boton--peligro"><i data-i="basura"></i>Eliminar audio</button>
+            <button class="boton boton--icono" aria-label="Más opciones"><i data-i="mas"></i></button>
+            <button class="boton boton--primario" disabled>Guardar</button>
+            <button class="boton boton--primario" disabled><span class="spinner"></span>Guardando…</button>
+          </div>
+          <p class="m-muestra">Primario: uno por tarjeta y estado. Secundario reemplaza edit/secondary/test. Peligro: Eliminar audio, Desvincular, Desmarcar.</p>
+        </div>
+
+        <div class="tarjeta m-pila">
+          <p class="m-muestra">.aviso (role="status" para info/éxito; role="alert" para atención/error)</p>
+          <div class="aviso aviso--info" role="status"><i data-i="info"></i><div class="aviso__cuerpo"><p class="aviso__titulo">El Adhan suena aunque la ventana esté cerrada</p><p class="aviso__texto">Adhani sigue en la bandeja del sistema.</p></div></div>
+          <div class="aviso aviso--exito" role="status"><i data-i="ok"></i><div class="aviso__cuerpo"><p class="aviso__titulo">Respaldo al día</p><p class="aviso__texto">Se sincronizó hace 2 min.</p></div></div>
+          <div class="aviso aviso--atencion" role="alert"><i data-i="alerta"></i><div class="aviso__cuerpo"><p class="aviso__titulo">Faltan las alarmas exactas</p><p class="aviso__texto">El Adhan puede llegar unos minutos tarde.</p></div><button class="boton boton--texto">Revisar permisos</button></div>
+          <div class="aviso aviso--error" role="alert"><i data-i="error"></i><div class="aviso__cuerpo"><p class="aviso__titulo">No se pudo guardar</p><p class="aviso__texto">Tu edición sigue abierta. Probá de nuevo.</p></div><button class="boton boton--texto">Reintentar</button></div>
+          <p class="m-muestra">.franja (una línea, 44 px, para Hoy)</p>
+          <div class="aviso aviso--neutra franja" role="status"><i data-i="bell-off"></i><div class="aviso__cuerpo"><p class="aviso__texto">Sin Adhan hasta el jueves 31</p></div><button class="boton boton--texto">Ver</button></div>
+          <div class="aviso aviso--atencion franja" role="alert"><i data-i="alerta"></i><div class="aviso__cuerpo"><p class="aviso__texto">Falta permiso de alarmas exactas</p></div><button class="boton boton--texto">Revisar</button></div>
+          <div class="aviso aviso--error franja" role="alert"><i data-i="error"></i><div class="aviso__cuerpo"><p class="aviso__texto">No se pudieron calcular los horarios</p></div><button class="boton boton--texto">Reintentar</button></div>
+        </div>
+
+        <div class="tarjeta">
+          <p class="m-muestra">.cargando («consultando», nunca «vacío»)</p>
+          <span class="cargando" role="status"><span class="spinner"></span>Consultando el registro…</span>
+          <p class="m-muestra">.esqueleto (pulso; quieto con reduced-motion)</p>
+          <div class="esqueleto" aria-hidden="true"><span style="width:40%"></span><span style="width:85%"></span><span style="width:60%"></span></div>
+          <p class="m-muestra">.etiqueta (no interactiva)</p>
+          <div class="m-fila-h">
+            <span class="etiqueta">Suhur</span><span class="etiqueta etiqueta--acento">Ayunando</span><span class="etiqueta etiqueta--exito">Respaldado</span><span class="etiqueta etiqueta--atencion">Sin marcar</span><span class="etiqueta etiqueta--error">Sin conexión</span><span class="etiqueta etiqueta--oro"><i data-i="star"></i>Iftar cumplido</span>
+          </div>
+          <p class="m-muestra">.chip con aria-pressed</p>
+          <div class="m-fila-h" style="margin-bottom:-10px">
+            <button class="chip" aria-pressed="true"><i data-i="check"></i>1 día</button><button class="chip" aria-pressed="false"><i data-i="check"></i>3 días</button><button class="chip" aria-pressed="false"><i data-i="check"></i>7 días</button>
+          </div>
+          <p class="m-muestra">.segmentado (reemplaza .arabic-tabs y .arabic-subtab)</p>
+          <div class="segmentado" role="tablist"><button role="tab" aria-selected="true">Leer</button><button role="tab" aria-selected="false">Aprender</button></div>
+        </div>
+
+        <div>
+          <p class="m-muestra">.fila / .fila-switch / .accion-inmediata (en .lista)</p>
+          <div class="lista">
+            <p class="lista__titulo">Rezos y avisos</p>
+            <a class="fila" href="#"><i data-i="bell" class="fila__icono"></i><span class="fila__cuerpo"><span class="fila__rotulo">Adhan y avisos</span></span><span class="fila__valor">Adhan en 5 rezos</span><i data-i="chev-d" class="fila__chevron"></i></a>
+            <a class="fila" href="#"><i data-i="compass" class="fila__icono"></i><span class="fila__cuerpo"><span class="fila__rotulo">Ubicación y cálculo</span><span class="fila__valor fila__valor--debajo">Buenos Aires · Liga Musulmana Mundial</span></span><i data-i="chev-d" class="fila__chevron"></i></a>
+            <label class="fila fila-switch"><i data-i="sun" class="fila__icono"></i><span class="fila__cuerpo"><span class="fila__rotulo">Iniciar con el sistema</span></span><input type="checkbox" class="switch" checked></label>
+            <div class="fila accion-inmediata"><i data-i="bell-off" class="fila__icono"></i><span class="fila__cuerpo"><span class="fila__rotulo">Pausar los avisos</span><span class="fila__nota">Se aplica al instante</span></span><button class="boton boton--secundario">Pausar</button></div>
+            <a class="fila" href="#"><i data-i="nube" class="fila__icono"></i><span class="fila__cuerpo"><span class="fila__rotulo">Respaldo y sincronización</span></span><span class="fila__valor"><span class="cargando"><span class="spinner"></span>Consultando…</span></span></a>
+          </div>
+        </div>
+
+        <div class="m-pila">
+          <p class="m-muestra">.tarjeta-pref · lectura (.pref-fila)</p>
+          <section class="tarjeta-pref">
+            <div class="tarjeta-pref__cab"><h3>Seguimiento</h3><button class="boton boton--texto"><i data-i="lapiz"></i>Editar</button></div>
+            <dl>
+              <div class="pref-fila"><dt>Recordatorio</dt><dd>Activado</dd></div>
+              <div class="pref-fila"><dt>Después del horario</dt><dd class="num">30 min</dd></div>
+            </dl>
+            <details><summary>Cómo funciona</summary>Si un rezo de hoy sigue sin marcar, Adhani pregunta «¿Ya rezaste Asr?» una sola vez, y nunca después de que empezó el siguiente.</details>
+          </section>
+          <p class="m-muestra">.tarjeta-pref · edición con .pref-acciones fija</p>
+          <section class="tarjeta-pref tarjeta-pref--edicion">
+            <div class="tarjeta-pref__cab"><h3>Seguimiento</h3></div>
+            <label class="fila fila-switch" style="padding-left:0;padding-right:0"><span class="fila__cuerpo"><span class="fila__rotulo">Recordatorio</span></span><input type="checkbox" class="switch" checked></label>
+            <label class="campo"><span class="campo__rotulo">Después del horario</span><span class="campo-numero"><input type="text" inputmode="numeric" value="120" aria-describedby="m-ay"><span class="campo-numero__unidad">min</span></span><span class="campo__ayuda campo__ayuda--ajuste" id="m-ay">Se ajustó a 120, el máximo</span></label>
+            <div class="pref-acciones"><span class="pref-acciones__estado"><span class="punto"></span>Cambios sin guardar</span><button class="boton boton--secundario">Cancelar</button><button class="boton boton--primario">Guardar</button></div>
+          </section>
+        </div>
+
+        <div class="tarjeta" style="padding:0">
+          <p class="m-muestra" style="padding:12px 16px 0">.marca: sus 6 estados en la fila de rezo común</p>
+          <div id="m-marcas"></div>
+        </div>
+
+        <div class="tarjeta m-pila">
+          <p class="m-muestra">.deshacer · aparece después de que confirma el core, 5 s</p>
+          <div class="deshacer" role="status"><span class="deshacer__texto">Fajr desmarcado</span><button class="boton boton--texto">Deshacer</button></div>
+          <div class="deshacer" role="status"><span class="spinner"></span><span class="deshacer__texto">Restaurando Fajr…</span></div>
+          <div class="deshacer" role="alert"><span class="deshacer__texto">No se pudo restaurar Fajr</span><button class="boton boton--texto">Reintentar</button></div>
+          <p class="m-muestra">.estado-hero · respaldo</p>
+          <div class="estado-hero"><i data-i="nube" class="estado-hero__icono" style="color:var(--exito)"></i><p class="estado-hero__frase">Respaldado hace 5 min</p><p class="estado-hero__sub">Cuenta marcos@… · Google Drive</p><button class="boton boton--secundario"><i data-i="refresh"></i>Sincronizar ahora</button></div>
+        </div>
+
+        <div class="tarjeta m-pila">
+          <p class="m-muestra">.estado-hero · descarga de una sura (estados)</p>
+          <div class="estado-hero"><i data-i="bajar" class="estado-hero__icono" style="color:var(--acento)"></i><p class="estado-hero__frase">Al-Baqara · descargando</p><p class="estado-hero__sub num">41 de 286 aleyas · 14 MB de 96 MB</p><div class="progreso" role="progressbar" aria-valuenow="14" aria-valuemin="0" aria-valuemax="100"><span style="width:14%"></span></div><button class="boton boton--secundario">Cancelar</button></div>
+          <div class="estado-hero"><i data-i="ok" class="estado-hero__icono" style="color:var(--exito)"></i><p class="estado-hero__frase">Disponible sin conexión</p><p class="estado-hero__sub">Al-Fatiha · 1,2 MB</p><button class="boton boton--peligro"><i data-i="basura"></i>Eliminar audio</button></div>
+        </div>
+
+        <div>
+          <p class="m-muestra">.hoja de confirmación (con velo; foco en la acción segura)</p>
+          <div class="dispositivo" style="height:300px;border-radius:14px">
+            <div class="velo"></div>
+            <div class="hoja" role="dialog" aria-modal="true" aria-labelledby="m-h1">
+              <div class="hoja__asa"></div>
+              <h3 id="m-h1">¿Terminar el acompañamiento?</h3>
+              <p>Vas por la segunda rak‘a de Asr. Si terminás ahora, el rezo no se marca.</p>
+              <div class="hoja__acciones"><button class="boton boton--secundario m-foco">Seguir rezando</button><button class="boton boton--peligro">Terminar</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ PARTE B ============================ -->
+  <section class="m-parte" id="parte-b">
+    <h2>Parte B · Hoy</h2>
+    <p class="m-lead">Orden fijo: cabecera → una sola franja (la más grave: permisos &gt; error de horarios &gt; pausa) → tarjeta principal con estados → rezos de hoy → Qibla y Palabra del día. Desaparecen <code>.rezo-ahora</code> y la tarjeta suelta de Ramadán. Debajo de cada celular, la medición real del pie del 2.º rezo contra la barra inferior (576 px; la regla roja marca 640).</p>
+    <div id="m-hoy"></div>
+  </section>
+
+  <!-- ============================ PARTE C ============================ -->
+  <section class="m-parte" id="parte-c">
+    <h2>Parte C · Registro</h2>
+    <p class="m-lead">Racha en una tarjeta, calendario «Corregir días anteriores» con el mes completo y leyenda, y el detalle del día con la misma fila de rezo que Hoy. Desmarcar un día pasado pide confirmación; un error de lectura nunca se muestra como mes vacío.</p>
+    <div id="m-registro"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  var ACENTOS = {
+    verde: {
+      light: { "--acento": "#0E6F63", "--acento-solido": "#0E6F63", "--acento-claro": "#E3F0EB", "--acento-profundo": "#0B4F47", "--sobre-acento": "#FFFFFF", "--sidebar": "#0F4A43", "--inverso-accion": "#9FD8CB" },
+      dark:  { "--acento": "#4FBFAE", "--acento-solido": "#0E6F63", "--acento-claro": "#173A35", "--acento-profundo": "#CFEDE6", "--sobre-acento": "#062521", "--sidebar": "#0F2D29", "--inverso-accion": "#0E6F63" }
+    },
+    rosa: {
+      light: { "--acento": "#A53660", "--acento-solido": "#A53660", "--acento-claro": "#FCEEF3", "--acento-profundo": "#6E2140", "--sobre-acento": "#FFFFFF", "--sidebar": "#622A42", "--inverso-accion": "#FFB8D0" },
+      dark:  { "--acento": "#FFA5C4", "--acento-solido": "#A53660", "--acento-claro": "#492C38", "--acento-profundo": "#FFD9E6", "--sobre-acento": "#3D0F22", "--sidebar": "#3A1A28", "--inverso-accion": "#A53660" }
+    }
+  };
+  var estado = { tema: "light", acento: "verde" };
+
+  function ic(n, cls) { return '<svg class="i' + (cls ? " " + cls : "") + '" aria-hidden="true"><use href="#i-' + n + '"></use></svg>'; }
+  function expandirIconos(scope) {
+    var els = (scope || document).querySelectorAll("i[data-i]");
+    for (var k = 0; k < els.length; k++) { var el = els[k]; var t = document.createElement("span"); t.innerHTML = ic(el.getAttribute("data-i"), el.className); el.parentNode.replaceChild(t.firstChild, el); }
+  }
+
+  /* ---------- Datos ---------- */
+  var REZOS = [["Fajr", "الفجر", "04:21"], ["Dhuhr", "الظهر", "13:02"], ["Asr", "العصر", "16:40"], ["Maghrib", "المغرب", "19:42"], ["Isha", "العشاء", "21:05"]];
+  var REZOS_RAM = ["05:02", "13:05", "17:30", "20:12", "21:32"];
+  var SUB = { rezado: "", curso: "Ahora · tocá para marcar", pasado: "Sin marcar", siguiente: "", no: "", guardando: "Guardando…" };
+
+  function filaRezo(i, est, o) {
+    o = o || {};
+    var r = REZOS[i], hora = (o.horas || [])[i] || r[2];
+    if (o.sinHora) hora = "--:--";
+    var bloqueado = o.bloqueo && est !== "guardando";
+    var marca;
+    if (est === "siguiente") marca = '<span class="marca marca--siguiente" aria-hidden="true"><span class="marca__circulo"></span></span>';
+    else {
+      var dis = est === "no" || est === "guardando" || bloqueado || o.sinHora;
+      var lbl = est === "rezado" ? "Desmarcar " + r[0] : est === "no" ? r[0] + ": todavía no es la hora" : est === "guardando" ? "Guardando " + r[0] : "Marcar " + r[0];
+      var dentro = est === "rezado" ? ic("check") : est === "guardando" ? '<span class="spinner"></span>' : "";
+      marca = '<button class="marca marca--' + est + (o.foco === i ? " m-foco" : "") + '"' + (dis ? " disabled" : "") + ' aria-label="' + lbl + '"' + (est === "rezado" ? ' aria-pressed="true"' : est === "curso" || est === "pasado" ? ' aria-pressed="false"' : "") + '><span class="marca__circulo">' + dentro + "</span></button>";
+    }
+    var sub = (o.subs && o.subs[i]) || SUB[est];
+    var cls = est === "curso" ? " rezo__estado--curso" : est === "pasado" ? " rezo__estado--pasado" : "";
+    var horaHtml = est === "siguiente" ? '<span class="etiqueta etiqueta--acento">Siguiente</span><time class="rezo__hora">' + hora + "</time>" : '<time class="rezo__hora">' + hora + "</time>";
+    return '<div class="rezo rezo--' + est + '">' + marca + '<span class="rezo__cuerpo"><span class="rezo__nombre">' + r[0] + "</span>" + (sub ? '<span class="rezo__estado' + cls + '">' + sub + "</span>" : "") + "</span>" + horaHtml + "</div>";
+  }
+
+  function sunpath(t, compacto, eje) {
+    var x = Math.pow(1 - t, 2) * 10 + 2 * (1 - t) * t * 160 + t * t * 310, y = Math.pow(1 - t, 2) * 62 + 2 * (1 - t) * t * -38 + t * t * 62;
+    return '<svg class="sunpath" viewBox="0 0 320 70" aria-hidden="true"' + (compacto ? ' style="height:56px"' : "") + '><line x1="0" y1="62" x2="320" y2="62" stroke="var(--borde)" stroke-width="1.5"/><path d="M10 62 Q160 -38 310 62" fill="none" stroke="var(--sol)" stroke-width="2" stroke-dasharray="3 5"/>' + (t >= 0 && t <= 1 ? '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="7" fill="var(--sol)"/>' : "") + "</svg>" + (eje ? '<div class="sunpath__eje"><span>Shuruq 05:41</span><span>Maghrib 19:42</span></div>' : "");
+  }
+
+  function etiquetaPausa() { return '<span class="etiqueta">' + ic("bell-off") + "En pausa hasta el jueves 31</span>"; }
+
+  function tarjeta(s) {
+    var t = s.tarjeta, h = "";
+    if (t.tipo === "esqueleto") {
+      return '<section class="tarjeta principal bloque" aria-busy="true"><span class="cargando" role="status"><span class="spinner"></span>Calculando los horarios…</span><div class="esqueleto" style="margin-top:14px" aria-hidden="true"><span style="width:55%;height:36px;border-radius:8px"></span><span style="width:35%;height:18px"></span><span style="width:100%;height:56px;border-radius:10px"></span></div></section>';
+    }
+    if (t.tipo === "error") {
+      return '<section class="tarjeta principal bloque"><div class="aviso aviso--error" role="alert" style="margin-top:0">' + ic("error") + '<div class="aviso__cuerpo"><p class="aviso__titulo">No se pudieron calcular los horarios</p><p class="aviso__texto">Revisá la ubicación o probá de nuevo. Lo que ya marcaste no se perdió.</p></div></div><div class="principal__acciones"><button class="boton boton--primario">' + ic("refresh") + 'Reintentar</button><button class="boton boton--secundario">Ubicación y cálculo</button></div></section>';
+    }
+    if (t.tipo === "A") {
+      var err = t.error ? '<div class="aviso aviso--error aviso--compacto" role="alert">' + ic("error") + '<div class="aviso__cuerpo"><p class="aviso__titulo">No se pudo guardar Asr</p><p class="aviso__texto">Sigue sin marcar. Probá de nuevo.</p></div></div>' : "";
+      var marcar = t.marcando ? '<button class="boton boton--primario" disabled><span class="spinner"></span>Guardando…</button>' : '<button class="boton boton--primario">' + ic("check") + "Marcar Asr</button>";
+      h = '<div class="principal__fila"><span class="etiqueta etiqueta--acento">Ahora</span>' + (s.pausa ? etiquetaPausa() : "") + '</div><div class="principal__nombre-fila"><h2 class="principal__nombre">Asr</h2><span class="principal__ar" lang="ar">العصر</span></div><p class="principal__meta num">desde 16:40 · todavía sin marcar</p>' + err + '<div class="principal__acciones">' + marcar + '<button class="boton boton--secundario">Rezar con guía</button></div><p class="principal__despues">Después: <b>Maghrib 19:42</b> · faltan 2 h 3 min</p>' + (t.error ? "" : sunpath(0.86, true, false));
+    } else if (t.tipo === "C") {
+      var ayuno = t.fase === "ayuno";
+      h = '<div class="principal__fila"><span class="principal__rotulo">Ramadán · día 8</span>' + (ayuno ? '<span class="etiqueta etiqueta--acento">Ayunando</span>' : '<span class="etiqueta">' + ic("luna") + "Suhur</span>") + '</div><p class="principal__rotulo" style="margin-top:6px">' + (ayuno ? "Iftar en" : "Imsak en") + '</p><p class="principal__cuenta-grande">' + (ayuno ? "2 h 33 min" : "5 h 42 min") + '</p><div class="ramadan-linea"><span>Imsak <b>04:52</b></span><span>Iftar <b>20:12</b></span></div><p class="principal__despues">' + (ayuno ? "Próximo rezo: <b>Maghrib 20:12</b>, con el iftar" : "Próximo rezo: <b>Fajr 05:03</b> · mañana") + "</p>" + (ayuno ? sunpath(0.8, true, false) : "");
+    } else {
+      var n = t.rezo != null ? t.rezo : 3, r = REZOS[n];
+      h = '<div class="principal__fila"><span class="principal__rotulo">' + (t.manana ? "Próximo rezo · mañana" : "Próximo rezo") + "</span>" + (s.pausa ? etiquetaPausa() : "") + '</div><div class="principal__nombre-fila"><h2 class="principal__nombre">' + r[0] + '</h2><span class="principal__ar" lang="ar">' + r[1] + '</span></div><div class="principal__hora-fila"><time class="principal__hora">' + (t.hora || r[2]) + '</time><span class="principal__cuenta">' + (t.cuenta || "faltan 2 h 3 min") + "</span></div>" + (t.manana ? sunpath(-1, true, false) : sunpath(0.8, false, true));
+    }
+    return '<section class="tarjeta principal bloque" aria-live="polite">' + h + "</section>";
+  }
+
+  function listaRezos(s) {
+    if (s.tarjeta.tipo === "esqueleto") {
+      var f = ""; for (var k = 0; k < 5; k++) f += '<div class="esq-fila"><span class="esq" style="width:24px;height:24px;border-radius:50%;margin-right:16px"></span><span class="esq" style="width:' + (30 + k * 7) + '%"></span><span class="esq" style="width:44px;margin-left:auto"></span></div>';
+      return '<section class="tarjeta rezos bloque" aria-busy="true"><div class="rezos__cab"><h3>Rezos de hoy</h3></div>' + f + "</section>";
+    }
+    var est = s.rezos, hechos = 0; for (var j = 0; j < est.length; j++) if (est[j] === "rezado") hechos++;
+    var completo = hechos === 5, filas = "";
+    for (var i = 0; i < 5; i++) filas += filaRezo(i, est[i], { bloqueo: s.bloqueo, horas: s.horas, sinHora: s.sinHora, subs: s.subs });
+    var cab = completo ? "<h3>" + ic("star") + 'Día completo</h3><span class="rezos__cuenta">5 de 5</span>' : '<h3>Rezos de hoy</h3><span class="rezos__cuenta">' + (s.sinHora ? "Sin horarios" : hechos + " de 5") + "</span>";
+    var racha = s.sinHora ? "" : '<a class="etiqueta etiqueta--oro" href="#parte-c">' + ic("star") + "Racha " + (completo ? 7 : 6) + " días ›</a>";
+    return '<section class="tarjeta rezos bloque"><div class="rezos__cab">' + cab + racha + '</div><div class="barra' + (completo ? " barra--oro" : "") + '"><span style="width:' + hechos * 20 + '%"></span></div>' + filas + "</section>";
+  }
+
+  function secundarios() {
+    return '<div class="secundarios"><a class="tarjeta mini" href="#" style="text-decoration:none;color:inherit"><span class="mini__rotulo">' + ic("compass") + 'Qibla</span><p class="mini__valor num">62° · noreste</p><span class="mini__sub">Ver la dirección</span></a><a class="tarjeta mini" href="#" style="text-decoration:none;color:inherit"><span class="mini__rotulo">' + ic("libro") + 'Palabra del día</span><span class="mini__ar" lang="ar">رَحْمَة</span><span class="mini__sub">raḥma · misericordia</span></a></div>';
+  }
+
+  function franja(s, marco) {
+    var f = s.franja;
+    if (f === "permisos" && marco === "esc") f = s.pausa ? "pausa" : null;
+    if (f === "pausa") return '<div class="aviso aviso--neutra franja bloque" role="status">' + ic("bell-off") + '<div class="aviso__cuerpo"><p class="aviso__texto">Sin Adhan hasta el jueves 31</p></div><button class="boton boton--texto">Ver</button></div>';
+    if (f === "permisos") return '<div class="aviso aviso--atencion franja bloque" role="alert">' + ic("alerta") + '<div class="aviso__cuerpo"><p class="aviso__texto">Falta permiso de alarmas exactas</p></div><button class="boton boton--texto">Revisar</button></div>';
+    return "";
+  }
+
+  function cabecera(s) {
+    var c = s.ramadan ? ["Lunes 15 de febrero", "8 Ramadán 1448"] : ["Martes 29 de diciembre", "20 Rajab 1448"];
+    return '<header class="cabecera"><div><p class="cabecera__fecha">' + c[0] + '</p><p class="cabecera__sub"><a href="#">' + c[1] + " ›</a> · Buenos Aires</p></div></header>";
+  }
+
+  function toast(s) {
+    if (s.toast === "deshacer") return '<div class="deshacer" role="status"><span class="deshacer__texto">Fajr desmarcado</span><button class="boton boton--texto">Deshacer</button></div>';
+    if (s.toast === "restaurando") return '<div class="deshacer" role="status"><span class="spinner"></span><span class="deshacer__texto">Restaurando Fajr…</span></div>';
+    return "";
+  }
+
+  function navInf(activa) {
+    var items = [["hoy", "sun", "Hoy"], ["registro", "cal", "Registro"], ["quran", "libro", "Qur’an"], ["mas", "mas", "Más"]], h = "";
+    for (var i = 0; i < items.length; i++) h += '<a href="#"' + (items[i][0] === activa ? ' aria-current="page"' : "") + '><span class="p">' + ic(items[i][1]) + "</span>" + items[i][2] + "</a>";
+    return '<nav class="navinf" aria-label="Principal">' + h + "</nav>";
+  }
+  function barraLat(activa) {
+    function a(id, i, t) { return '<a href="#"' + (id === activa ? ' aria-current="page"' : "") + ">" + ic(i) + t + "</a>"; }
+    return '<nav class="barra-lat" aria-label="Principal"><div class="barra-lat__marca"><img src="../../../website/assets/logo.png" alt="">Adhani</div>' + a("hoy", "sun", "Hoy") + a("registro", "cal", "Registro") + a("quran", "libro", "Qur’an") + '<p class="barra-lat__grupo">Práctica</p>' + a("guia", "guia", "Guía del rezo") + a("qibla", "compass", "Qibla") + a("hijri", "calendario", "Calendario islámico") + '<div class="barra-lat__pie">' + a("config", "ajustes", "Configuración") + "</div></nav>";
+  }
+
+  function marcoCel(contenido, extra, activa) {
+    return '<div class="dispositivo cel"><div class="pantalla">' + contenido + "</div>" + navInf(activa) + (extra || "") + '<div class="m-pliegue--nav"></div><div class="m-pliegue"></div></div><div class="m-medida"></div>';
+  }
+  function marcoEsc(contenido, extra, activa) {
+    return '<div class="m-esc-escala"><div class="dispositivo esc ancho">' + barraLat(activa) + '<div class="pantalla"><div class="pantalla-in">' + contenido + "</div>" + (extra || "") + "</div></div></div>";
+  }
+  function par(id, titulo, desc, cel, esc, nota) {
+    return '<article class="m-estado" id="' + id + '"><h3>' + titulo + '</h3><p class="m-d">' + desc + '</p><div class="m-par"><figure><figcaption>Celular · 360×640</figcaption>' + cel + '</figure><figure><figcaption>Escritorio · 1200×800 (al 50 %)</figcaption>' + esc + '</figure><aside class="m-nota">' + nota + "</aside></div></article>";
+  }
+
+  /* ---------- Parte A: marcas ---------- */
+  document.getElementById("m-marcas").innerHTML =
+    filaRezo(0, "rezado") + filaRezo(2, "curso") + filaRezo(1, "pasado", { subs: { 1: "Sin marcar" } }) + filaRezo(3, "siguiente") + filaRezo(4, "no") + filaRezo(2, "guardando");
+
+  /* ---------- Parte B: estados de Hoy ---------- */
+  var T = "rezado";
+  var FUENTE = "<b>Fuente de verdad:</b> <code>get_schedule</code> (horarios del PrayTimes C y <code>schedule.marked</code>) y el evento <code>schedule_changed</code>. ";
+  var HOY = [
+    { id: "hoy-1", t: "1 · Próximo rezo", d: "Estado B: el diseño actual, con el nombre a 40/44 px en --acento-profundo, el árabe en Amiri dorado (--oro-texto) y la cuenta. SunPath completo porque la tarjeta no tiene contenido extra.",
+      tarjeta: { tipo: "B" }, rezos: [T, T, T, "siguiente", "no"],
+      nota: FUENTE + "<p><b>Entra</b> cuando no hay rezo en curso sin marcar. <b>Sale</b> a A cuando llega el horario de Maghrib (tick del core, no del reloj del WebView).</p>" },
+    { id: "hoy-2", t: "2 · Rezo en curso sin marcar", d: "Estado A: «Ahora: Asr · desde 16:40», [Marcar Asr] primario (el único de la tarjeta), [Rezar con guía] secundario y la línea «Después: Maghrib». SunPath a 56 px. La fila de Asr repite la acción con la marca «en curso».",
+      tarjeta: { tipo: "A" }, rezos: [T, T, "curso", "siguiente", "no"],
+      nota: FUENTE + "<p>Que el rezo se pueda marcar lo decide <code>scheduler::check_mark_time</code>; la interfaz lo refleja con <code>src/lib/prayers.ts</code>.</p><p><b>Acciones válidas:</b> marcar Asr, rezar con guía. Isha («todavía no») queda deshabilitado.</p>" },
+    { id: "hoy-3", t: "3 · Marcando: «Guardando…»", d: "Tras tocar Marcar: el botón pasa a «Guardando…» con spinner y la marca de Asr muestra el spinner dentro del círculo. Todas las demás marcas se bloquean (doble toque). Nada cambia a «rezado» todavía.",
+      tarjeta: { tipo: "A", marcando: true }, rezos: [T, T, "guardando", "siguiente", "no"], bloqueo: true,
+      nota: "<b>Transición:</b> A → marcando → (B si <code>mark_prayed</code> confirma la escritura del scheduler | 4 si devuelve error).<p>Nunca se muestra éxito por haber encolado el pedido: el contrato de escritorio espera la confirmación.</p><p>«Rezar con guía» sigue activo: no compite con la escritura.</p>" },
+    { id: "hoy-4", t: "4 · Error al marcar", d: "El error aparece en la tarjeta que lo produjo, compacto, y el estado vuelve al anterior (Asr sigue «en curso»). [Marcar Asr] es el reintento: no se agrega un segundo botón. Sin SunPath para que la lista no baje.",
+      tarjeta: { tipo: "A", error: true }, rezos: [T, T, "curso", "siguiente", "no"],
+      nota: "<b>Transición:</b> marcando → error. El aviso usa <code>role=\"alert\"</code>.<p><b>Sale</b> al reintentar (vuelve a 3) o cuando el core emite <code>schedule_changed</code> con Asr marcado desde otro lugar (tray, widget o sync): el aviso se descarta porque ya no describe el estado actual.</p>" },
+    { id: "hoy-5a", t: "5a · Ramadán activo, en ayuno", d: "Estado C: la cuenta pasa al iftar, con la línea «Imsak 04:52 · Iftar 20:12» y la etiqueta Ayunando (acento). El próximo rezo baja a una línea secundaria.",
+      tarjeta: { tipo: "C", fase: "ayuno" }, ramadan: true, horas: REZOS_RAM, rezos: [T, T, T, "siguiente", "no"],
+      nota: "<b>Fuente:</b> imsak e iftar del mismo cálculo (PrayTimes C); el día de Ramadán, del calendario islámico con su ajuste manual.<p><b>Fases:</b> Suhur (de Isha a imsak) → Ayunando (de imsak a iftar) → Iftar cumplido (etiqueta oro, de iftar a Isha) → Suhur.</p><p>Si además hay un rezo en curso sin marcar, la línea secundaria lo muestra con su acción de marcar.</p>" },
+    { id: "hoy-5b", t: "5b · Ramadán, de noche (Suhur)", d: "Cuenta al imsak y etiqueta Suhur, que es neutra. Con los 5 rezos marcados se ve además el «Día completo».",
+      tarjeta: { tipo: "C", fase: "noche" }, ramadan: true, horas: REZOS_RAM, rezos: [T, T, T, T, T],
+      nota: "Sin SunPath de noche: el sol no está en el arco. La tarjeta no repite la hora del iftar ya pasado; la línea Imsak/Iftar es de mañana." },
+    { id: "hoy-6", t: "6 · Avisos en pausa", d: "Franja neutra de una línea con BellOff («Sin Adhan hasta el jueves 31 · Ver») y etiqueta de pausa dentro de la tarjeta. Tono delicado: nada de rojo ni ámbar.",
+      tarjeta: { tipo: "B" }, rezos: [T, T, T, "siguiente", "no"], franja: "pausa", pausa: true,
+      nota: "<b>Fuente:</b> <code>follow_up.paused_until</code> del config confirmado (<code>get_config</code>).<p>«Ver» abre «Pausar los avisos» (acción inmediata <code>set_pause</code>). Marcar sigue disponible: la pausa calla Adhan, preaviso y recordatorio, pero el registro sigue.</p>" },
+    { id: "hoy-7", t: "7 · Faltan permisos (con pausa activa)", d: "Permisos tiene prioridad sobre la pausa en la franja: se muestra la más grave. La pausa no desaparece: sigue como etiqueta en la tarjeta. Solo Android; en escritorio la franja vuelve a la pausa.",
+      tarjeta: { tipo: "B" }, rezos: [T, T, T, "siguiente", "no"], franja: "permisos", pausa: true,
+      nota: "<b>Fuente:</b> <code>android_alert_status</code> (notificaciones y alarmas exactas), consultado al abrir y al volver a la app.<p><b>Prioridad de la franja:</b> permisos &gt; error de horarios &gt; pausa. Una sola franja a la vez.</p><p>«Revisar» lleva a Adhan y avisos, al bloque de permisos.</p>" },
+    { id: "hoy-8", t: "8 · Día completo, 5 de 5", d: "La cabecera de la lista pasa a «Día completo» con estrella --oro y la barra en dorado. El dorado aparece solo como logro. La tarjeta principal muestra el Fajr de mañana.",
+      tarjeta: { tipo: "B", rezo: 0, manana: true, hora: "04:22", cuenta: "faltan 10 h 43 min" }, rezos: [T, T, T, T, T],
+      nota: "Cálculo de 5 de 5 sobre <code>schedule.marked</code>; la racha de la etiqueta viene de <code>get_stats</code> y se actualiza después de confirmar la marca.<p>Desmarcar cualquiera vuelve a «4 de 5» con su aviso Deshacer (9).</p>" },
+    { id: "hoy-9a", t: "9a · «Fajr desmarcado · Deshacer»", d: "Al tocar la marca de un rezo ya rezado se desmarca y, recién cuando el core confirma, aparece el aviso inferior por 5 s sobre la barra de navegación.",
+      tarjeta: { tipo: "B" }, rezos: ["pasado", T, T, "siguiente", "no"], toast: "deshacer",
+      nota: "<b>Transición:</b> rezado → guardando → (confirmado: «Sin marcar» + Deshacer 5 s | error: sigue rezado con aviso en línea).<p><code>mark_prayed</code> alterna: Deshacer vuelve a llamarlo para el mismo rezo y fecha.</p><p>El aviso se va solo a los 5 s o al navegar; nunca antes de la confirmación.</p>" },
+    { id: "hoy-9b", t: "9b · Deshacer en curso: «Restaurando…»", d: "Deshacer tiene sus propios estados: «Restaurando Fajr…» (sin botón, no hay nada que cancelar) y, si falla, «No se pudo restaurar Fajr · Reintentar» (ver Parte A).",
+      tarjeta: { tipo: "B" }, rezos: ["guardando", T, T, "siguiente", "no"], toast: "restaurando", bloqueo: true,
+      nota: "Durante la restauración el aviso no vence a los 5 s: se queda hasta que el core responda. El resto de las marcas se bloquean." },
+    { id: "hoy-10a", t: "10a · Calculando (esqueleto)", d: "Consulta inicial: esqueleto en la tarjeta y en las cinco filas, con «Calculando los horarios…». Nunca se muestra «Sin próximos» ni «0 de 5» mientras se consulta.",
+      tarjeta: { tipo: "esqueleto" }, rezos: [],
+      nota: "<b>Estado desconocido ≠ vacío.</b> El esqueleto dura hasta la primera respuesta de <code>get_schedule</code>.<p>La medición cuenta las filas del esqueleto: ocupan el mismo alto que las reales, así no salta la pantalla.</p>" },
+    { id: "hoy-10b", t: "10b · Error de horarios con Reintentar", d: "El error vive en la tarjeta principal, con Reintentar como primario. No se repite en la franja para no mostrar dos veces el mismo mensaje. La lista muestra lo que ya se sabe del registro, sin horas y sin poder marcar.",
+      tarjeta: { tipo: "error" }, rezos: [T, T, "no", "no", "no"], sinHora: true,
+      nota: "Las marcas del registro siguen visibles; sin horario no se puede marcar: <code>check_mark_time</code> lo rechazaría.<p><b>Sale</b> con Reintentar (vuelve a 10a) o con <code>schedule_changed</code> después de corregir la ubicación.</p>" }
+  ];
+
+  var hb = "";
+  for (var i = 0; i < HOY.length; i++) {
+    var s = HOY[i];
+    var cel = cabecera(s) + franja(s, "cel") + tarjeta(s) + listaRezos(s) + secundarios();
+    var esc = cabecera(s) + franja(s, "esc") + '<div class="hoy-cuerpo">' + tarjeta(s) + listaRezos(s) + "</div>" + secundarios();
+    hb += par(s.id, s.t, s.d, marcoCel(cel, toast(s), "hoy"), marcoEsc(esc, toast(s), "hoy"), s.nota);
+  }
+  document.getElementById("m-hoy").innerHTML = hb;
+
+  /* ---------- Parte C: Registro ---------- */
+  var DIC = {}; for (var d = 1; d <= 28; d++) DIC[d] = 5;
+  DIC[3] = 4; DIC[8] = 0; DIC[9] = 3; DIC[15] = 0; DIC[18] = 2; DIC[22] = 3; DIC[29] = 3;
+  var HOY_DIA = 29;
+
+  function rachaCard(modo) {
+    if (modo === "esq") return '<section class="tarjeta bloque" aria-busy="true"><div class="esqueleto" aria-hidden="true"><span style="width:30%;height:32px;border-radius:8px"></span><span style="width:100%;height:28px;border-radius:8px"></span></div></section>';
+    if (modo === "error") return '<section class="tarjeta bloque"><div class="racha"><span class="racha__cifra" aria-label="Sin datos">—</span><span class="racha__txt"><b>Racha</b><span>Sin datos hasta poder leer el registro</span></span></div></section>';
+    var dias = ["L", "M", "X", "J", "V", "S", "D"], est = modo === "vacio" ? ["", "", "", "", "", "", "h"] : ["c", "c", "c", "c", "c", "c", "h"], nums = [23, 24, 25, 26, 27, 28, 29], tira = "";
+    var dsem = ["M", "X", "J", "V", "S", "D", "L"]; // 23/12/2026 es miércoles
+    for (var k = 0; k < 7; k++) tira += "<span><i class=\"" + est[k] + "\"></i>" + (k === 6 ? "Hoy" : dsem[k] + " " + nums[k]) + "</span>";
+    var cifra = modo === "vacio" ? "0" : "6", txt = modo === "vacio" ? "Todavía no hay días completos" : "con los 5 rezos · récord: 21";
+    return '<section class="tarjeta bloque"><div class="racha"><span class="racha__cifra">' + cifra + '</span><span class="racha__txt"><b>' + (modo === "vacio" ? "Sin racha" : "días seguidos") + "</b><span>" + txt + '</span></span><span title="Actualizando" style="color:var(--texto-tenue)">' + (modo === "act" ? '<span class="spinner" role="status" aria-label="Actualizando"></span>' : "") + '</span></div><div class="tira" aria-label="Últimos 7 días">' + tira + "</div></section>";
+  }
+
+  function calendario(modo, sel) {
+    var cab = '<div class="cal__cab"><h3>Corregir días anteriores</h3></div><div class="cal__cab"><button class="boton boton--icono" aria-label="Noviembre 2026">' + ic("chev-i") + '</button><span class="cal__mes">Diciembre 2026</span><button class="boton boton--icono" aria-label="Enero 2027" disabled>' + ic("chev-d") + "</button></div>";
+    if (modo === "error") return '<section class="tarjeta bloque">' + cab + '<div class="aviso aviso--error" role="alert">' + ic("error") + '<div class="aviso__cuerpo"><p class="aviso__titulo">No se pudo leer el registro</p><p class="aviso__texto">Tus marcas no se borraron. Probá de nuevo en un momento.</p></div><button class="boton boton--texto">Reintentar</button></div><div class="placeholder" style="margin-top:12px">El calendario aparece cuando se pueda leer el registro.</div></section>';
+    var g = "", ds = ["L", "M", "X", "J", "V", "S", "D"];
+    for (var k = 0; k < 7; k++) g += '<span class="cal__dsem">' + ds[k] + "</span>";
+    g += "<span></span>"; // 1/12/2026 es martes
+    for (var dd = 1; dd <= 31; dd++) {
+      if (modo === "esq") { g += '<span class="cal-celda cal-celda--esq esq" style="height:48px;border-radius:8px"></span>'; continue; }
+      var n = modo === "vacio" ? (dd === HOY_DIA ? 0 : 0) : DIC[dd], c = "cal-celda", inner = dd, lbl;
+      if (dd > HOY_DIA) { c += " cal-celda--futuro"; lbl = dd + " de diciembre, todavía no"; }
+      else if (n === 5) { c += " cal-celda--completo"; lbl = dd + " de diciembre, completo"; }
+      else if (n > 0) { c += " cal-celda--parcial"; inner = dd + "<small>" + n + "/5</small>"; lbl = dd + " de diciembre, " + n + " de 5"; }
+      else { c += " cal-celda--vacio"; lbl = dd + " de diciembre, sin registro"; }
+      if (dd === HOY_DIA) { c += " cal-celda--hoy"; lbl += ", hoy"; }
+      if (dd === sel) c += " cal-celda--sel";
+      g += '<button class="' + c + '"' + (dd > HOY_DIA ? " disabled" : "") + ' aria-label="' + lbl + '"' + (dd === sel ? ' aria-pressed="true"' : "") + ">" + inner + "</button>";
+    }
+    var ley = '<div class="leyenda"><span><i class="c"></i>Completo</span><span><i class="p"></i>Parcial</span><span><i class="v"></i>Sin registro</span><span><i class="h"></i>Hoy</span><span><i class="s"></i>Seleccionado</span></div>';
+    var extra = modo === "esq" ? '<span class="cargando" role="status" style="margin-bottom:8px"><span class="spinner"></span>Consultando el registro…</span>' : "";
+    var vac = modo === "vacio" ? '<div class="aviso aviso--info" role="status" style="margin-top:12px">' + ic("info") + '<div class="aviso__cuerpo"><p class="aviso__titulo">Todavía no hay rezos marcados en diciembre</p><p class="aviso__texto">Marcalos desde Hoy, o tocá un día para corregirlo.</p></div></div>' : "";
+    return '<section class="tarjeta bloque">' + cab + extra + '<div class="cal__grilla">' + g + "</div>" + (modo === "esq" ? "" : ley) + vac + "</section>";
+  }
+
+  var HORAS_27 = ["04:19", "13:00", "16:38", "19:41", "21:04"];
+  function detalle(modo, foco) {
+    if (modo === "esq" || modo === "error") return "";
+    if (modo === "vacio") return '<section class="tarjeta rezos bloque"><div class="detalle__cab"><h3>Martes 29 · hoy</h3><span class="rezos__cuenta" style="flex:none">0 de 5</span></div>' + filaRezo(0, "pasado", { horas: REZOS.map(function (r) { return r[2]; }) }) + filaRezo(1, "pasado") + filaRezo(2, "curso") + filaRezo(3, "siguiente") + filaRezo(4, "no") + "</section>";
+    var est = modo === "desmarcando" ? [T, T, "guardando", T, T] : [T, T, T, T, T];
+    var f = ""; for (var k = 0; k < 5; k++) f += filaRezo(k, est[k], { horas: HORAS_27, bloqueo: modo === "desmarcando", foco: foco });
+    return '<section class="tarjeta rezos bloque"><div class="detalle__cab"><h3>Domingo 27 de diciembre</h3><span class="etiqueta etiqueta--oro">' + ic("star") + "5 de 5</span></div>" + f + "</section>";
+  }
+
+  function hoja(modo, marco) {
+    if (modo !== "hoja" && modo !== "desmarcando" && modo !== "hoja-error") return "";
+    var acciones = modo === "desmarcando"
+      ? '<button class="boton boton--secundario" disabled>Cancelar</button><button class="boton boton--peligro" disabled><span class="spinner"></span>Desmarcando…</button>'
+      : '<button class="boton boton--secundario m-foco">Cancelar</button><button class="boton boton--peligro">' + (modo === "hoja-error" ? "Reintentar" : "Desmarcar") + "</button>";
+    var err = modo === "hoja-error" ? '<div class="aviso aviso--error aviso--compacto" role="alert">' + ic("error") + '<div class="aviso__cuerpo"><p class="aviso__titulo">No se pudo desmarcar</p><p class="aviso__texto">Asr sigue marcado el 27/12.</p></div></div>' : "";
+    var cuerpo = '<h3 id="h-' + marco + '">¿Desmarcar Asr del 27/12?</h3><p>El domingo 27 queda con 4 de 5 y se recalcula la racha. Lo podés volver a marcar cuando quieras.</p>' + err + '<div class="hoja__acciones">' + acciones + "</div>";
+    if (marco === "cel") return '<div class="hoja-pos"><div class="velo"></div><div class="hoja" role="dialog" aria-modal="true" aria-labelledby="h-cel"><div class="hoja__asa"></div>' + cuerpo + "</div></div>";
+    return '<div class="velo"></div><div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="h-esc">' + cuerpo + "</div>";
+  }
+
+  var REG = [
+    { id: "reg-1", t: "C1 · Registro con el 27 seleccionado", m: "normal", sel: 27,
+      d: "Racha (cifra en --acento-profundo, «días seguidos» y la tira de 7). Celdas: completo (relleno acento), parcial (acento claro + «3/5»), vacío (contorno), futuro (texto tenue, deshabilitado), hoy (punto inferior) y seleccionado (borde de 2 px --acento-profundo con anillo interior). En el celular el detalle queda debajo del pliegue: al tocar un día, la vista se desplaza hasta él.",
+      nota: "<b>Fuente de verdad:</b> <code>get_marked(month)</code> para el calendario y el detalle; <code>get_stats</code> para la racha. Ambos leen <code>registro.jsonl</code>.<p>El indicador de actualización es un ícono que no desplaza nada.</p><p><b>Acciones:</b> marcar un rezo sin marcar de un día pasado es directo (no destruye nada); desmarcar pide confirmación (C2).</p>" },
+    { id: "reg-2", t: "C2 · «¿Desmarcar Asr del 27/12?»", m: "hoja", sel: 27,
+      d: "Hoja con velo en el celular y diálogo en escritorio. El foco inicial va a Cancelar, la acción segura; Desmarcar usa .boton--peligro.",
+      nota: "<b>Transición:</b> rezado → confirmar → desmarcando → (cerrado y 4/5 cuando <code>mark_prayed</code> confirma | error en la misma hoja).<p>Cancelar, Escape o tocar el velo cierran sin tocar el registro.</p>" },
+    { id: "reg-2b", t: "C2b · Desmarcando", m: "desmarcando", sel: 27,
+      d: "Los dos botones se deshabilitan mientras el core escribe: el pedido ya salió y cancelarlo no lo frena. La fila de Asr muestra el spinner.",
+      nota: "La hoja se cierra recién con la confirmación. Mientras tanto, el resto de las marcas del día quedan bloqueadas." },
+    { id: "reg-2c", t: "C2c · Error al desmarcar", m: "hoja-error", sel: 27,
+      d: "El error aparece dentro de la hoja que lo produjo. Asr sigue marcado y la acción pasa a Reintentar; el foco vuelve a Cancelar.",
+      nota: "No se cierra la hoja con un error: el usuario decide reintentar o dejarlo como estaba." },
+    { id: "reg-3", t: "C3 · Consultando", m: "esq", sel: 0,
+      d: "Primera consulta del mes: esqueleto de racha y calendario, con «Consultando el registro…». Sin leyenda ni detalle hasta tener datos.",
+      nota: "Las respuestas de un mes anterior que lleguen tarde se descartan (secuencia por consulta): al cambiar de mes no se mezcla el mes viejo." },
+    { id: "reg-4", t: "C4 · Vacío real (sin registros este mes)", m: "vacio", sel: 29,
+      d: "El core respondió y no hay marcas: racha 0, calendario con días sin registro y un aviso informativo con la siguiente acción. Distinto de C5.",
+      nota: "<b>Vacío</b> = <code>get_marked</code> respondió una lista vacía. Si además el historial remoto tiene datos, Respaldo ofrece la restauración explícita (otra pantalla)." },
+    { id: "reg-5", t: "C5 · Error de lectura del registro", m: "error", sel: 0,
+      d: "La lectura falló: la racha muestra «—» (nunca 0) y el calendario no se dibuja vacío. Error en línea con Reintentar y la tranquilidad de que las marcas no se borraron.",
+      nota: "Contrato vigente: las consultas del registro <b>no convierten errores de lectura en historial vacío</b>. Reintentar vuelve a C3." }
+  ];
+
+  var rb = "";
+  for (var r = 0; r < REG.length; r++) {
+    var g = REG[r], izq = rachaCard(g.m === "esq" ? "esq" : g.m === "error" ? "error" : g.m === "vacio" ? "vacio" : "normal") + calendario(g.m === "esq" ? "esq" : g.m === "error" ? "error" : g.m === "vacio" ? "vacio" : "normal", g.sel), der = detalle(g.m === "esq" ? "esq" : g.m === "error" ? "error" : g.m === "vacio" ? "vacio" : g.m === "desmarcando" ? "desmarcando" : "normal");
+    var celR = izq + der, escR = '<div class="reg-cuerpo"><div>' + izq + "</div><div>" + der + "</div></div>";
+    rb += par(g.id, g.t, g.d, marcoCel(celR, hoja(g.m, "cel"), "registro"), marcoEsc(escR, hoja(g.m, "esc"), "registro"), g.nota);
+  }
+  document.getElementById("m-registro").innerHTML = rb;
+  // En Registro la regla de 2 rezos no aplica: se quita la medición.
+  var medR = document.querySelectorAll("#m-registro .m-medida"); for (var q = 0; q < medR.length; q++) medR[q].parentNode.removeChild(medR[q]);
+
+  expandirIconos();
+
+  /* ---------- Medición del pliegue (Hoy) ---------- */
+  function medir() {
+    var cels = document.querySelectorAll("#m-hoy .cel");
+    for (var k = 0; k < cels.length; k++) {
+      var c = cels[k], filas = c.querySelectorAll(".rezos .rezo, .rezos .esq-fila"), out = c.nextElementSibling;
+      if (!filas[1]) { out.className = "m-medida mal"; out.textContent = "Sin 2.º rezo"; continue; }
+      var base = c.getBoundingClientRect().top, fondo = Math.round(filas[1].getBoundingClientRect().bottom - base), ok = fondo <= 576;
+      out.className = "m-medida " + (ok ? "ok" : "mal");
+      out.textContent = (ok ? "✓ " : "✗ ") + "2.º rezo termina en " + fondo + " px (límite 576, sobre la barra)";
+    }
+  }
+
+  /* ---------- Contraste ---------- */
+  var TOKENS = [["--bg", "fondo crema"], ["--tarjeta", "tarjetas, hojas y barras"], ["--elevada", "chips, campos, celdas"], ["--borde", "separadores (decorativo)"], ["--borde-control", "contorno de controles"], ["--texto", "texto"], ["--texto-suave", "rótulos y ayuda"], ["--texto-tenue", "metadatos"], ["--acento", "acción, selección, rezado"], ["--acento-profundo", "titulares grandes"], ["--acento-claro", "info, selección suave"], ["--sobre-acento", "texto sobre acento"], ["--sidebar", "solo barra lateral"], ["--oro", "ornamento y logro"], ["--oro-texto", "texto dorado"], ["--oro-claro", "fondo de logro"], ["--sol", "SunPath y estrella"], ["--exito", "mensajes de éxito"], ["--exito-fondo", ""], ["--atencion", "atención (del dorado)"], ["--atencion-fondo", ""], ["--atencion-borde", "pasado sin marcar"], ["--error", "error"], ["--error-fondo", ""], ["--error-borde", "borde de peligro"]];
+  var PARES = [["--texto", "--bg", 4.5], ["--texto-suave", "--bg", 4.5], ["--texto-tenue", "--bg", 4.5], ["--texto-tenue", "--tarjeta", 4.5], ["--acento", "--tarjeta", 4.5], ["--sobre-acento", "--acento", 4.5], ["--acento-profundo", "--tarjeta", 4.5], ["--acento", "--acento-claro", 4.5], ["--acento-profundo", "--acento-claro", 4.5], ["--oro", "--tarjeta", 3], ["--oro-texto", "--tarjeta", 4.5], ["--oro-texto", "--oro-claro", 4.5], ["--oro-texto", "--bg", 4.5], ["--borde-control", "--tarjeta", 3], ["--atencion-borde", "--tarjeta", 0], ["--borde", "--tarjeta", 0], ["--exito", "--exito-fondo", 4.5], ["--atencion", "--atencion-fondo", 4.5], ["--error", "--error-fondo", 4.5], ["--error", "--tarjeta", 4.5], ["--sobre-sidebar", "--sidebar", 4.5]];
+  function val(t) { return getComputedStyle(root).getPropertyValue(t).trim(); }
+  function lum(hex) {
+    hex = hex.replace("#", ""); if (hex.length === 3) hex = hex.replace(/(.)/g, "$1$1");
+    var c = [0, 2, 4].map(function (k) { var v = parseInt(hex.substr(k, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function ratio(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function pintarTokens() {
+    var h = "";
+    for (var k = 0; k < TOKENS.length; k++) h += '<div class="m-token"><i style="background:var(' + TOKENS[k][0] + ')"></i><div><code>' + TOKENS[k][0] + "</code><span>" + val(TOKENS[k][0]) + (TOKENS[k][1] ? " · " + TOKENS[k][1] : "") + "</span></div></div>";
+    document.getElementById("m-tokens").innerHTML = h;
+    var t = "";
+    for (var p = 0; p < PARES.length; p++) {
+      var a = PARES[p], rr = ratio(val(a[0]), val(a[1])), ok = a[2] === 0 || rr >= a[2];
+      t += '<tr><td><span class="ej" style="color:var(' + a[0] + ');background:var(' + a[1] + ')">Asr 16:40</span></td><td><code>' + a[0] + "</code></td><td><code>" + a[1] + '</code></td><td class="r">' + rr.toFixed(2).replace(".", ",") + ":1</td><td>" + (a[2] ? String(a[2]).replace(".", ",") + ":1" : "decorativo") + '</td><td class="' + (ok ? "m-ok" : "m-mal") + '">' + (a[2] === 0 ? (a[0] === "--borde" ? "solo separadores" : "acompaña al texto «Sin marcar»") : ok ? "Cumple" : "No cumple") + "</td></tr>";
+    }
+    document.getElementById("m-contraste").innerHTML = t;
+  }
+
+  function aplicar() {
+    root.setAttribute("data-theme", estado.tema);
+    root.style.colorScheme = estado.tema === "dark" ? "dark" : "light";
+    var p = ACENTOS[estado.acento][estado.tema];
+    for (var k in p) if (p.hasOwnProperty(k)) root.style.setProperty(k, p[k]);
+    var bs = document.querySelectorAll(".m-barra [data-tema], .m-barra [data-acento]");
+    for (var b = 0; b < bs.length; b++) { var on = bs[b].getAttribute("data-tema") === estado.tema || bs[b].getAttribute("data-acento") === estado.acento; bs[b].setAttribute("aria-selected", on ? "true" : "false"); }
+    pintarTokens();
+  }
+  document.querySelector(".m-barra").addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("button") : null; if (!b) return;
+    if (b.getAttribute("data-tema")) estado.tema = b.getAttribute("data-tema");
+    if (b.getAttribute("data-acento")) estado.acento = b.getAttribute("data-acento");
+    aplicar();
+  });
+  aplicar();
+  medir();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(medir);
+  window.addEventListener("load", medir);
+})();
+</script>
+</body>
+</html>
