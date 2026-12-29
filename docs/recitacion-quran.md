@@ -4,19 +4,34 @@ Implementación incorporada al release v0.1.9, desarrollada desde el 19/10/2026.
 
 ## Uso
 
-En **Qur’an**, una barra compacta al pie del lector mantiene visibles la sura, la aleya, Parhizgar y los controles al desplazarse. **Opciones** despliega encima el volumen, la velocidad, el modo «Al escuchar», la última escucha, las descargas y las fuentes. El panel se cierra con su botón o Escape; cerrar descarta una edición de volumen no guardada.
+En **Qur’an**, mientras hay una sesión de escucha, la capa inferior del lector es un **minirreproductor de una fila** (rediseño, etapa 4, 29/12/2026): la aleya que suena («2:5 · Al-Baqara»), su estado y tres acciones que dependen de la fase que informa el core:
+
+| Estado (fuente: `quran_audio_status`) | Línea de estado | Acciones |
+| --- | --- | --- |
+| Sonando | «Recitando · Parhizgar» (+ velocidad si no es 1x) | Pausar · Siguiente · Opciones |
+| Cargando | «Cargando la aleya…» | Pausar y Siguiente deshabilitados · Opciones |
+| En pausa / pausada por un aviso de rezo | «En pausa» / «Pausada por un aviso de rezo» | Reanudar · Detener · Opciones |
+| Error de la aleya | el error, como alerta | Reintentar · Cerrar (detiene la sesión) · Opciones |
+| Un comando falló sin sesión | el error, como alerta | Cerrar · Opciones |
+
+Sin sesión, la capa queda libre: no hay un ▶ para empezar, porque **la escucha empieza siempre desde una aleya**. Un error de un comando con la sesión activa se muestra en la misma fila sin cambiar el estado. Tocar la referencia lleva a la aleya que suena y reactiva el seguimiento. En solo árabe, tocar una aleya pone su barra encima del reproductor; al cerrarla vuelve el reproductor.
+
+**Opciones de recitación** se abre desde el reproductor o, sin escucha, desde **⋯** de la barra superior. En escritorio es un globo junto al botón y en el celular una hoja inferior; las dos usan la superficie de lectura y no oscurecen el texto. Se cierra con ✕, Esc o tocando afuera. Tiene tres secciones:
+
+- **Escucha:** un solo editor con borrador para volumen, velocidad y «Al escuchar». En lectura muestra el resumen («Volumen 80 % · 1x · Toda la sura») y **Editar**. En edición, una barra fija abajo indica «Sin cambios», «Cambios sin guardar» o «Guardando…», con **Cancelar** y **Guardar** (habilitado solo con cambios). Guardar envía en secuencia solo lo que cambió: `volume`, luego `quran_audio_set_speed` y luego `mode_sura`/`mode_aya`. Si un paso falla, el borrador se conserva, la barra dice qué quedó confirmado («Se guardó el volumen. No se pudo guardar la velocidad: …») y Guardar pasa a **Reintentar**, que vuelve a comparar contra lo que informa el core y no repite lo ya guardado. Al terminar, «Guardado» durante 4 s y vuelve a lectura. Con una escucha en curso se aclara que «Al escuchar» se aplica al terminar la aleya que suena y el volumen y la velocidad, enseguida. Cerrar el panel no descarta el borrador: al reabrirlo sigue la edición (el menú ⋯ marca la edición pendiente con un punto dorado).
+- **Sin conexión:** el estado de la descarga de la sura en pantalla (ícono, frase de estado, detalle de aleyas y MiB, progreso) con solo las acciones de ese estado, según `src/lib/quran-audio-state.ts`. Los errores de descarga, cancelación o eliminación aparecen en esta sección, no en el reproductor.
+- **Última escucha** (solo sin una escucha en curso) con **Retomar escucha**, y **Acerca de la recitación y sus fuentes**.
 
 Controles:
 
-- **Escuchar** en una aleya inicia su recitación según el modo **Al escuchar** (Opciones, con Editar/Guardar/Cancelar): **Toda la sura** (predeterminado) sigue hasta el final de la sura y allí se detiene; **Solo la aleya** se detiene al terminar la aleya elegida. Anterior/Siguiente respetan el modo. El modo se guarda en el estado de escucha (`continuous`); cambiarlo durante una escucha aplica al terminar la aleya que suena (escritorio: `Inner.single`; Android: `QuranPlayer.limit`).
-- **Cambio consciente de recitación:** con una escucha en curso (sonando, cargando o en pausa), la aleya que suena ofrece **Pausar/Reanudar**, y cualquier otra ofrece **Escuchar desde aquí**, que no corta el audio: pide «¿Cambiar la recitación de 2:3 a 2:5?» con **Seguir escuchando** (foco inicial) y **Cambiar**. La confirmación se descarta sola a los 8 s, al elegir otra aleya o si la escucha termina. Sin escucha en curso, Escuchar arranca directo.
-- La pronunciación de «Escuchar aleya» en Árabe coránico (`play_single`) reproduce una sola aleya y no cambia la última escucha en escritorio.
-- **Pausar**, **Reanudar**, **Anterior**, **Siguiente** y **Detener** controlan el reproductor del core. Cerrar la ventana mantiene la reproducción; salir de la app la detiene.
-- **Pulsar la sura/aleya de la barra** encuadra el pasaje sin guardar otro punto de lectura. La aleya de la sesión se resalta cuando está visible; no se cambia de página automáticamente.
+- **Escuchar** en una aleya inicia su recitación según el modo **Al escuchar** (Opciones → Escucha): **Toda la sura** (predeterminado) sigue hasta el final de la sura y allí se detiene; **Solo la aleya** se detiene al terminar la aleya elegida. Anterior/Siguiente respetan el modo. El modo se guarda en el estado de escucha (`continuous`); cambiarlo durante una escucha aplica al terminar la aleya que suena (escritorio: `Inner.single`; Android: `QuranPlayer.limit`).
+- **Cambio consciente de recitación:** con una escucha en curso (sonando, cargando o en pausa), la aleya que suena ofrece **Pausar/Reanudar**, y cualquier otra ofrece **Escuchar**, que no corta el audio (la aleya pedida queda con un contorno punteado): pide «¿Cambiar la recitación de 2:3 a 2:5?» con **Seguir escuchando** (foco inicial) y **Cambiar**. La confirmación se descarta sola a los 8 s, al elegir otra aleya o si la escucha termina. Sin escucha en curso, Escuchar arranca directo.
+- La pronunciación de «Escuchar aleya» en Árabe coránico (`play_single`) reproduce una sola aleya y no cambia la última escucha en escritorio. Antes consulta el estado y, si hay una recitación del lector en otra aleya, pide confirmación con el foco en **Seguir escuchando**.
+- **Pausar**, **Reanudar**, **Siguiente** y **Detener** (en pausa) controlan el reproductor del core desde el minirreproductor; **Anterior** ya no tiene botón propio (se vuelve a una aleya anterior tocándola y eligiendo Escuchar). Cerrar la ventana mantiene la reproducción; salir de la app la detiene.
+- **Pulsar la referencia del minirreproductor** encuadra el pasaje sin guardar otro punto de lectura. La aleya de la sesión se resalta cuando está visible; no se cambia de página automáticamente.
 - **Seguimiento:** desde el 20/10/2026, la vista acompaña con un desplazamiento suave a la aleya que suena, dentro de la sura en pantalla. Desplazarse a mano, tocar otra aleya o navegar lo suspende. **Seguir la recitación** o cualquier acción de escucha lo retoma. Detalle en el [lector](lector-quran.md#lectura-y-navegación).
 - **Opciones → Retomar escucha** comienza desde el principio de la última aleya cargada para escuchar. No se reproduce automáticamente al iniciar la app.
-- **Opciones → Volumen → Editar** abre la edición con Guardar y Cancelar. El volumen es propio de la recitación y se combina con el volumen del sistema.
-- **Opciones → Velocidad → Editar** permite regular el ritmo de la recitación (0.5x a 2.0x, con accesos rápidos 0.75x, 0.85x, 1x, 1.25x y 1.5x) con Guardar y Cancelar. Se aplica dinámicamente tanto en escritorio (rodio) como en Android (`PlaybackParams`), preservando el tono de la voz, y se guarda para las próximas aleyas y sesiones. Cuando la velocidad es distinta de 1x, la barra del reproductor muestra una insignia indicando el valor activo (ej. `1.25x`).
+- **Opciones → Escucha → Editar**: el volumen es propio de la recitación y se combina con el volumen del sistema. La velocidad va de 0,5x a 2x, con accesos rápidos 0,75x, 0,85x, 1x, 1,25x y 1,5x; se aplica dinámicamente tanto en escritorio (rodio) como en Android (`PlaybackParams`), preservando el tono de la voz, y se guarda para las próximas aleyas y sesiones. Cuando es distinta de 1x, la línea de estado del reproductor la muestra (ej. «Recitando · Parhizgar · 1,25x»).
 - El tray permite **Detener recitación del Qur’an** con la ventana oculta.
 
 La escucha no modifica marcadores, punto de lectura ni registros de rezos. Los archivos pueden incluir pausas; esta primera implementación carga una aleya a la vez, sin precarga ni promesa de reproducción sin separación entre archivos.
