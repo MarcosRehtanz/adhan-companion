@@ -347,3 +347,21 @@ En escritorio, desde `min-width: 1000px`, dos columnas: tarjeta principal | rezo
 - Migrar el marcado de cada apartado a `.boton`, `.aviso`, `.fila`, `.tarjeta-pref` y `.marca` nueva (etapas 2 a 4); `.arabic-tabs`/`.arabic-subtab` → `.segmentado` (etapa 4).
 - Decisión del usuario sobre el acento «Ámbar» (compite con el dorado de marca).
 - Revisión nativa en WebKitGTK, Windows y el J7.
+
+## Etapa 5 — implementada
+
+**Hecho** (solo `website/`):
+- `website/tokens.css`: copia de los tokens de `src/App.css` (paleta Verde, claro y oscuro por `prefers-color-scheme`), tipografía `--fuente` (Poppins 400–700) y `--fuente-ar` (Amiri Quran), escalas `--t-*`/`--ar-*`, espaciado, radios y sombras. Lo cargan `index.html`, `privacidad.html` y `privacidad/index.html` antes de `style.css`. Si cambia un token en la app, cambiarlo también allí.
+- Fuentes locales en `website/assets/fonts/` (las mismas woff2 de la app y `AmiriQuran.ttf` con su OFL). Se retiró Google Fonts y Playfair Display: los títulos van en Poppins 600.
+- `style.css`: las variables de la landing son alias de los tokens (esmeralda, ámbar y «obsidiana» retirados). Petróleo para acción, selección y puntos del carrusel; dorado solo como ornamento (separador del hero, bismillah, ornamentos de la cita, marco del video y miniatura «play», árabe del próximo rezo). Las superficies siempre oscuras (header, hero con video, widget, terminal, modal) usan `--noche-*` con tinte petróleo. En oscuro, las bandas `tone-b` ya no se invierten a arena clara.
+- Contraste AA: texto 4,6–15:1 en los dos temas; botón primario 6,1:1 (claro) y 7,3:1 (oscuro); CTA del hero 7,3:1; textos del hero ≥5:1 sobre el velo del video. El encabezado del escaparate y «Tocá para ver tu próximo rezo» pasaron a texto claro, porque están sobre el velo oscuro también en el tema claro.
+- Foco: `outline` de 2 px en `--acento` (en `--noche-acento` sobre superficies oscuras); se quitó el anillo por `box-shadow` del campo manual.
+- El selector de acento del escaparate usa las paletas de Apariencia (`solid` en claro y `bright` en oscuro).
+- Correcciones de diseño: los botones de descarga ya no recortan el texto en dos líneas (altura mínima, no fija), el ﷽ entra en 390 px y, en una columna, las flechas del carrusel no tapan el título.
+- Sin cambios en los textos, las URL de descarga, `releases.js` ni los videos.
+
+**Pendiente:**
+- Actualizar AGENTS.md, `docs/maquetas/movil/README.md` y `docs/propuesta-arquitectura-informacion.md` (fuera del alcance de esta pasada).
+- Falta incluir la licencia OFL de Poppins junto a las woff2 (la app tampoco la incluye).
+- `scripts/serve-website.mjs` sirve `.woff2`/`.ttf` como `application/octet-stream`. Chrome lo acepta; conviene sumar los tipos MIME.
+- Revisión en Safari/Firefox y del foco con teclado en un navegador real. Las capturas headless no muestran `:focus-visible`.
