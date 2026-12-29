@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
+import { TarjetaPref, PrefFila } from "./TarjetaPref";
 import { HIJRI_MONTHS, civilDay, civilLabel, fromCivil, hijriLabel, monthLength, toCivil } from "../lib/hijri";
 export interface CalendarConfig { adjustment_days: number }
-export function IslamicCalendar({ today, config, disabled = false, editing, onEdit, onCancel, onChange }: {
-  disabled?: boolean; today: string; config: CalendarConfig; editing: boolean; onEdit: () => void; onCancel: () => void; onChange: (config: CalendarConfig) => void;
+/**
+ * Calendario islámico tabular: consulta (navegación local de meses, sin persistir) y el criterio
+ * de ajuste (preferencia con borrador, bloque «calendario», presentada por `TarjetaPref`).
+ * El ajuste en edición se ve en la grilla como vista previa; Cancelar restaura el confirmado.
+ */
+export function IslamicCalendar({ today, config, onChange }: {
+  today: string; config: CalendarConfig; onChange: (config: CalendarConfig) => void;
 }) {
   const current = fromCivil(today, config.adjustment_days);
   const [view, setView] = useState({ year: current.year, month: current.month });
@@ -34,11 +40,17 @@ export function IslamicCalendar({ today, config, disabled = false, editing, onEd
       <div className="hijri-selection" aria-live="polite"><strong>{hijriLabel(selected, config.adjustment_days)}</strong><span>{civilLabel(selected)}</span></div>
       <p className="nota">Los números grandes muestran el día islámico; debajo, día/mes civil. El borde señala hoy.</p>
     </section>
-    <section className="panel setting-panel">
-      <div className="panel-heading"><div><h2>Criterio del calendario</h2><p>Tabular civil · cálculo local · cambio de fecha a medianoche local.</p></div>{!editing && <button className="edit-button" disabled={disabled} onClick={onEdit}>Editar ajuste</button>}</div>
-      <p>Es una correspondencia de consulta. Puede diferir de la observación lunar o del calendario de tu comunidad. No determina automáticamente el inicio de Ramadán ni de las festividades.</p>
-      {editing ? <div className="editor"><label>Ajuste de la fecha islámica<select value={config.adjustment_days} onChange={e => onChange({ adjustment_days: Number(e.target.value) })}>{[-2, -1, 0, 1, 2].map(n => <option value={n} key={n}>{n > 0 ? "+" : ""}{n} días</option>)}</select></label><p className="nota">+1 adelanta un día la fecha islámica mostrada. Guardar aplica el ajuste; Cancelar restaura el anterior.</p><div className="editor-actions"><button className="secondary-button" onClick={onCancel}>Cancelar</button></div></div> : <p>Ajuste: <b>{config.adjustment_days > 0 ? "+" : ""}{config.adjustment_days} días</b></p>}
-      <p className="nota">Este ajuste solo afecta al calendario. Los horarios y el registro de rezos conservan sus fechas civiles.</p>
-    </section>
+    <TarjetaPref bloque="calendario" titulo="Criterio del calendario"
+      descripcion="Tabular civil, calculado en el dispositivo. La fecha cambia a medianoche local."
+      lectura={<dl className="prefs"><PrefFila rotulo="Ajuste">{config.adjustment_days === 0 ? "Sin ajuste" : `${config.adjustment_days > 0 ? "+" : ""}${config.adjustment_days} ${Math.abs(config.adjustment_days) === 1 ? "día" : "días"}`}</PrefFila></dl>}
+      edicion={<div className="editor-pref">
+        <fieldset className="grupo-chips"><legend>Ajuste de la fecha islámica</legend><div className="chips">{[-2, -1, 0, 1, 2].map(n => <button type="button" key={n} className="chip" aria-pressed={config.adjustment_days === n} onClick={() => onChange({ adjustment_days: n })}>{n > 0 ? "+" : n < 0 ? "−" : ""}{Math.abs(n)} {Math.abs(n) === 1 ? "día" : "días"}</button>)}</div></fieldset>
+        <p className="ayuda-campo">+1 adelanta un día la fecha islámica. La grilla de arriba muestra la vista previa.</p>
+      </div>}
+      pie={<details className="detalles"><summary>Cómo funciona</summary>
+        <p>Es una correspondencia de consulta. Puede diferir de la observación lunar o del calendario de tu comunidad, y no determina sola el inicio de Ramadán ni de las festividades.</p>
+        <p>El ajuste solo afecta al calendario: los horarios y el registro de rezos conservan sus fechas civiles.</p>
+      </details>}
+    />
   </div>;
 }

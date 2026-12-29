@@ -1,0 +1,196 @@
+/* Rediseño, etapa 3: navegación y Configuración (docs/rediseno/etapa-3.md).
+   chrome80: sin :has(), container queries, color-mix, :is(), inset ni media queries de rango.
+   Variantes por clase; el foco sigue la regla de outline de App.css. */
+
+/* ── Barra lateral (escritorio) ─────────────────────────────────────────── */
+.sidebar { width: 220px; flex: 0 0 220px; }
+.nav-item { position: relative; }
+.nav-item.activa { color: #fff; background: rgba(255, 255, 255, .14); font-weight: 600; box-shadow: inset 3px 0 0 var(--sol); }
+.nav-grupo { display: block; margin: 16px 12px 4px; color: rgba(255, 255, 255, .62); font-size: var(--t-xs); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+.nav-punto { margin-left: auto; }
+.punto-oro { display: inline-block; flex-shrink: 0; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--oro); vertical-align: middle; }
+.nav-item .punto-oro { margin-right: 0; background: var(--sol); }
+
+/* ── Barra superior: volver según el origen ─────────────────────────────── */
+.boton-volver { width: auto; min-width: 44px; padding: 0 8px 0 2px; gap: 2px; border-radius: var(--r-sm); color: var(--acento); font-size: var(--t-base); font-weight: 500; white-space: nowrap; }
+.boton-volver:hover:not(:disabled) { background: var(--elevada); }
+.topbar.barra-sub h1 { margin-left: 6px; min-width: 0; }
+.App-root.mobile .topbar.barra-sub { gap: 0; }
+
+/* ── Qur’an: Leer | Aprender ───────────────────────────────────────────── */
+.modo-quran { flex: 0 0 auto; width: 200px; margin-right: 12px; }
+.topbar-quran .modo-quran { align-self: center; background: var(--lectura-bg); }
+.topbar-quran .modo-quran button { color: var(--lectura-tenue); }
+.topbar-quran .modo-quran button[aria-selected="true"] { background: var(--lectura-actual); color: var(--lectura-ar); }
+.topbar.barra-aprender { justify-content: center; }
+.barra-aprender .modo-quran { width: 100%; max-width: 360px; margin: 0; }
+.quran-enfoque .modo-quran { display: none; }
+.App-root.mobile .topbar-quran { flex-wrap: wrap; }
+.App-root.mobile .topbar-quran .modo-quran { width: 100%; margin: 0 0 2px; }
+.App-root.mobile .topbar-quran .quran-topbar-slot { flex-basis: 100%; }
+.App-root.mobile .topbar.barra-aprender { min-height: 0; padding: 8px 16px; }
+@media (max-width: 720px) {
+  .topbar-quran { flex-wrap: wrap; }
+  .topbar-quran .modo-quran { width: 100%; margin: 0 0 2px; }
+  .topbar-quran .quran-topbar-slot { flex-basis: 100%; }
+}
+
+/* ── Más / Configuración: grupos y filas con estado ─────────────────────── */
+.opciones { padding-bottom: 8px; }
+.grupo-mas + .grupo-mas { margin-top: 4px; }
+.grupo-opciones { margin: 18px 20px 6px; color: var(--texto-suave); font-size: var(--t-sm); font-weight: 600; }
+.App-root:not(.mobile) .grupo-opciones { margin: 20px 4px 8px; }
+.App-root.mobile .lista-mas { margin: 0 16px; }
+.lista-mas { margin: 0; }
+.lista-mas + .tarjeta-pref, .tarjeta-pref + .lista-mas { margin-top: 0; }
+.fila-mas { min-height: 56px; }
+.fila-mas:hover { background: var(--elevada); }
+.fila-mas .fila__valor { display: block; margin-top: 1px; text-align: left; overflow-wrap: anywhere; }
+.fila-mas .fila__valor.consultando { display: flex; align-items: center; color: var(--texto-tenue); }
+.fila-mas .fila__valor.consultando .spinner { width: 12px; height: 12px; margin-right: 6px; }
+.fila-mas .fila__valor.error { color: var(--error); font-weight: 500; }
+/* Escritorio: valor a la derecha (y debajo solo si no entra). */
+.App-root:not(.mobile) .fila-mas .fila__cuerpo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; }
+.App-root:not(.mobile) .fila-mas .fila__rotulo { margin-right: 16px; }
+.App-root:not(.mobile) .fila-mas .fila__valor { margin-top: 0; text-align: right; }
+
+/* ── Tarjeta de preferencia ─────────────────────────────────────────────── */
+.tarjeta-pref, .panel { position: relative; border: 1px solid transparent; border-radius: var(--r-lg); background: var(--tarjeta); box-shadow: var(--sombra-1); }
+:root[data-theme="dark"] .tarjeta-pref, :root[data-theme="dark"] .panel { border-color: var(--borde); }
+.panel { padding: var(--pad-tarjeta, 20px); }
+.panel-heading h2 { font-size: var(--t-lg); }
+.panel-heading p { font-size: var(--t-sm); color: var(--texto-suave); }
+.tarjeta-pref.editando { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento), var(--sombra-1); }
+.tp-cab { display: flex; align-items: center; min-height: 52px; padding: 8px 8px 0 var(--pad-tarjeta, 20px); }
+.tp-cab h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--t-lg); font-weight: 600; }
+.tp-cab .etiqueta { margin-right: 4px; }
+.tp-cab .boton--texto { flex-shrink: 0; }
+.tp-desc { margin: 0; padding: 0 var(--pad-tarjeta, 20px); color: var(--texto-suave); font-size: var(--t-sm); }
+.tp-cuerpo { padding: 4px var(--pad-tarjeta, 20px) var(--pad-tarjeta, 20px); }
+.tp-cuerpo > .aviso { margin-top: 10px; }
+.tarjeta-pref.bloqueada .tp-cuerpo { opacity: .75; }
+dl.prefs { margin: 0; }
+.pref-fila.larga { display: block; }
+.pref-fila.larga dd { margin-top: 2px; text-align: left; overflow-wrap: anywhere; }
+.pref-fila dd code { font-size: var(--t-xs); }
+.bloqueo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 var(--pad-tarjeta, 20px) var(--pad-tarjeta, 20px); padding: 8px 12px; border-radius: var(--r-md); background: var(--elevada); color: var(--texto-suave); font-size: var(--t-sm); }
+.bloqueo span { flex: 1 1 180px; }
+/* Barra Cancelar/Guardar: fija abajo dentro de la tarjeta, sobre el teclado en el celular. */
+.pref-acciones { position: -webkit-sticky; position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; padding: 10px 12px 10px var(--pad-tarjeta, 20px); border-top: 1px solid var(--borde); border-radius: 0 0 var(--r-lg) var(--r-lg); background: var(--tarjeta); }
+.pref-acciones > .aviso { flex: 1 1 100%; margin-bottom: 8px; }
+.pa-estado { display: flex; align-items: center; flex: 1; min-width: 0; margin-right: 8px; color: var(--texto-suave); font-size: var(--t-sm); }
+.pa-botones { display: flex; flex-shrink: 0; margin-left: auto; }
+.pa-botones .boton + .boton { margin-left: 8px; }
+.App-root.mobile .pref-acciones { padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+.App-root.mobile .pa-estado { flex: 1 1 100%; margin: 0 0 6px 4px; font-size: var(--t-xs); }
+.App-root.mobile .pa-estado:empty { display: none; }
+.App-root.mobile .pa-botones { flex: 1 1 100%; }
+.App-root.mobile .pa-botones .boton { flex: 1; }
+/* Mientras se edita en el celular, la barra inferior se oculta: queda una sola barra contextual abajo. */
+.App-root.mobile.editando .barra-inferior { display: none; }
+
+details.detalles { margin-top: 12px; padding-top: 2px; border-top: 1px solid var(--borde); }
+details.detalles > summary { display: flex; align-items: center; min-height: 44px; color: var(--acento); font-size: var(--t-sm); font-weight: 500; cursor: pointer; list-style: none; }
+details.detalles > summary::-webkit-details-marker { display: none; }
+details.detalles > summary::before { content: "›"; display: inline-block; width: 16px; font-size: 18px; line-height: 1; transition: transform .15s; }
+details.detalles[open] > summary::before { transform: rotate(90deg); }
+details.detalles p { margin: 0 0 8px; color: var(--texto-suave); font-size: var(--t-sm); line-height: 1.5; }
+details.detalles .botonera { margin-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { details.detalles > summary::before { transition: none; } }
+
+/* ── Campos de la edición ───────────────────────────────────────────────── */
+.editor-pref { display: flex; flex-direction: column; gap: 14px; padding-top: 4px; }
+.editor-pref fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.editor-pref legend { margin-bottom: 6px; padding: 0; color: var(--texto-suave); font-size: var(--t-sm); font-weight: 500; }
+.campo { display: flex; flex-direction: column; min-width: 0; }
+.campo > .rot, label.rot { display: block; margin-bottom: 4px; color: var(--texto-suave); font-size: var(--t-sm); font-weight: 500; }
+.ayuda-campo { margin: 0; color: var(--texto-tenue); font-size: var(--t-xs); line-height: 1.5; }
+.editor-pref input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), .editor-pref select { height: var(--alto-control, 40px); font-size: var(--t-md); }
+.editor-pref > .boton--texto { align-self: flex-start; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.grilla-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.grilla-5 .rot { font-size: var(--t-xs); text-align: center; }
+.grilla-5 .campo-numero .caja.con-unidad input { padding: 0 26px 0 4px; text-align: center; font-size: var(--t-base); }
+.grilla-5 .campo-numero .sufijo { right: 6px; font-size: var(--t-xs); }
+.grupo-ajustes .ayuda-campo { margin-top: 6px; }
+/* En la grilla de 5 el aviso de recorte no entra: queda el borde de atención y la ayuda común con el rango. */
+.grilla-5 .campo-numero-ayuda { display: none; }
+.App-root.mobile .grilla-5 .campo-numero .sufijo { display: none; }
+.App-root.mobile .grilla-5 .campo-numero .caja.con-unidad input { padding: 0 4px; }
+.fila-campos { display: flex; gap: 12px; }
+.fila-campos > .campo { flex: 1; }
+@media (max-width: 480px) { .fila-campos { flex-direction: column; } }
+
+/* NumberInput: unidad, stepper, rango y aviso de recorte. */
+.campo-numero-bloque { display: flex; flex-direction: column; min-width: 0; }
+.campo-numero { display: flex; align-items: center; min-width: 0; }
+.campo-numero--stepper { max-width: 280px; }
+.campo-numero .caja { position: relative; flex: 1; min-width: 0; }
+.campo-numero .caja input { width: 100%; }
+.campo-numero .caja.con-unidad input { padding-right: 48px; }
+.campo-numero--stepper .caja input { text-align: center; }
+.campo-numero .sufijo { position: absolute; top: 50%; right: 12px; color: var(--texto-tenue); font-size: var(--t-sm); pointer-events: none; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+.campo-numero .paso { flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--borde-control); border-radius: var(--r-sm); background: var(--tarjeta); color: var(--acento); font-size: 20px; line-height: 1; cursor: pointer; }
+.campo-numero .paso:disabled { opacity: .45; cursor: default; }
+.campo-numero .paso:first-child { margin-right: 8px; }
+.campo-numero .paso:last-child { margin-left: 8px; }
+.campo-numero.recorte input { border-color: var(--atencion-borde); }
+.campo-numero-ayuda { display: block; margin-top: 4px; color: var(--texto-tenue); font-size: var(--t-xs); }
+.recorte-msj { color: var(--atencion); font-weight: 500; }
+
+/* Interruptor y radios en fila. */
+.fila-switch { display: flex; align-items: center; gap: 12px; min-height: 52px; cursor: pointer; }
+.fila-switch .fila__cuerpo { flex: 1; min-width: 0; }
+.fila-switch .fila__rotulo { font-size: var(--t-base); }
+.fila-switch .accion-inmediata__nota { display: block; margin-top: 2px; }
+.radio-fila { display: flex; align-items: flex-start; gap: 12px; min-height: 52px; padding: 10px 0; border-top: 1px solid var(--borde); cursor: pointer; }
+.radio-fila:first-of-type { border-top: 0; }
+.radio-fila input, .metodo-cab input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--acento); }
+.radio-fila .fila__rotulo { font-size: var(--t-base); }
+
+/* Ubicación como flujo. */
+.metodos .metodo { margin-bottom: 8px; border: 1px solid var(--borde-control); border-radius: var(--r-md); }
+.metodos .metodo.elegido { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); background: var(--acento-claro); }
+.metodo-cab { display: flex; align-items: flex-start; gap: 12px; padding: 12px; cursor: pointer; }
+.metodo-cab .fila__icono { margin-top: 1px; }
+.metodo-cab .fila__rotulo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--t-base); font-weight: 600; }
+.metodo-detalle { padding: 0 12px 12px 44px; }
+.metodo-detalle .maps-picker { margin: 0; }
+.metodos:disabled .metodo-cab { cursor: default; }
+.resultado-ubicacion .aviso__titulo { font-size: var(--t-md); }
+.boton .spinner { width: 14px; height: 14px; margin-right: 8px; }
+@media (max-width: 480px) { .metodo-detalle { padding-left: 12px; } }
+
+/* ── Adhan y avisos ─────────────────────────────────────────────────────── */
+.sonando { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 6px 6px 6px 12px; border-radius: var(--r-md); background: var(--acento-profundo); color: var(--bg); font-size: var(--t-sm); }
+.sonando span { flex: 1; }
+.sonando button { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--r-sm); background: var(--bg); color: var(--acento-profundo); font-weight: 600; cursor: pointer; }
+.alert-card-heading .boton--texto { min-height: 36px; }
+.permisos-faltantes { margin: 8px 0 0; padding: 0; list-style: none; }
+.permisos-faltantes li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; color: var(--texto); font-weight: 500; }
+.tarjeta-avisos-android .tp-cuerpo > * + * { margin-top: 10px; }
+.fila-bateria { padding: 10px 12px; border: 1px solid var(--borde); border-radius: var(--r-md); }
+.fila-bateria-cab { display: flex; align-items: center; gap: 12px; }
+.fila-bateria-cab .fila__rotulo { flex: 1; min-width: 0; font-size: var(--t-base); }
+.fila-bateria .ayuda-campo { margin-top: 6px; }
+
+/* Pausa (acción inmediata). */
+.estado-frase { display: flex; align-items: center; gap: 8px; margin: 4px 0 6px; font-size: var(--t-md); font-weight: 600; }
+.tarjeta-pausa .chips { margin-top: 12px; }
+.pausa-otro { margin-top: 12px; padding: 12px; border-radius: var(--r-md); background: var(--elevada); }
+.botonera { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.tarjeta-pausa .accion-inmediata__nota { display: block; margin-top: 10px; }
+.franja-pausa { max-width: 680px; margin: 0 auto 12px; }
+.franja-pausa .aviso__texto { color: var(--texto); }
+
+/* ── Pie: borrador abierto en otra página ───────────────────────────────── */
+.chip-pendiente-pie { flex-shrink: 0; padding: 8px 12px; }
+.App-root:not(.mobile) .chip-pendiente-pie { display: flex; justify-content: flex-end; padding: 10px 24px; }
+.chip-pendiente { display: flex; align-items: center; max-width: 440px; padding: 4px 4px 4px 14px; border-radius: var(--r-full); background: var(--texto); box-shadow: var(--sombra-2); color: var(--bg); font-size: var(--t-sm); font-weight: 500; }
+.chip-pendiente .punto-oro { background: var(--sol); }
+.chip-pendiente-texto { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-pendiente button { flex-shrink: 0; min-height: 36px; margin-left: 8px; padding: 0 14px; border: 0; border-radius: var(--r-full); background: var(--bg); color: var(--acento); font-weight: 600; cursor: pointer; }
+
+/* Mensaje global (no pertenece a una tarjeta): arriba de la página, se limpia al navegar. */
+.aviso-global { max-width: 780px; margin: 0 auto 12px; }
+.aviso-global .boton--icono { min-height: 36px; width: 36px; }
