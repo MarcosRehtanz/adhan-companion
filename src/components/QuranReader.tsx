@@ -2,11 +2,13 @@ import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { listen as listenEvent } from "@tauri-apps/api/event";
-import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, MapPin, Maximize, Pause, Play, Star, Volume2, X } from "lucide-react";
+import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, Info, LoaderCircle, MapPin, Maximize, Pause, Play, SlidersHorizontal, Star, Volume2, X } from "lucide-react";
 import { arabicDigits, loadQuran, positionLabel, SURAS, type Corpus, type Position, type ReaderAction, type ReaderState, type Verse } from "../lib/quran";
-import { findArabicWordForToken, loadArabicProgress, saveArabicProgress } from "../lib/arabic";
+import { findArabicWordForToken, loadArabicProgress, playArabicAudio, saveArabicProgress } from "../lib/arabic";
 import type { ArabicWord } from "../data/quran-arabic";
-import { QuranAudio, useQuranAudio } from "./QuranAudio";
+import { MiniPlayer, RecitationOptions, useQuranAudio, type ListenEditor } from "./QuranAudio";
+import { sessionView } from "../lib/quran-audio-state";
+import "../styles/quran-arabe.css";
 
 type Preferences = Pick<ReaderState, "arabic_size" | "translation_size" | "show_translation">;
 type Panel = "indice" | "marcadores" | "fuentes";
@@ -43,27 +45,36 @@ function AyaState({ marked, point, listening }: { marked: boolean; point: boolea
   </div>;
 }
 
-interface AyaProps { verse: Verse; current: boolean; marked: boolean; point: boolean; listening: Listening; actions: ReactNode; onSelect: (aya: number) => void; onSelectWord?: (word: ArabicWord, token: string) => void }
+/**
+ * Texto árabe de una aleya. Con `onSelectWord`, los términos del glosario quedan subrayados y se pueden tocar
+ * (solo en la aleya seleccionada, para no recorrer el glosario en toda la sura).
+ */
+function ArabicText({ text, onSelectWord }: { text: string; onSelectWord?: (word: ArabicWord, token: string) => void }) {
+  if (!onSelectWord) return <>{text}</>;
+  return <>{text.split(/\s+/).map((tok, idx) => {
+    const match = findArabicWordForToken(tok);
+    return <Fragment key={idx}>{idx > 0 ? " " : ""}{match ? <span className="quran-word-hit" role="button" tabIndex={0} aria-label={`${tok}: ver en el glosario`} onClick={(e) => { e.stopPropagation(); onSelectWord(match, tok); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); onSelectWord(match, tok); } }}>{tok}</span> : tok}</Fragment>;
+  })}</>;
+}
+
+interface AyaProps { verse: Verse; current: boolean; marked: boolean; point: boolean; listening: Listening; pending: boolean; actions: ReactNode; onSelect: (aya: number) => void; onSelectWord?: (word: ArabicWord, token: string) => void }
 // Memo: al cambiar la selección solo se vuelven a dibujar la aleya anterior y la nueva.
-const AyaBlock = memo(function AyaBlock({ verse, current, marked, point, listening, actions, onSelect, onSelectWord }: AyaProps) {
-  const tokens = current && onSelectWord ? verse.arabic.split(/\s+/) : null;
+const AyaBlock = memo(function AyaBlock({ verse, current, marked, point, listening, pending, actions, onSelect, onSelectWord }: AyaProps) {
   return <li id={`aleya-${verse.aya}`} data-aya={verse.aya} tabIndex={current ? 0 : -1} aria-current={current ? "true" : undefined}
-    className={"quran-aleya" + (current ? " actual" : "")} onClick={() => onSelect(verse.aya)}>
-    {(current || marked || point || listening) && <div className="quran-aleya-cabecera"><AyaState marked={marked} point={point} listening={listening} />{actions}</div>}
+    className={"quran-aleya" + (current ? " actual" : "") + (listening ? " escuchando" : "") + (pending ? " pendiente" : "")} onClick={() => onSelect(verse.aya)}>
+    <div className="quran-aleya-cabecera"><span className="quran-aleya-ref">{verse.sura}:{verse.aya}</span><AyaState marked={marked} point={point} listening={listening} /></div>
     <p className="quran-ar" dir="rtl" lang="ar">
-      {tokens ? tokens.map((tok, idx) => {
-        const match = findArabicWordForToken(tok);
-        return <Fragment key={idx}>{idx > 0 ? " " : ""}{match ? <span className="quran-word-hit" role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); onSelectWord!(match, tok); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); onSelectWord!(match, tok); } }}>{tok}</span> : tok}</Fragment>;
-      }) : verse.arabic}
+      <ArabicText text={verse.arabic} onSelectWord={current ? onSelectWord : undefined} />
       <EndOfAya n={verse.aya} />
     </p>
-    <p className="quran-es" dir="ltr" lang="es"><span className="quran-num">{verse.aya}</span>{verse.translation}</p>
+    <p className="quran-es" dir="ltr" lang="es">{verse.translation}</p>
+    {actions}
   </li>;
 });
-const AyaInline = memo(function AyaInline({ verse, current, marked, point, listening, onSelect }: Omit<AyaProps, "actions">) {
+const AyaInline = memo(function AyaInline({ verse, current, marked, point, listening, pending, onSelect, onSelectWord }: Omit<AyaProps, "actions">) {
   return <span id={`aleya-${verse.aya}`} data-aya={verse.aya} tabIndex={current ? 0 : -1} aria-current={current ? "true" : undefined}
-    className={"quran-aya" + (current ? " actual" : "") + (marked ? " marcada" : "") + (point ? " punto" : "") + (listening ? " escuchando" : "")}
-    onClick={() => onSelect(verse.aya)}>{verse.arabic}<EndOfAya n={verse.aya} /></span>;
+    className={"quran-aya" + (current ? " actual" : "") + (marked ? " marcada" : "") + (point ? " punto" : "") + (listening ? " escuchando" : "") + (pending ? " pendiente" : "")}
+    onClick={() => onSelect(verse.aya)}><ArabicText text={verse.arabic} onSelectWord={onSelectWord} /><EndOfAya n={verse.aya} /></span>;
 });
 
 // La muestra son dos aleyas cortas y completas (112:2 y 112:3), para no cortar el texto.
@@ -156,6 +167,29 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
   const [focusMode, setFocusMode] = useState(false);
   const [visible, setVisible] = useState(1);
   const [topbarSlot, setTopbarSlot] = useState<HTMLElement | null>(null);
+  const [bottomSlot, setBottomSlot] = useState<HTMLElement | null>(null);
+  /**
+   * Capa inferior del lector: una sola barra con estados, nunca dos a la vez en el borde inferior.
+   * - base: `recitación` (minirreproductor) si el core informa una sesión o un error de escucha; si no, `nada`;
+   * - `aleya` (solo árabe): la abre tocar una aleya (`barOpen`); ✕, Esc o navegar a otra sura vuelven a la base.
+   *   Seguir la recitación mueve la selección pero no abre la barra;
+   * - `palabra`: tocar un término del glosario en la aleya seleccionada; ✕ o Esc vuelven a `aleya`.
+   * Con traducción, las acciones de la aleya van dentro de su bloque y la capa solo muestra la palabra o la recitación.
+   */
+  const [barOpen, setBarOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const menuRoot = useRef<HTMLDivElement>(null);
+  // Opciones de recitación: botón que las abrió (ancla del globo) y borrador del editor «Escucha», que sobrevive al cierre.
+  const [optionsAnchor, setOptionsAnchor] = useState<HTMLElement | null>(null);
+  const [listenEditor, setListenEditor] = useState<ListenEditor | null>(null);
+  const miniOptionsButton = useRef<HTMLButtonElement>(null);
+  // Pronunciación de la palabra del glosario: idle → loading → idle | error (con Reintentar en la misma ficha).
+  const [wordAudio, setWordAudio] = useState<"idle" | "loading" | "error">("idle");
+  // ¿El punto de lectura guardado está en pantalla? Decide la pastilla «Ir al punto». Empieza en true para no parpadear.
+  const [pointVisible, setPointVisible] = useState(true);
+  const lastRef = useRef<Position | null>(null);
+  const suraRef = useRef(1);
   const saving = useRef(false);
   // Desplazamiento pendiente: solo la navegación y los cambios de tamaño o modo mueven la vista.
   const scrollTarget = useRef<{ aya: number; top: boolean } | null>(null);
@@ -184,7 +218,7 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
     return () => window.clearTimeout(timer);
   }, [switchTo, position, !!sessionPos]);
 
-  useEffect(() => { setTopbarSlot(document.getElementById("quran-topbar-slot")); }, []);
+  useEffect(() => { setTopbarSlot(document.getElementById("quran-topbar-slot")); setBottomSlot(document.getElementById("quran-player-slot")); }, []);
   useEffect(() => {
     let active = true;
     setError("");
@@ -234,6 +268,13 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
   }, [initialPosition, corpus]);
 
   useEffect(() => { setGlossaryWord(null); }, [position.sura, position.aya]);
+  useEffect(() => { setBarOpen(false); }, [position.sura]);
+  useEffect(() => { setWordAudio("idle"); }, [glossaryWord]);
+  async function speakWord(text: string) {
+    setWordAudio("loading");
+    const ok = await playArabicAudio(text).catch(() => false);
+    if (mounted.current) setWordAudio(ok ? "idle" : "error");
+  }
 
   function toggleGlossarySave(wordId: string) {
     const prev = loadArabicProgress();
@@ -257,6 +298,9 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
     for (const item of items) if (item.getBoundingClientRect().bottom > top) { found = Number(item.dataset.aya); break; }
     if (area.scrollTop + area.clientHeight >= area.scrollHeight - 4) found = Number(items[items.length - 1].dataset.aya);
     setVisible(found);
+    const last = lastRef.current, box = area.getBoundingClientRect();
+    const point = last && last.sura === suraRef.current ? document.getElementById(`aleya-${last.aya}`)?.getBoundingClientRect() : null;
+    setPointVisible(!last || (!!point && point.bottom > box.top && point.top < box.bottom));
   }, []);
   useEffect(() => {
     const area = scrollArea();
@@ -290,7 +334,7 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
   useEffect(() => {
     recitedRef.current = recitedAya;
     if (!follow || !recitedAya || followed.current === recitedAya) return;
-    // Primero pasa a ser la seleccionada (sus acciones, en solo árabe al pie); se encuadra ya dibujada.
+    // Primero pasa a ser la seleccionada (con traducción, sus acciones van en su bloque; en solo árabe no abre la barra); se encuadra ya dibujada.
     if (position.aya !== recitedAya) { setPosition(p => p.aya === recitedAya ? p : { sura: p.sura, aya: recitedAya }); return; }
     followed.current = recitedAya;
     const el = document.getElementById(`aleya-${recitedAya}`);
@@ -301,7 +345,7 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
     const area = scrollArea();
     if (!area) return;
     // Usar la barra de acciones del pie o el panel «Lectura» no desplaza el texto: no cuenta.
-    const manual = (event: Event) => { if (!(event.target as Element).closest("dialog, .quran-contexto, .quran-lectura")) setFollow(false); };
+    const manual = (event: Event) => { if (!(event.target as Element).closest("dialog, .quran-capa, .quran-lectura, .quran-opciones, .quran-menu")) setFollow(false); };
     const onPointer = (event: PointerEvent) => { if (event.target === area) setFollow(false); };
     const onKey = (event: globalThis.KeyboardEvent) => {
       const target = event.target as Element;
@@ -336,7 +380,35 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
     window.addEventListener("keydown", onKey);
     return () => { root.classList.remove("quran-enfoque"); window.removeEventListener("keydown", onKey); };
   }, [focusMode]);
-  function exitFocus() { setFocusMode(false); requestAnimationFrame(() => focusButton.current?.focus()); }
+  function exitFocus() { setFocusMode(false); requestAnimationFrame(() => (focusButton.current?.offsetParent ? focusButton.current : menuButton.current)?.focus()); }
+
+  // Menú ⋯ de la barra superior: se cierra con Esc, tocando afuera o al elegir una opción.
+  useEffect(() => {
+    if (!menuOpen) return;
+    menuRoot.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+    const onKey = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape") { event.stopPropagation(); setMenuOpen(false); menuButton.current?.focus(); } };
+    const onPointer = (event: PointerEvent) => { const target = event.target as Node; if (!menuRoot.current?.contains(target) && !menuButton.current?.contains(target)) setMenuOpen(false); };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => { window.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onPointer); };
+  }, [menuOpen]);
+  function menuAction(run: () => void) { setMenuOpen(false); run(); }
+  function openOptions(anchor: HTMLElement | null) { closeReading(); setMenuOpen(false); setOptionsAnchor(anchor); }
+  function closeOptions(restoreFocus: boolean) {
+    const anchor = optionsAnchor;
+    setOptionsAnchor(null);
+    if (restoreFocus) (anchor?.isConnected ? anchor : menuButton.current)?.focus();
+  }
+  // Esc en la capa inferior: la palabra vuelve a la aleya y la aleya, al estado base. Los paneles abiertos tienen prioridad.
+  useEffect(() => {
+    if (!glossaryWord && !barOpen) return;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape" || reading || menuOpen || optionsAnchor || panel || focusMode) return;
+      if (glossaryWord) setGlossaryWord(null); else setBarOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [glossaryWord, barOpen, reading, menuOpen, optionsAnchor, panel, focusMode]);
 
   useEffect(() => {
     if (!message || message.error) return;
@@ -361,7 +433,7 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
       current?.scrollIntoView({ block: "center" });
     }
   }, [panel]);
-  function openPanel(next: Panel) { closeReading(); setFilter(""); setPanel(next); }
+  function openPanel(next: Panel) { closeReading(); setMenuOpen(false); setOptionsAnchor(null); setFilter(""); setPanel(next); }
   function onPanelClosed() { setPanel(null); }
 
   async function update(action: ReaderAction): Promise<boolean> {
@@ -412,13 +484,17 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
     void update({ kind: "position", ...p }).then(ok => {
       if (!ok) return;
       // Navegar es explícito: la vista deja de seguir la recitación hasta pedirlo otra vez.
-      if (scroll) { scrollTarget.current = { aya: p.aya, top: p.aya === 1 }; setFollow(false); }
+      if (scroll) { scrollTarget.current = { aya: p.aya, top: p.aya === 1 }; setFollow(false); setBarOpen(false); }
       setPosition({ ...p });
     });
   }
-  /** Selecciona una aleya para sus acciones. No guarda nada; elegir otra que la que suena deja de seguir la recitación. */
+  /**
+   * Selecciona una aleya para sus acciones y, en solo árabe, abre su barra al pie. No guarda nada; elegir otra que la
+   * que suena deja de seguir la recitación.
+   */
   const select = useCallback((aya: number) => {
     if (aya !== recitedRef.current) setFollow(false);
+    setBarOpen(true);
     setPosition(p => p.aya === aya ? p : { sura: p.sura, aya });
   }, []);
   /** Encuadra la aleya del reproductor sin guardar; si es la que suena, la vista vuelve a seguirla. */
@@ -434,9 +510,14 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
     requestAnimationFrame(() => { const el = document.getElementById(`aleya-${next}`); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: "nearest" }); });
   }
 
+  lastRef.current = state?.last ?? null;
+  suraRef.current = position.sura;
+  // El punto guardado o la sura cambian: volver a medir si el punto está en pantalla.
+  useEffect(() => { const frame = requestAnimationFrame(measure); return () => cancelAnimationFrame(frame); }, [state?.last?.sura, state?.last?.aya, position.sura, corpus, measure]);
+
   const placeholder = topbarSlot && createPortal(<b className="quran-bar-placeholder">Qur’an</b>, topbarSlot);
   if (error) return <>{placeholder}<section className="panel quran-error" role="alert"><h2>No se pudo abrir el lector</h2><p>{error}</p><button className="secondary-button" onClick={() => setAttempt(n => n + 1)}>Reintentar</button></section></>;
-  if (!corpus || !state || !preferences) return <>{placeholder}<p className="quran-loading" role="status">Abriendo los textos instalados…</p></>;
+  if (!corpus || !state || !preferences) return <>{placeholder}<p className="quran-loading cargando" role="status"><span className="spinner" />Abriendo los textos instalados…</p></>;
 
   const sura = SURAS[position.sura - 1];
   const verses = corpus.suras[position.sura - 1];
@@ -445,51 +526,104 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
   const isMarked = (p: Position) => marks.has(`${p.sura}:${p.aya}`);
   const listenPos = audio.state?.position && ["playing", "paused", "loading"].includes(audio.state.phase) ? audio.state.position : null;
   const listening = (aya: number): Listening => listenPos && listenPos.sura === sura.number && listenPos.aya === aya ? (audio.state?.phase === "paused" ? "paused" : "playing") : null;
-  const showResume = !!state.last && !same(state.last, position);
   const full = state.bookmarks.length >= MAX_BOOKMARKS;
   const next = sura.number < 114 ? SURAS[sura.number] : null;
+  const arabicOnly = !preferences.show_translation;
+  const session = audioAvailable ? sessionView(audio.state, audio.commandError) : { kind: "none" as const };
+  const pendingAya = switchTo && switchTo.sura === sura.number ? switchTo.aya : null;
+  const selectWord = (word: ArabicWord, token: string) => setGlossaryWord({ word, token });
 
+  /**
+   * Acciones de la aleya seleccionada (en su bloque con traducción; en la barra del pie en solo árabe):
+   * - Escuchar según la sesión: la aleya que suena ofrece Pausar/Reanudar; otra aleya, con una escucha en curso, pide
+   *   confirmación (no corta el audio con un toque); sin sesión, empieza directo;
+   * - Marcar / Marcada (alterna; con 1000 marcadores, deshabilitado con la causa; el core también lo valida);
+   * - Continuar aquí, o «Es tu punto» deshabilitado si ya es el punto de lectura.
+   * Marcar y Continuar aquí cambian solo con la respuesta del core; si falla, el aviso aparece arriba.
+   */
   function actions(p: Position) {
     const marked = isMarked(p), point = same(state!.last, p);
     const current = same(sessionPos, p);
     if (audioAvailable && switchTo && same(switchTo, p) && sessionPos && !current) return <div className="quran-acciones quran-confirmar" role="group" aria-label="Confirmar cambio de recitación" onClick={e => e.stopPropagation()}>
       <span>¿Cambiar la recitación de {sessionPos.sura}:{sessionPos.aya} a {p.sura}:{p.aya}?</span>
-      <button className="link-button" autoFocus disabled={audio.busy} onClick={() => setSwitchTo(null)}>Seguir escuchando</button>
-      <button className="secondary-button" disabled={audio.busy} onClick={() => { setSwitchTo(null); void listen("play", p); }}>Cambiar</button>
+      <span className="quran-confirmar-botones">
+        <button className="boton boton--primario" autoFocus disabled={audio.busy} onClick={() => setSwitchTo(null)}>Seguir escuchando</button>
+        <button className="boton boton--secundario" disabled={audio.busy} onClick={() => { setSwitchTo(null); void listen("play", p); }}>Cambiar</button>
+      </span>
     </div>;
-    // Escuchar según el estado de la escucha: la aleya que suena se pausa o reanuda; otra aleya pide confirmación si hay una escucha en curso.
     const listenButton = !audioAvailable ? null
       : current ? (audio.state?.phase === "paused"
-        ? <button className="quran-accion" disabled={audio.busy} title="Reanudar la recitación" onClick={() => void listen("resume")}><Play size={15} /><span>Reanudar</span></button>
-        : <button className="quran-accion" aria-pressed="true" disabled={audio.busy} title="Pausar la recitación" onClick={() => void listen("pause")}><Pause size={15} /><span>Pausar</span></button>)
-      : sessionPos ? <button className="quran-accion" disabled={audio.busy || !audio.state} title={`Escuchar desde ${positionLabel(p)} (pide confirmación)`} onClick={() => setSwitchTo({ ...p })}><Play size={15} /><span>Escuchar desde aquí</span></button>
-      : <button className="quran-accion" disabled={audio.busy || !audio.state} title="Escuchar desde esta aleya" onClick={() => void listen("play", p)}><Play size={15} /><span>Escuchar</span></button>;
+        ? <button className="quran-accion" disabled={audio.busy} title="Reanudar la recitación" onClick={() => void listen("resume")}><Play size={18} /><span>Reanudar</span></button>
+        : <button className="quran-accion" aria-pressed="true" disabled={audio.busy} title="Pausar la recitación" onClick={() => void listen("pause")}><Pause size={18} /><span>Pausar</span></button>)
+      : sessionPos ? <button className="quran-accion" disabled={audio.busy || !audio.state} title={`Escuchar desde ${positionLabel(p)} (pide confirmación)`} onClick={() => setSwitchTo({ ...p })}><Play size={18} /><span>Escuchar</span></button>
+      : <button className="quran-accion" disabled={audio.busy || !audio.state} title="Escuchar desde esta aleya" onClick={() => void listen("play", p)}><Play size={18} /><span>Escuchar</span></button>;
     return <div className="quran-acciones" onClick={e => e.stopPropagation()}>
       {listenButton}
-      <button className="quran-accion" aria-pressed={marked} disabled={busy || (!marked && full)} title={marked ? `Quitar marcador de ${p.sura}:${p.aya}` : full ? "Alcanzaste el máximo de 1000 marcadores" : `Marcar ${p.sura}:${p.aya}`} onClick={() => void update({ kind: "bookmark", ...p })}><Bookmark size={15} fill={marked ? "currentColor" : "none"} /><span>{marked ? "Marcada" : "Marcar"}</span></button>
-      <button className="quran-accion" disabled={busy || point} title={point ? "Ya es tu punto de lectura" : "Guardar esta aleya como punto de lectura"} onClick={() => go(p, false)}><MapPin size={15} /><span>Continuar aquí</span></button>
+      <button className="quran-accion" aria-pressed={marked} disabled={busy || (!marked && full)} title={marked ? `Quitar marcador de ${p.sura}:${p.aya}` : full ? "Alcanzaste el máximo de 1000 marcadores" : `Marcar ${p.sura}:${p.aya}`} onClick={() => void update({ kind: "bookmark", ...p })}><Bookmark size={18} fill={marked ? "currentColor" : "none"} /><span>{marked ? "Marcada" : "Marcar"}</span></button>
+      <button className="quran-accion" disabled={busy || point} title={point ? "Ya es tu punto de lectura" : "Guardar esta aleya como punto de lectura"} onClick={() => go(p, false)}><MapPin size={18} /><span>{point ? "Es tu punto" : "Continuar aquí"}</span></button>
     </div>;
   }
 
+  const progress = `${(visible / sura.count) * 100}%`;
   const bar = <div className="quran-bar">
-    <div className="quran-bar-sura">
-      <button className="quran-icon" aria-label="Sura anterior" title="Sura anterior" disabled={busy || sura.number === 1} onClick={() => go({ sura: sura.number - 1, aya: 1 })}><ChevronLeft size={19} /></button>
-      <button className="quran-bar-title" aria-haspopup="dialog" title="Elegir sura o aleya" onClick={() => openPanel("indice")}><b>{sura.number}. {sura.name}</b><span lang="ar" dir="rtl">{sura.arabic_name}</span><ChevronDown size={14} /></button>
-      <button className="quran-icon" aria-label="Sura siguiente" title="Sura siguiente" disabled={busy || !next} onClick={() => go({ sura: sura.number + 1, aya: 1 })}><ChevronRight size={19} /></button>
-    </div>
-    <div className="quran-bar-progreso" title="Aleya a la vista. Desplazarte no cambia tu punto de lectura.">
-      <span>Aleya {visible} de {sura.count}</span>
-      <span className="quran-pista" aria-hidden="true"><span style={{ width: `${(visible / sura.count) * 100}%` }} /></span>
-    </div>
-    {showResume && <button className="quran-chip" disabled={busy} title={`Volver al punto de lectura: ${positionLabel(state.last!)}`} onClick={() => go(state.last!)}>Retomar {state.last!.sura}:{state.last!.aya}</button>}
+    <button className="quran-icon solo-ancho" aria-label="Sura anterior" title="Sura anterior" disabled={busy || sura.number === 1} onClick={() => go({ sura: sura.number - 1, aya: 1 })}><ChevronLeft size={19} /></button>
+    <button className="quran-bar-title" aria-haspopup="dialog" title="Elegir sura o aleya" onClick={() => openPanel("indice")}>
+      <span className="quran-bar-nombre"><b>{sura.number}. {sura.name}</b><ChevronDown size={15} /></span>
+      <span className="quran-bar-sub"><span className="ar" lang="ar" dir="rtl">{sura.arabic_name}</span> · <span title="Aleya a la vista. Desplazarte no cambia tu punto de lectura.">Aleya {visible} de {sura.count}</span></span>
+    </button>
+    <button className="quran-icon solo-ancho" aria-label="Sura siguiente" title="Sura siguiente" disabled={busy || !next} onClick={() => go({ sura: sura.number + 1, aya: 1 })}><ChevronRight size={19} /></button>
+    <span className="quran-pista solo-ancho" aria-hidden="true"><span style={{ width: progress }} /></span>
+    <span className="quran-progreso-linea" aria-hidden="true"><i style={{ width: progress }} /></span>
     <div className="quran-bar-acciones">
-      <button className="quran-icon" aria-label={`Marcadores (${state.bookmarks.length})`} title="Marcadores" onClick={() => openPanel("marcadores")}><Bookmark size={18} /></button>
-      <button ref={readingButton} className="quran-icon quran-lectura-boton" aria-label="Lectura: idioma y tamaño del texto" title="Lectura: idioma y tamaño del texto" aria-haspopup="dialog" aria-expanded={reading} onClick={() => reading ? closeReading() : openReading()}>
+      <button className="quran-icon solo-ancho" aria-label={`Marcadores (${state.bookmarks.length})`} title="Marcadores" onClick={() => openPanel("marcadores")}><Bookmark size={18} /></button>
+      <button ref={readingButton} className="quran-icon quran-lectura-boton" aria-label="Lectura: idioma y tamaño del texto" title="Lectura: idioma y tamaño del texto" aria-haspopup="dialog" aria-expanded={reading} onClick={() => { setMenuOpen(false); setOptionsAnchor(null); if (reading) closeReading(); else openReading(); }}>
         <span className="quran-mono-ar" lang="ar">ع</span><span className="quran-mono-la">A</span>
       </button>
-      <button ref={focusButton} className="quran-icon" aria-label="Modo enfoque" title="Modo enfoque" onClick={() => { closeReading(); setFocusMode(true); }}><Maximize size={17} /></button>
+      <button ref={focusButton} className="quran-icon solo-ancho" aria-label="Modo enfoque" title="Modo enfoque" onClick={() => { closeReading(); setFocusMode(true); }}><Maximize size={17} /></button>
+      <button ref={menuButton} className="quran-icon" aria-label="Más opciones del lector" title="Más opciones" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => { closeReading(); setOptionsAnchor(null); setMenuOpen(o => !o); }}><Ellipsis size={20} /></button>
+      {menuOpen && <div ref={menuRoot} className="quran-menu" role="menu" aria-label="Más opciones del lector">
+        <button role="menuitem" className="solo-movil" disabled={busy || sura.number === 1} onClick={() => menuAction(() => go({ sura: sura.number - 1, aya: 1 }))}><ChevronLeft size={18} />Sura anterior</button>
+        <button role="menuitem" className="solo-movil" disabled={busy || !next} onClick={() => menuAction(() => go({ sura: sura.number + 1, aya: 1 }))}><ChevronRight size={18} />Sura siguiente</button>
+        <button role="menuitem" className="solo-movil" onClick={() => menuAction(() => openPanel("marcadores"))}><Bookmark size={18} />Marcadores<span>{state.bookmarks.length}</span></button>
+        {audioAvailable && <button role="menuitem" onClick={() => menuAction(() => openOptions(menuButton.current))}><SlidersHorizontal size={18} />Opciones de recitación{listenEditor && <i className="quran-punto-oro" aria-label="Edición sin guardar" />}</button>}
+        <button role="menuitem" className="solo-movil" onClick={() => menuAction(() => setFocusMode(true))}><Maximize size={18} />Modo enfoque</button>
+        <button role="menuitem" onClick={() => menuAction(() => openPanel("fuentes"))}><Info size={18} />Fuentes y condiciones</button>
+      </div>}
     </div>
   </div>;
+
+  // Capa inferior según su estado (ver `barOpen`): palabra › aleya (solo árabe) › recitación › nada.
+  const glossarySaved = !!glossaryWord && savedArabicIds.includes(glossaryWord.word.id);
+  const capa = glossaryWord ? <section className="quran-capa quran-glosario" role="dialog" aria-label={`Glosario: ${glossaryWord.word.tr}`}>
+      <div className="quran-glo-cab">
+        <span className="quran-glo-ar" lang="ar" dir="rtl">{glossaryWord.token}</span>
+        <span className="quran-glo-tr">{glossaryWord.word.tr}</span>
+        <button type="button" className="quran-capa-cerrar" aria-label={`Volver a ${position.sura}:${position.aya}`} title={`Volver a ${position.sura}:${position.aya}`} onClick={() => setGlossaryWord(null)}><X size={20} /></button>
+      </div>
+      <p className="quran-glo-es">{glossaryWord.word.es}</p>
+      <p className="quran-glo-meta">Raíz <span className="ar" lang="ar" dir="rtl">{glossaryWord.word.root}</span> · {glossaryWord.word.rootMeaning} · {glossaryWord.word.role}</p>
+      {wordAudio === "error" && <p className="aviso aviso--error aviso--compacto" role="alert">No se pudo reproducir la pronunciación.</p>}
+      <div className="quran-glo-acciones">
+        <button type="button" className="boton boton--secundario" disabled={wordAudio === "loading"} onClick={() => void speakWord(glossaryWord.word.ar)}>
+          {wordAudio === "loading" ? <LoaderCircle size={16} className="quran-state-spinner" /> : <Volume2 size={16} />}{wordAudio === "loading" ? "Cargando…" : wordAudio === "error" ? "Reintentar" : "Pronunciación"}
+        </button>
+        <button type="button" className={"boton boton--texto" + (glossarySaved ? " guardada" : "")} aria-pressed={glossarySaved} onClick={() => toggleGlossarySave(glossaryWord.word.id)}>
+          <Star size={16} fill={glossarySaved ? "currentColor" : "none"} />{glossarySaved ? "Guardada en mis tarjetas" : "Guardar para repasar"}
+        </button>
+      </div>
+    </section>
+    : barOpen && arabicOnly ? <section className="quran-capa quran-capa-aleya" aria-label={`Aleya ${position.sura}:${position.aya}`}>
+      <div className="quran-fila52">
+        {!(switchTo && same(switchTo, position)) && <span className="quran-capa-ref">{position.sura}:{position.aya}</span>}
+        {actions(position)}
+        <button className="quran-capa-cerrar" aria-label="Cerrar las acciones de la aleya" title="Cerrar" onClick={() => setBarOpen(false)}><X size={20} /></button>
+      </div>
+    </section>
+    : session.kind !== "none" ? <MiniPlayer audio={{ ...audio, command: listen }} onLocate={locate} optionsOpen={!!optionsAnchor} optionsRef={miniOptionsButton}
+      onOptions={() => optionsAnchor ? closeOptions(false) : openOptions(miniOptionsButton.current)} onDismiss={audio.clearError} />
+    : null;
+  // Pastilla flotante: «Seguir la recitación» > «Ir al punto» (solo sin sesión y con el punto fuera de la vista). Nunca dos.
+  const pointPill = !recitedAya && session.kind === "none" && !!state.last && !pointVisible;
 
   const jumpMatch = /^(\d{1,3})\s*[:.\s]\s*(\d{1,3})$/.exec(filter.trim());
   const jumpSura = jumpMatch ? SURAS[Number(jumpMatch[1]) - 1] : undefined;
@@ -524,11 +658,10 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
   </div> : null;
 
   const sizes = { "--quran-ar-size": `${preferences.arabic_size}px`, "--quran-es-size": `${preferences.translation_size}px` } as CSSProperties;
-  return <div className={"quran-reader" + (preferences.show_translation ? "" : " solo-arabe")} ref={reader} style={sizes}>
+  return <div className={"quran-reader" + (arabicOnly ? " solo-arabe" : "")} ref={reader} style={sizes}>
     {topbarSlot ? createPortal(bar, topbarSlot) : bar}
     <div className="quran-flotante">
       <p role="status" aria-live="polite" className={"quran-status" + (message?.error ? " error" : "")}>{busy ? "Guardando en el lector…" : message?.text ?? ""}</p>
-      {recitedAya && !follow && <button className="quran-seguir" title="Volver a la aleya que se está recitando y acompañarla" onClick={followRecitation}><Volume2 size={14} />Seguir la recitación<span>{position.sura}:{recitedAya}</span></button>}
     </div>
 
     <header className="quran-cartela">
@@ -540,30 +673,8 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
     </header>
 
     {preferences.show_translation
-      ? <ol className="quran-aleyas" onKeyDown={onKeyNavigate}>{verses.map(v => <AyaBlock key={v.aya} verse={v} current={v.aya === position.aya} marked={isMarked(v)} point={same(state.last, v)} listening={listening(v.aya)} actions={v.aya === position.aya ? actions(v) : null} onSelect={select} onSelectWord={(word, token) => setGlossaryWord({ word, token })} />)}</ol>
-      : <p className="quran-mushaf" dir="rtl" lang="ar" onKeyDown={onKeyNavigate}>{verses.map(v => <Fragment key={v.aya}><AyaInline verse={v} current={v.aya === position.aya} marked={isMarked(v)} point={same(state.last, v)} listening={listening(v.aya)} onSelect={select} />{" "}</Fragment>)}</p>}
-
-    {glossaryWord && (
-      <div className="quran-word-glossary" role="dialog" aria-label="Vocabulario de la palabra">
-        <div className="quran-word-glossary-head">
-          <div>
-            <span className="quran-word-glossary-ar" lang="ar" dir="rtl">{glossaryWord.token}</span>
-            <span className="quran-word-glossary-tr">{glossaryWord.word.tr}</span>
-          </div>
-          <button type="button" className="quran-icon" aria-label="Cerrar ficha" onClick={() => setGlossaryWord(null)}><X size={16} /></button>
-        </div>
-        <p className="quran-word-glossary-es">{glossaryWord.word.es}</p>
-        <p className="nota">Raíz: <b lang="ar">{glossaryWord.word.root}</b> ({glossaryWord.word.rootMeaning}) · {glossaryWord.word.role}</p>
-        <button
-          type="button"
-          className={`secondary-button ${savedArabicIds.includes(glossaryWord.word.id) ? "is-saved" : ""}`}
-          onClick={() => toggleGlossarySave(glossaryWord.word.id)}
-        >
-          <Star size={14} fill={savedArabicIds.includes(glossaryWord.word.id) ? "currentColor" : "none"} />
-          {savedArabicIds.includes(glossaryWord.word.id) ? "Guardada en mis tarjetas" : "Guardar para repasar"}
-        </button>
-      </div>
-    )}
+      ? <ol className="quran-aleyas" onKeyDown={onKeyNavigate}>{verses.map(v => <AyaBlock key={v.aya} verse={v} current={v.aya === position.aya} marked={isMarked(v)} point={same(state.last, v)} listening={listening(v.aya)} pending={pendingAya === v.aya} actions={v.aya === position.aya ? actions(v) : null} onSelect={select} onSelectWord={selectWord} />)}</ol>
+      : <p className="quran-mushaf" dir="rtl" lang="ar" onKeyDown={onKeyNavigate}>{verses.map(v => <Fragment key={v.aya}><AyaInline verse={v} current={barOpen && v.aya === position.aya} marked={isMarked(v)} point={same(state.last, v)} listening={listening(v.aya)} pending={pendingAya === v.aya} onSelect={select} onSelectWord={barOpen && v.aya === position.aya ? selectWord : undefined} />{" "}</Fragment>)}</p>}
 
     <section className="quran-fin-sura" aria-label="Fin de la sura">
       <Ornament />
@@ -571,14 +682,17 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
       <p className="quran-creditos">Árabe: Tanzil Uthmani 1.1. Español: Raúl González Bórnez (es.bornez de Tanzil), uso no comercial. La traducción ayuda a comprender el texto y tiene sus propias interpretaciones. <button className="link-button" onClick={() => openPanel("fuentes")}>Fuentes y condiciones</button></p>
     </section>
 
-    {!preferences.show_translation && <div className="quran-contexto">
-      <span className="quran-contexto-ref">{position.sura}:{position.aya}</span>
-      {actions(position)}
-    </div>}
+    <div className="quran-pastillas">
+      {recitedAya && !follow ? <button className="quran-pastilla" title="Volver a la aleya que se está recitando y acompañarla" onClick={followRecitation}><Volume2 size={15} />Seguir la recitación<span>{position.sura}:{recitedAya}</span></button>
+        : pointPill ? <button className="quran-pastilla" disabled={busy} title={`Volver al punto de lectura: ${positionLabel(state.last!)}`} onClick={() => go(state.last!)}><MapPin size={15} />{state.last!.sura === sura.number ? "Ir al punto" : "Retomar"}<span>{state.last!.sura}:{state.last!.aya}</span></button>
+        : null}
+    </div>
 
-    {audioAvailable && <QuranAudio audio={{ ...audio, command: listen }} position={position} onLocate={locate} />}
+    {bottomSlot ? (capa && createPortal(capa, bottomSlot)) : capa}
 
     {reading && <ReadingPanel value={preferences} sample={corpus.suras[111].slice(1, 3)} anchor={readingButton.current} status={readingStatus} onChange={changePreferences} onClose={closeReading} />}
+
+    {audioAvailable && optionsAnchor && <RecitationOptions audio={{ ...audio, command: listen }} sura={position.sura} anchor={optionsAnchor} editor={listenEditor} setEditor={setListenEditor} onClose={closeOptions} />}
 
     {focusMode && <button ref={exitFocusButton} className="quran-salir-enfoque" onClick={exitFocus}>Salir del enfoque <kbd>Esc</kbd></button>}
 
