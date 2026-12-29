@@ -342,12 +342,25 @@ export function notaMujer(escuela: Escuela, paso: Paso, rezo: Rezo): Caso | null
 
 export interface TextoFormula { ar: string; tr: string; es: string; fuente: string; reviso: string }
 let cargando: Promise<Record<string, TextoFormula>> | null = null;
-/** Solo trae las fórmulas transcritas y revisadas; las demás se muestran como pendientes. */
+/** Solo trae las fórmulas transcritas y revisadas; las demás se muestran como pendientes.
+ *  Estados para quien llama: resuelve con `{}` solo si el archivo se leyó y no tiene fórmulas
+ *  revisadas (la guía está «en preparación»); rechaza si el archivo no se pudo leer o interpretar
+ *  (recurso faltante, JSON inválido), para que la interfaz muestre el error con «Reintentar» en
+ *  vez de confundirlo con «en preparación». Un rechazo no queda en caché: reintentar vuelve a leer. */
 export function cargarFormulas(): Promise<Record<string, TextoFormula>> {
   // En desarrollo se relee cada vez: lo que se pasa de la planilla se ve al volver a abrir la guía.
-  if (!cargando || import.meta.env.DEV) cargando = fetch("/rezo/formulas.json")
-    .then(r => (r.ok ? r.json() : { formulas: {} }))
-    .then((d: { formulas?: Record<string, TextoFormula> }) => d.formulas ?? {})
-    .catch(() => ({}));
+  if (!cargando || import.meta.env.DEV) {
+    const pedido: Promise<Record<string, TextoFormula>> = fetch("/rezo/formulas.json")
+      .then(r => {
+        if (!r.ok) throw new Error(`no se encontró el archivo de fórmulas (HTTP ${r.status})`);
+        return r.json();
+      })
+      .then((d: { formulas?: Record<string, TextoFormula> }) => d?.formulas ?? {})
+      .catch(error => {
+        if (cargando === pedido) cargando = null;
+        throw error;
+      });
+    cargando = pedido;
+  }
   return cargando;
 }

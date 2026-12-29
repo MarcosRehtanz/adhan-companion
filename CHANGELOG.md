@@ -8,10 +8,28 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### Añadido
+- **Lector del Qur’an:** en «Solo árabe» la traducción ya no aparece; la aleya tocada muestra una barra compacta con su referencia y sus acciones.
+- **Escucha consciente:** con una recitación en curso, escuchar otra aleya pide confirmación; la aleya que suena ofrece Pausar/Reanudar. «Escuchar aleya» de Árabe coránico también pregunta antes de cortar la recitación.
+- **Opción «Al escuchar»:** toda la sura o solo la aleya elegida (escritorio y Android).
+
+### Corregido
+- Ícono de Android con el logo de Adhani (seguía la luna creciente anterior).
+- Un Asr o Isha marcado «unido» ya no se desmarca al llegar su horario; marcar pide el estado explícito y una vista atrasada no invierte la marca.
+- El sync ya no puede subir un registro vacío si el local no se puede leer; resolver un conflicto no pisa cambios hechos mientras esperaba.
+- Rezos después de medianoche (latitudes altas): próximo rezo, marcado y Adhan correctos; horarios sin «HH:60».
+- La pausa ya no registra rezos como «perdidos» al recalcular.
+- Un sync en segundo plano ya no borra una edición abierta de la configuración.
+- Estados de interfaz: pausa, avisos de Android, respaldo de Google, registro, actualizaciones, guía y Árabe coránico (consulta, error y reintento explícitos).
+- Modo Ramadán en Android: los avisos de imsak/iftar se muestran como solo de escritorio.
+
+### Seguridad
+- CSP activa en el WebView; nombre de muecín validado; el `.deb` se verifica de nuevo dentro del paso con privilegios y la AppImage se verifica contra `SHA256SUMS`.
+- El refresh token de Google queda excluido de los respaldos de Android.
+- Actions de CI fijadas por SHA y Dependabot para mantenerlas.
+
 ### En desarrollo
-- Modo Ramadán (cálculo de Imsak e Iftar, ajustes litúrgicos).
 - Conexión MQTT con el nodo de hardware ESP32.
-- Soporte extendido para macOS e iOS.
 
 ---
 

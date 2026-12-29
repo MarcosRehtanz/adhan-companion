@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { NumberInput } from "./NumberInput";
 
 export interface RamadanConfig {
@@ -14,8 +16,37 @@ export const DEFAULT_RAMADAN: RamadanConfig = {
   iftar_alert: true,
 };
 
+/**
+ * Los avisos de Imsak y la mención del Iftar solo existen en el scheduler de escritorio
+ * (`scheduler.rs`, `#[cfg(desktop)]`); Android no los programa. Estados de la plataforma:
+ * - `android` llega por props → se usa tal cual.
+ * - Sin prop → se consulta `runtime_info` una vez: mientras se consulta («consultando») o si la
+ *   consulta falla («desconocida»), los checkboxes se muestran deshabilitados (no ofrecer algo que
+ *   quizá no funcione);
+ *   confirmado escritorio → editables; confirmado Android → deshabilitados con la nota.
+ * Los valores guardados de `imsak_alert`/`iftar_alert` no se tocan: viajan por el sync y siguen
+ * valiendo en la computadora.
+ */
+type Plataforma = "consultando" | "android" | "escritorio" | "desconocida";
+
+function usePlataforma(android?: boolean): Plataforma {
+  const [consultada, setConsultada] = useState<Plataforma>("consultando");
+  useEffect(() => {
+    if (android !== undefined) return;
+    let active = true;
+    invoke<{ platform: string }>("runtime_info")
+      .then(info => { if (active) setConsultada(info.platform === "android" ? "android" : "escritorio"); })
+      .catch(() => { if (active) setConsultada("desconocida"); });
+    return () => { active = false; };
+  }, [android]);
+  return android === undefined ? consultada : android ? "android" : "escritorio";
+}
+
+const SOLO_ESCRITORIO = "Disponible solo en la computadora por ahora.";
+
 export function RamadanSettings({
   value,
+  android,
   disabled = false,
   editing,
   onEdit,
@@ -23,6 +54,8 @@ export function RamadanSettings({
   onChange,
 }: {
   value?: RamadanConfig;
+  /** Plataforma, si el contenedor ya la conoce; si no, el componente la consulta. */
+  android?: boolean;
   disabled?: boolean;
   editing: boolean;
   onEdit: () => void;
@@ -30,6 +63,10 @@ export function RamadanSettings({
   onChange: (value: RamadanConfig) => void;
 }) {
   const current = value ?? DEFAULT_RAMADAN;
+  const plataforma = usePlataforma(android);
+  const esAndroid = plataforma === "android";
+  // Avisos de Imsak/Iftar editables solo con escritorio confirmado.
+  const avisosDisponibles = plataforma === "escritorio";
 
   return (
     <section className="panel setting-panel">
@@ -86,6 +123,7 @@ export function RamadanSettings({
                   <input
                     type="checkbox"
                     checked={current.imsak_alert}
+                    disabled={!avisosDisponibles}
                     onChange={(e) => onChange({ ...current, imsak_alert: e.target.checked })}
                   />
                   Avisar con notificación en el horario de Imsak
@@ -95,10 +133,14 @@ export function RamadanSettings({
                   <input
                     type="checkbox"
                     checked={current.iftar_alert}
+                    disabled={!avisosDisponibles}
                     onChange={(e) => onChange({ ...current, iftar_alert: e.target.checked })}
                   />
                   Mencionar el Iftar en la notificación de Maghrib
                 </label>
+                {esAndroid && <p className="nota">{SOLO_ESCRITORIO} En este teléfono el modo Ramadán muestra los horarios del ayuno, sin avisos de Imsak ni de Iftar.</p>}
+                {plataforma === "consultando" && <p className="nota" role="status">Consultando si este dispositivo admite los avisos de Ramadán…</p>}
+                {plataforma === "desconocida" && <p className="nota" role="alert">No se pudo confirmar la plataforma; los avisos de Imsak e Iftar quedan sin cambios.</p>}
               </div>
             </>
           )}
@@ -121,11 +163,11 @@ export function RamadanSettings({
           </div>
           <div>
             <span>Aviso de Imsak</span>
-            <b>{current.enabled ? (current.imsak_alert ? "Activado" : "Silenciado") : "—"}</b>
+            <b>{!current.enabled ? "—" : esAndroid ? "Solo en la computadora" : current.imsak_alert ? "Activado" : "Silenciado"}</b>
           </div>
           <div>
             <span>Aviso de Iftar</span>
-            <b>{current.enabled ? (current.iftar_alert ? "Al Maghrib" : "Silenciado") : "—"}</b>
+            <b>{!current.enabled ? "—" : esAndroid ? "Solo en la computadora" : current.iftar_alert ? "Al Maghrib" : "Silenciado"}</b>
           </div>
         </div>
       )}

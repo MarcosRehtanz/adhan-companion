@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
   BookOpen,
@@ -29,6 +29,7 @@ import {
   saveArabicProgress,
   type ArabicProgress,
 } from "../lib/arabic";
+import type { AudioState } from "../lib/quran-audio-state";
 
 /**
  * Estados y transiciones del módulo «Árabe coránico»:
@@ -38,18 +39,38 @@ import {
  *   1. `"hoy"` (Palabra de hoy): muestra métricas reales, la palabra determinista del día, aleya de ejemplo y acciones de guardar/escuchar/abrir en el Corán.
  *   2. `"ruta"` (Ruta de estudio): niveles progresivos (Nivel 0 Alfabeto/Harakat, Nivel 1 Salat, Nivel 2 Frecuentes, Nivel 3 Gramática). Cada nivel despliega su contenido y permite marcar dominio o guardar para repasar.
  *   3. `"repaso"` (Flashcards): mazo filtrable (todas, salat, frecuentes, guardadas). Maneja estado vacío explícito si «Guardadas» no tiene tarjetas; tarjeta frente/dorso; autoevaluación («Aún no» reencola al final de la sesión, «Con ayuda» avanza sin marcar dominio, «¡Sí, la sé!» registra dominio y racha); y estado de sesión completada.
+ * - Guardado del progreso: si `saveArabicProgress` no confirma la escritura, el cambio queda en
+ *   memoria (los botones siguen diciendo «Guardada»/«Aprendida») y se muestra un aviso con
+ *   «Reintentar»; el aviso se retira cuando una escritura posterior se confirma.
+ * - «Escuchar aleya» de la palabra del día (`ayahAudio`), solo si el core declara `quran_audio`
+ *   (`runtime_info`, o la prop `audioAvailable` si el padre ya lo sabe):
+ *   `idle` → `checking` (consulta `quran_audio_status`) → `confirm` si hay una recitación del
+ *   lector sonando, en pausa o cargando en otra aleya (no se corta sin confirmar) → `loading`
+ *   mientras el core arranca `play_single` y la fase sea `loading` → `idle`.
+ *   Un fallo de consulta, de arranque o una fase `error` del core vuelve a `idle` con el mensaje.
+ *   Mientras la plataforma es desconocida o no tiene audio, el botón no se muestra.
  */
 
 type TabId = "hoy" | "ruta" | "repaso";
 type DeckFilter = "all" | "salat" | "frecuente" | "saved";
 type LevelId = "alphabet" | WordCategory;
 
+type AyahAudio =
+  | { kind: "idle" }
+  | { kind: "checking" }
+  | { kind: "confirm"; current: { sura: number; aya: number } }
+  | { kind: "loading" };
+
+const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+
 export interface ArabicLearningProps {
   initialTab?: TabId;
+  /** Si el padre ya sabe si hay audio del Qur'an; si falta, se consulta `runtime_info`. */
+  audioAvailable?: boolean;
   onOpenAyah?: (sura: number, aya: number) => void;
 }
 
-export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearningProps) {
+export function ArabicLearning({ initialTab = "hoy", onOpenAyah, audioAvailable }: ArabicLearningProps) {
   const [tab, setTab] = useState<TabId>(initialTab);
   const [progress, setProgress] = useState<ArabicProgress>(() => loadArabicProgress());
   const [speechNotice, setSpeechNotice] = useState("");
@@ -66,9 +87,31 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
   const [sessionDone, setSessionDone] = useState(0);
   const [flipped, setFlipped] = useState(false);
 
+  // null = sin fallos; texto = el último guardado no se confirmó
+  const [saveError, setSaveError] = useState<string | null>(null);
   useEffect(() => {
-    saveArabicProgress(progress);
+    setSaveError(saveArabicProgress(progress)
+      ? null
+      : "No se pudo guardar tu progreso en este dispositivo. Los cambios se ven acá, pero se perderán al cerrar la app.");
   }, [progress]);
+  function retrySave() {
+    setSaveError(saveArabicProgress(progress) ? null : "Sigue sin poder guardarse el progreso en este dispositivo.");
+  }
+
+  // Disponibilidad del audio del Qur'an: null = consultando (el botón no se muestra)
+  const [quranAudio, setQuranAudio] = useState<boolean | null>(audioAvailable ?? null);
+  useEffect(() => {
+    if (audioAvailable !== undefined) { setQuranAudio(audioAvailable); return; }
+    let active = true;
+    invoke<{ quran_audio?: boolean }>("runtime_info")
+      .then((info) => { if (active) setQuranAudio(info.quran_audio === true); })
+      .catch(() => { if (active) setQuranAudio(false); });
+    return () => { active = false; };
+  }, [audioAvailable]);
+  const [ayahAudio, setAyahAudio] = useState<AyahAudio>({ kind: "idle" });
+  const [ayahAudioError, setAyahAudioError] = useState("");
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   const wod = useMemo(() => getWordOfTheDay(), []);
 
@@ -139,6 +182,48 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
       setSpeechNotice("Error al reproducir el audio.");
     } finally {
       setPlayingAudio(null);
+    }
+  }
+
+  /** Pide escuchar la aleya de ejemplo; si una recitación del lector está activa, pide confirmación. */
+  async function requestAyah(sura: number, aya: number) {
+    if (ayahAudio.kind !== "idle") return;
+    setAyahAudioError("");
+    setAyahAudio({ kind: "checking" });
+    try {
+      const st = await invoke<AudioState>("quran_audio_status", { sura });
+      if (!mounted.current) return;
+      const busy = st.position && ["playing", "paused", "loading"].includes(st.phase);
+      if (busy && st.position && !(st.position.sura === sura && st.position.aya === aya)) {
+        setAyahAudio({ kind: "confirm", current: st.position });
+        return;
+      }
+    } catch (e) {
+      if (!mounted.current) return;
+      setAyahAudio({ kind: "idle" });
+      setAyahAudioError(`No se pudo consultar el audio del Qur’an: ${String(e)}`);
+      return;
+    }
+    await playAyah(sura, aya);
+  }
+
+  /** Arranca `play_single` y mantiene «Cargando…» hasta que el core deja la fase `loading`. */
+  async function playAyah(sura: number, aya: number) {
+    setAyahAudioError("");
+    setAyahAudio({ kind: "loading" });
+    try {
+      await invoke("quran_audio_control", { action: "play_single", sura, aya });
+      for (let i = 0; i < 30 && mounted.current; i++) {
+        const st = await invoke<AudioState>("quran_audio_status", { sura });
+        const ours = st.position?.sura === sura && st.position?.aya === aya;
+        if (st.phase === "error") throw new Error(st.error || "No se pudo reproducir la aleya.");
+        if (!ours || st.phase !== "loading") break;
+        await sleep(500);
+      }
+    } catch (e) {
+      if (mounted.current) setAyahAudioError(`No se pudo reproducir la aleya: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      if (mounted.current) setAyahAudio({ kind: "idle" });
     }
   }
 
@@ -237,6 +322,13 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
         </button>
       </div>
 
+      {saveError && (
+        <div className="aviso-inline" role="alert">
+          <span>{saveError}</span>
+          <button type="button" className="link-button" onClick={retrySave}>Reintentar</button>
+        </div>
+      )}
+
       {speechNotice && (
         <div className="aviso-inline" role="status">
           <span>{speechNotice}</span>
@@ -286,14 +378,43 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
                 <p className="arabic-ayah-es">
                   «{wod.word.ayah.es}» ({wod.word.ayah.sura}:{wod.word.ayah.aya})
                 </p>
+                {ayahAudio.kind === "confirm" && (
+                  <div className="aviso-inline" role="group" aria-label="Confirmar cambio de recitación">
+                    <span>
+                      ¿Detener la recitación de {ayahAudio.current.sura}:{ayahAudio.current.aya} y escuchar esta aleya?
+                    </span>
+                    <button type="button" className="link-button" autoFocus onClick={() => setAyahAudio({ kind: "idle" })}>
+                      Seguir escuchando
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={() => void playAyah(wod.word.ayah!.sura, wod.word.ayah!.aya)}
+                    >
+                      Escuchar esta aleya
+                    </button>
+                  </div>
+                )}
+                {ayahAudioError && (
+                  <div className="aviso-inline" role="alert">
+                    <span>{ayahAudioError}</span>
+                    <button type="button" className="link-button" onClick={() => setAyahAudioError("")}>Cerrar</button>
+                  </div>
+                )}
                 <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "8px" }}>
-                  <button
-                    type="button"
-                    className="link-button arabic-open-ayah"
-                    onClick={() => void invoke("quran_audio_control", { action: "play_single", sura: wod.word.ayah!.sura, aya: wod.word.ayah!.aya })}
-                  >
-                    <Volume2 size={13} /> Escuchar aleya
-                  </button>
+                  {quranAudio && (
+                    <button
+                      type="button"
+                      className="link-button arabic-open-ayah"
+                      disabled={ayahAudio.kind !== "idle"}
+                      onClick={() => void requestAyah(wod.word.ayah!.sura, wod.word.ayah!.aya)}
+                    >
+                      {ayahAudio.kind === "loading" || ayahAudio.kind === "checking"
+                        ? <LoaderCircle size={13} className="quran-state-spinner" />
+                        : <Volume2 size={13} />}
+                      {ayahAudio.kind === "loading" ? " Cargando…" : ayahAudio.kind === "checking" ? " Consultando…" : " Escuchar aleya"}
+                    </button>
+                  )}
                   {onOpenAyah && (
                     <button
                       type="button"

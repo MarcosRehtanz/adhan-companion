@@ -1,0 +1,7 @@
+# Mantiene al día las actions fijadas por SHA (el comentario indica la versión).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

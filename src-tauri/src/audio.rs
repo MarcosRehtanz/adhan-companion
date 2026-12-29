@@ -66,7 +66,11 @@ type MediaSrc = Box<dyn SeekableSend>;
 /// (la regla del QoS del spec: nunca queda sin adhan por un config roto).
 fn fuente_de(nombre: Option<&str>) -> MediaSrc {
     if let Some(nombre) = nombre.map(nombre_norm) {
-        if !nombre.is_empty() && !nombre.eq_ignore_ascii_case("default") {
+        // Solo un nombre de archivo simple: sin separadores ni `..`, nada fuera de las carpetas de muecines.
+        let simple = nombre.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | ' ' | '.')) && !nombre.contains("..");
+        if !simple {
+            crate::log!("[audio] nombre de muecín inválido; uso default");
+        } else if !nombre.is_empty() && !nombre.eq_ignore_ascii_case("default") {
             let file_name = format!("{nombre}.wav");
             for dir in dirs() {
                 let path = dir.join(&file_name);

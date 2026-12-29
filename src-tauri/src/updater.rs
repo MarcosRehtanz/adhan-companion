@@ -246,7 +246,16 @@ fn instalar_inner() -> Result<(), String> {
         .map_err(|e| format!("no pude resolver la ruta de la AppImage: {e}"))?;
     let tmp = appimage.with_file_name(format!(".adhan-update-{}.AppImage", std::process::id()));
     let _ = std::fs::remove_file(&tmp);
-    descargar(&appimage_url, &tmp, MAX_DESCARGA)?;
+    // Igual que .deb y Windows: la AppImage nueva se verifica contra SHA256SUMS antes de reemplazar la actual.
+    let sumas = info
+        .checksums
+        .ok_or("el release no publica SHA256SUMS para verificar la AppImage")?;
+    let (verificada, _) = descargar_verificado(&appimage_url, &sumas)?;
+    let copia = std::fs::copy(&verificada, &tmp).map_err(|e| format!("copiar la AppImage verificada: {e}"));
+    if let Some(carpeta) = verificada.parent() {
+        let _ = std::fs::remove_dir_all(carpeta);
+    }
+    copia?;
 
     std::fs::set_permissions(&tmp, {
         #[cfg(unix)]
@@ -306,7 +315,7 @@ fn instalar_windows() -> Result<(), String> {
     let sumas = info
         .checksums
         .ok_or("el release no publica SHA256SUMS para verificar el instalador")?;
-    let instalador = descargar_verificado(&url, &sumas)?;
+    let (instalador, _) = descargar_verificado(&url, &sumas)?;
     log!("updater: v{} verificada — ejecutando el instalador", info.version);
     std::process::Command::new(&instalador)
         .args(["/P", "/UPDATE", "/R"])
@@ -332,10 +341,19 @@ fn instalar_deb() -> Result<(), String> {
     let sumas = info
         .checksums
         .ok_or("el release no publica SHA256SUMS para verificar el paquete")?;
-    let paquete = descargar_verificado(&url, &sumas)?;
+    let (paquete, sha) = descargar_verificado(&url, &sumas)?;
+    // Ya como root: copia el paquete a una carpeta temporal propia de root y vuelve a comprobar el SHA-256 ahí,
+    // así ningún proceso del usuario puede cambiarlo entre la verificación y `apt-get`.
+    const ELEVADO: &str = r#"set -eu
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+cp -- "$1" "$d/adhani.deb"
+printf '%s  %s\n' "$2" "$d/adhani.deb" | sha256sum -c --quiet || exit 3
+/usr/bin/apt-get install -y "$d/adhani.deb""#;
     let salida = Command::new("pkexec")
-        .args(["/usr/bin/apt-get", "install", "-y"])
+        .args(["/bin/sh", "-c", ELEVADO, "sh"])
         .arg(&paquete)
+        .arg(&sha)
         .stdin(Stdio::null())
         .output()
         .map_err(|e| format!("pkexec no disponible: {e}"));
@@ -346,6 +364,7 @@ fn instalar_deb() -> Result<(), String> {
     match salida.status.code() {
         Some(0) => {}
         Some(126) => return Err("Se canceló la autorización; la versión instalada no cambió.".into()),
+        Some(3) => return Err("El paquete cambió después de verificarlo; no se instaló.".into()),
         Some(127) => {
             return Err("No se pudo autorizar la instalación (contraseña incorrecta o sin ventana de autenticación del escritorio). \
                         Podés instalar el .deb desde GitHub Releases."
@@ -377,7 +396,8 @@ fn instalar_deb() -> Result<(), String> {
 /// Devuelve la ruta del archivo verificado, en una carpeta propia que se vacía
 /// en cada intento.
 #[cfg(any(target_os = "linux", target_os = "windows"))]
-fn descargar_verificado(url: &str, sumas: &str) -> Result<std::path::PathBuf, String> {
+/// Devuelve la ruta y el SHA-256 esperado (para que el paso elevado vuelva a comprobarlo).
+fn descargar_verificado(url: &str, sumas: &str) -> Result<(std::path::PathBuf, String), String> {
     use sha2::{Digest, Sha256};
     let nombre = url
         .rsplit('/')
@@ -413,7 +433,7 @@ fn descargar_verificado(url: &str, sumas: &str) -> Result<std::path::PathBuf, St
         let _ = std::fs::remove_dir_all(&carpeta);
         return Err("El paquete descargado no coincide con su SHA-256; no se instaló.".into());
     }
-    Ok(archivo)
+    Ok((archivo, esperado))
 }
 
 /// Carpeta de descargas del actualizador: caché del usuario en Linux (no la

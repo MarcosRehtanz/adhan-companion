@@ -1,6 +1,7 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
+import { listen as listenEvent } from "@tauri-apps/api/event";
 import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, MapPin, Maximize, Pause, Play, Star, Volume2, X } from "lucide-react";
 import { arabicDigits, loadQuran, positionLabel, SURAS, type Corpus, type Position, type ReaderAction, type ReaderState, type Verse } from "../lib/quran";
 import { findArabicWordForToken, loadArabicProgress, saveArabicProgress } from "../lib/arabic";
@@ -196,6 +197,35 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
     return () => { active = false; };
   }, [attempt]);
 
+  /**
+   * Sincronización con Google mientras el lector está abierto: el core emite `sync_aplicado` cuando adoptó
+   * marcadores, punto de lectura o preferencias de otro equipo. Estados:
+   * - sin guardado en curso → se vuelve a consultar `get_quran_reader` y se reemplaza el estado confirmado;
+   *   la aleya en pantalla no se mueve (solo cambian las marcas y el punto de lectura que se ven);
+   * - guardado en curso (`saving`) → la relectura queda pendiente y se hace al terminar ese guardado, para no
+   *   pisar con una respuesta vieja lo que el core está por confirmar;
+   * - la consulta falla → se conserva la vista anterior (sigue siendo lo último confirmado) y se avisa.
+   * Una respuesta que llega con un guardado ya iniciado se descarta: la relectura posterior la reemplaza.
+   * Las preferencias que se están ajustando en «Lectura» (`live`) siguen mandando en la vista hasta confirmarse.
+   */
+  const syncPending = useRef(false);
+  const mounted = useRef(true);
+  const reloadFromSync = useCallback(() => {
+    if (saving.current) { syncPending.current = true; return; }
+    syncPending.current = false;
+    invoke<ReaderState>("get_quran_reader").then(saved => {
+      if (!mounted.current) return;
+      if (saving.current) { syncPending.current = true; return; }
+      // Antes de la carga inicial no hay vista que actualizar: esa carga ya trae lo sincronizado.
+      setState(prev => prev ? saved : prev);
+    }).catch(e => { if (mounted.current) setMessage({ text: `No se pudieron leer los cambios sincronizados: ${e}`, error: true }); });
+  }, []);
+  useEffect(() => {
+    mounted.current = true;
+    const un = listenEvent("sync_aplicado", () => reloadFromSync());
+    return () => { mounted.current = false; void un.then(f => f()).catch(() => {}); };
+  }, [reloadFromSync]);
+
   useEffect(() => {
     if (initialPosition && corpus) {
       scrollTarget.current = { aya: initialPosition.aya, top: initialPosition.aya === 1 };
@@ -209,7 +239,8 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
     const prev = loadArabicProgress();
     const exists = prev.savedIds.includes(wordId);
     const nextIds = exists ? prev.savedIds.filter(id => id !== wordId) : [...prev.savedIds, wordId];
-    saveArabicProgress({ ...prev, savedIds: nextIds });
+    // Solo se muestra «Guardada» si quedó persistida; si no, se avisa y la ficha conserva el estado anterior.
+    if (!saveArabicProgress({ ...prev, savedIds: nextIds })) { setMessage({ text: "No se pudo guardar la palabra en tus tarjetas.", error: true }); return; }
     setSavedArabicIds(nextIds);
   }
 
@@ -342,7 +373,7 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
       setMessage({ text: action.kind === "bookmark" ? "Marcadores actualizados." : "Punto de lectura guardado." });
       return true;
     } catch (e) { setMessage({ text: `No se pudo guardar: ${e}`, error: true }); return false; }
-    finally { saving.current = false; setBusy(false); }
+    finally { saving.current = false; setBusy(false); if (syncPending.current) reloadFromSync(); }
   }
 
   /** Guarda las preferencias en orden. Si falla, la vista vuelve a lo que confirmó el core. */

@@ -25,7 +25,7 @@ Descargá el instalador de Windows x64 (`*-setup.exe`) desde [GitHub Releases](h
 
 ## Publicar una release
 
-GitHub Actions comprueba las versiones y las notas, ejecuta los tests del core en Ubuntu y Windows y compila los instaladores. Solo publica después de completar Linux, Windows y ambas arquitecturas Android: `.deb`, `.AppImage`, `*-setup.exe`, dos APK release firmados, `android-update.json` y `SHA256SUMS` en el mismo release.
+GitHub Actions comprueba las versiones y las notas, ejecuta los tests del core en Ubuntu y Windows y compila los instaladores. Solo publica después de completar Linux, Windows y ambas arquitecturas Android: `.deb`, `.AppImage`, `*-setup.exe`, tres APK release firmados (ARM64, ARMv7 y universal), `android-update.json` y `SHA256SUMS` en el mismo release.
 
 La ejecución manual (`workflow_dispatch`) permite validar los builds y descargar los artefactos sin publicar. El tag `vX.Y.Z` activa la publicación. Los pasos para preparar, validar y publicar están en [Publicar una release](docs/publicar-release.md).
 
@@ -36,6 +36,7 @@ La ejecución manual (`workflow_dispatch`) permite validar los builds y descarga
 - **Preaviso + adhan real** con volumen propio; confirmás "ya recé" desde el tray o silenciás.
 - **Adhan por rezo**: cada oración tiene una asignación fija de la colección Doha (Public Domain Mark 1.0), instalada con el `.deb`; se pueden añadir archivos WAV en la carpeta de usuario.
 - **Seguimiento con calendario**: marcá los rezos del día (o de días pasados), registro append-only en `registro.jsonl`.
+- **Modo Ramadán**: horarios de imsak e iftar en Hoy, con aviso de fin del suhur en la computadora (en Android, por ahora, sin aviso).
 - Config: ubicación (sugerencia por IP con cadena de 3 proveedores), método (MWL/ISNA/Egypt/…), madhab, offsets, audio por rezo.
 - 24/7 real: autostart, single-instance, recálculo a medianoche y al reanudar del sleep.
 
@@ -141,7 +142,7 @@ El lector se [revisó en la app nativa de Linux](docs/revision-lector-quran.md).
 
 ### Android
 
-Descargá el APK **Universal** (`android-universal.apk`, compatible con teléfonos de 64 y 32 bits) desde el [release oficial](https://github.com/MarcosRehtanz/adhan-companion/releases/latest); también se publican los APK separados (**ARM64** de 64 bits y **ARMv7** de 32 bits para modelos como Moto E14 o J7). Requiere Android 7.0/API 24 o superior. Instalalo sobre la app existente, sin desinstalar ni borrar datos. El nombre visible es Adhan Companion; conserva el identificador técnico y la firma anteriores para preservar los datos y la compatibilidad de actualización.
+Descargá el APK **Universal** (`android-universal.apk`, compatible con teléfonos de 64 y 32 bits) desde el [release oficial](https://github.com/MarcosRehtanz/adhan-companion/releases/latest); también se publican los APK separados (**ARM64** de 64 bits y **ARMv7** de 32 bits para modelos como Moto E14 o J7). Requiere Android 7.0/API 24 o superior. Instalalo sobre la app existente, sin desinstalar ni borrar datos. El nombre visible es Adhani; conserva el identificador técnico y la firma anteriores para preservar los datos y la compatibilidad de actualización.
 
 **Configuración → Actualizaciones** busca, descarga y verifica el APK antes de abrir el instalador de Android; la instalación necesita confirmación del usuario. La compilación 10018 recibe el release mediante una prerelease puente compatible con su actualizador anterior. **Adhan, tonos y preavisos** usan alarmas y audio nativos, con activación y permisos. El J7/Android 8.1 comprobó la compilación anterior con pantalla apagada y ahorro de batería; no generalizar ese resultado a todos los dispositivos ni a este nuevo APK sin probarlo. El lector escrito del Qur’an está incluido; su recitación en Android sigue pendiente. Ver [detalles Android](docs/android-experimental.md).
 

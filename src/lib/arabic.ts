@@ -43,11 +43,19 @@ export function loadArabicProgress(): ArabicProgress {
   }
 }
 
-export function saveArabicProgress(progress: ArabicProgress): void {
+/**
+ * Persiste el progreso en `localStorage`. Devuelve `true` solo si la escritura
+ * se confirmó; `false` si el almacenamiento no está disponible o está lleno
+ * (cuota, modo privado). No lanza: los llamadores que no miran el resultado
+ * siguen funcionando, y los que muestran «Guardada»/«Aprendida» deben avisar
+ * cuando devuelve `false`, porque el cambio queda solo en memoria.
+ */
+export function saveArabicProgress(progress: ArabicProgress): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    return true;
   } catch {
-    // Ignora si el almacenamiento no está disponible.
+    return false;
   }
 }
 

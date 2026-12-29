@@ -24,6 +24,9 @@ export function Today({ schedule, scheduleError, onRetry, qibla, qiblaError, and
   onOpen: (page: "avisos" | "qibla" | "registro" | "ramadan" | "arabe") => void; onMarked: () => void; onGuia?: (prayer: string) => void;
 }) {
   const [alerts, setAlerts] = useState<AlertStatus | null>(null);
+  // Fallo de la consulta de avisos: no equivale a «todo en orden». Se muestra un aviso
+  // propio (con el mismo enlace a «Adhan y avisos») hasta que una consulta posterior responda.
+  const [alertsError, setAlertsError] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState("");
   const lock = useRef(false);
@@ -32,7 +35,9 @@ export function Today({ schedule, scheduleError, onRetry, qibla, qiblaError, and
   // El aviso aparece solo si falta algo; la consulta se repite al volver a la app.
   useEffect(() => {
     if (!android) return;
-    const query = () => { invoke<AlertStatus>("android_alert_status", { action: "status" }).then(v => { if (mounted.current) setAlerts(v); }).catch(() => {}); };
+    const query = () => { invoke<AlertStatus>("android_alert_status", { action: "status" })
+      .then(v => { if (mounted.current) { setAlerts(v); setAlertsError(""); } })
+      .catch(e => { if (mounted.current) { setAlerts(null); setAlertsError(String(e)); } }); };
     query();
     const onVisible = () => { if (!document.hidden) query(); };
     document.addEventListener("visibilitychange", onVisible);
@@ -44,7 +49,9 @@ export function Today({ schedule, scheduleError, onRetry, qibla, qiblaError, and
   const nextToday = !!next && next.date === schedule?.date;
   const marked = new Set(schedule?.marked ?? []);
   const pendiente = onGuia && schedule && !scheduleError ? rezoPendiente(schedule, now) : null;
-  const notice = !alerts ? null
+  const notice = alertsError
+    ? { title: "No se pudo comprobar los avisos", text: `No sabemos si los rezos van a sonar: ${alertsError}`, btn: "Revisar avisos" }
+    : !alerts ? null
     : !alerts.notifications || !alerts.exact
       ? { title: "Faltan permisos para los avisos", text: "El sistema no permite que suenen los rezos. Concedé los permisos para que no se pierdan.", btn: "Conceder permisos" }
     : !alerts.enabled

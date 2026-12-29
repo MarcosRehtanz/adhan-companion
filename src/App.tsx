@@ -86,6 +86,19 @@ interface Config {
 }
 
 const NARROW = "(max-width: 720px)";
+
+/** `base` con los campos del bloque de edición tomados de `src`. Lo usan Cancelar (restaurar el bloque desde la
+ *  instantánea) y la llegada de un sync durante una edición (conservar el borrador del bloque sobre la config nueva).
+ *  La pausa no es parte del borrador de «adhan»: siempre se conserva la de `base`. */
+function conBloque(block: Exclude<EditBlock, null>, src: Config, base: Config): Config {
+  if (block === "apariencia") return { ...base, appearance: src.appearance ?? DEFAULT_APPEARANCE };
+  if (block === "widgets") return { ...base, widget: src.widget ?? DEFAULT_WIDGET_CONFIG };
+  if (block === "ramadan") return { ...base, ramadan: src.ramadan ?? DEFAULT_RAMADAN };
+  if (block === "ubicacion") return { ...base, city: src.city, lat: src.lat, lon: src.lon, tz: src.tz };
+  if (block === "calendario") return { ...base, calendar: src.calendar };
+  if (block === "calculo") return { ...base, method: src.method, madhab: src.madhab, highLatRule: src.highLatRule, offsets: src.offsets };
+  return { ...base, audio: src.audio, notice: src.notice, follow_up: { ...base.follow_up, reminder: src.follow_up.reminder, minutes: src.follow_up.minutes } };
+}
 // La guía del rezo va en todas las compilaciones desde v0.1.16 (antes, solo en desarrollo).
 const GUIA_REZO = true;
 
@@ -109,7 +122,10 @@ export default function App() {
   // Pedido de la tarjeta de Hoy: abrir la guía con ese rezo. Se descarta al salir de la guía.
   const [guiaPedido, setGuiaPedido] = useState<{ rezo: Rezo; n: number } | null>(null);
   useEffect(() => { if (page !== "guia") setGuiaPedido(null); }, [page]);
+  // Pedido de Árabe: abrir el Qur'an en una aleya. Se descarta al salir del lector, para que volver por la
+  // pestaña abra el punto de lectura y no otra vez esa aleya.
   const [quranPedido, setQuranPedido] = useState<{ sura: number; aya: number; n: number } | null>(null);
+  useEffect(() => { if (page !== "quran") setQuranPedido(null); }, [page]);
   // Las subpantallas de «Más» entran al historial: el botón atrás de Android vuelve a «Más».
   const mobileRef = useRef(mobile);
   mobileRef.current = mobile;
@@ -120,6 +136,11 @@ export default function App() {
   }, []);
   const [editando, setEditando] = useState<EditBlock>(null);
   const [snapshotEdicion, setSnapshotEdicion] = useState<Config | null>(null);
+  // Copias para callbacks estables (evento del sync): qué bloque se edita y desde qué instantánea.
+  const editandoRef = useRef<EditBlock>(null);
+  editandoRef.current = editando;
+  const snapshotRef = useRef<Config | null>(null);
+  snapshotRef.current = snapshotEdicion;
   const [configError, setConfigError] = useState<string | null>(null);
   const [cfg, setCfg] = useState<Config | null>(null);
   const [guardada, setGuardada] = useState<Config | null>(null);
@@ -140,7 +161,10 @@ export default function App() {
   // rachas y stats del registro (v1.2 — refetch en cada movimiento del calendario)
   const [stats, setStats] = useState<Stats | null>(null);
   // actualizaciones (self-updater: GitHub Releases + AppImage)
+  // Versión instalada según el core: "" mientras se consulta; si la consulta falla no se muestra un número fijo
+  // como si fuera confirmado («Versión desconocida»).
   const [verActual, setVerActual] = useState<string>("");
+  const [verError, setVerError] = useState(false);
 
   useAppearance(cfg?.appearance ?? DEFAULT_APPEARANCE);
 
@@ -170,7 +194,7 @@ export default function App() {
     void loadSchedule();
     void loadQibla();
     void loadStats();
-    invoke<string>("version_actual").then(setVerActual).catch(() => {});
+    invoke<string>("version_actual").then(v => { setVerActual(v); setVerError(false); }).catch(() => setVerError(true));
     const un = listen<Schedule>("schedule_changed", (ev) => {
       resourceSequence.current.schedule++; setSchedule(ev.payload); setScheduleError("");
       void loadStats();
@@ -216,8 +240,24 @@ export default function App() {
 
   // Tras una operación del sync (merge de rezos / adopción de config remota):
   // releer config, horarios, qibla y stats — una sola fuente: el core.
+  // Estados de la preferencia al llegar la config nueva:
+  // - sin edición → la vista pasa a la config confirmada (borrador = guardada = core);
+  // - con una edición abierta → `guardada` y la instantánea pasan a la config nueva (Cancelar restaura lo
+  //   confirmado ahora), los demás bloques se actualizan y el borrador del bloque en edición se conserva.
+  //   Si el otro dispositivo cambió ese mismo bloque, se avisa que Guardar lo reemplaza con la edición.
+  // - la lectura falla → se conserva todo como estaba (no se inventa un estado) y se avisa.
   const recargadoDeSync = useCallback(() => {
-    invoke<Config>("get_config").then((c) => { setCfg(c); setGuardada(c); }).catch(() => {});
+    invoke<Config>("get_config").then((c) => {
+      const block = editandoRef.current, snapshot = snapshotRef.current;
+      setGuardada(c);
+      if (!block || !snapshot) { setCfg(c); return; }
+      setSnapshotEdicion(c);
+      setCfg(actual => actual ? conBloque(block, actual, c) : c);
+      const cambioElBloque = JSON.stringify(conBloque(block, snapshot, c)) !== JSON.stringify(c);
+      setStatus({ text: cambioElBloque
+        ? "Llegaron cambios de otro dispositivo en esta sección; al guardar se reemplazan por tu edición."
+        : "Llegaron cambios de otro dispositivo; tu edición se conserva.", kind: "ok" });
+    }).catch((e) => setStatus({ text: `No se pudo leer la configuración sincronizada: ${e}`, kind: "error" }));
     void loadSchedule(); void loadQibla(); void loadStats();
   }, [loadSchedule, loadQibla, loadStats]);
   // El sync (también el del arranque) cambió config, lectura o registro: releer.
@@ -308,6 +348,8 @@ export default function App() {
       if (generation !== editGeneration.current) return;
       if (!rta) throw (ultimoError ?? new Error("ningún proveedor devolvió ciudad"));
       if (!cfg) throw new Error("config aún sin cargar");
+      // Las coordenadas dejan de ser las del GPS: se retira el distintivo de precisión.
+      setGpsAccuracy(null);
       upd({
         city: rta.city,
         lat: Number.isFinite(rta.lat) ? rta.lat : cfg.lat,
@@ -390,17 +432,8 @@ export default function App() {
     if (saveLock.current) return;
     editGeneration.current++; ipController.current?.abort(); setDetectando(false); setLocalizando(false); setGpsAccuracy(null); setStatus(null);
     if (snapshotEdicion && editando) {
-      setCfg((actual) => {
-        if (!actual) return actual;
-        if (editando === "apariencia") return { ...actual, appearance: snapshotEdicion.appearance ?? DEFAULT_APPEARANCE };
-        if (editando === "widgets") return { ...actual, widget: snapshotEdicion.widget ?? DEFAULT_WIDGET_CONFIG };
-        if (editando === "ramadan") return { ...actual, ramadan: snapshotEdicion.ramadan ?? DEFAULT_RAMADAN };
-        if (editando === "ubicacion") return { ...actual, city: snapshotEdicion.city, lat: snapshotEdicion.lat, lon: snapshotEdicion.lon, tz: snapshotEdicion.tz };
-        if (editando === "calendario") return { ...actual, calendar: snapshotEdicion.calendar };
-        if (editando === "calculo") return { ...actual, method: snapshotEdicion.method, madhab: snapshotEdicion.madhab, highLatRule: snapshotEdicion.highLatRule, offsets: snapshotEdicion.offsets };
-        // La pausa no es parte del borrador: se conserva la vigente.
-        return { ...actual, audio: snapshotEdicion.audio, notice: snapshotEdicion.notice, follow_up: { ...actual.follow_up, reminder: snapshotEdicion.follow_up.reminder, minutes: snapshotEdicion.follow_up.minutes } };
-      });
+      // La pausa no es parte del borrador: se conserva la vigente.
+      setCfg((actual) => actual ? conBloque(editando, snapshotEdicion, actual) : actual);
     }
     setEditando(null);
     setSnapshotEdicion(null);
@@ -428,13 +461,13 @@ export default function App() {
       <div className="panel-heading"><div><h2>Ubicación</h2><p>Ciudad y coordenadas usadas para calcular los horarios.</p></div>{editando !== "ubicacion" && <button disabled={!!editando || saving} className="edit-button" onClick={() => iniciarEdicion("ubicacion")}><Pencil size={14} />Editar ubicación</button>}</div>
       {editando === "ubicacion" ? <div className="editor">
         <label>Ciudad<input disabled={detectando || localizando} value={cfg.city} onChange={(e) => upd({ city: e.target.value })} /></label>
-        <div className="fila"><label>Latitud<NumberInput disabled={detectando || localizando} min={-90} max={90} step="0.000001" fallback={0} value={cfg.lat} onChange={(lat) => upd({ lat: lat === "" ? 0 : lat })} /></label><label>Longitud<NumberInput disabled={detectando || localizando} min={-180} max={180} step="0.000001" fallback={0} value={cfg.lon} onChange={(lon) => upd({ lon: lon === "" ? 0 : lon })} /></label></div>
+        <div className="fila"><label>Latitud<NumberInput disabled={detectando || localizando} min={-90} max={90} step="0.000001" fallback={0} value={cfg.lat} onChange={(lat) => { setGpsAccuracy(null); upd({ lat: lat === "" ? 0 : lat }); }} /></label><label>Longitud<NumberInput disabled={detectando || localizando} min={-180} max={180} step="0.000001" fallback={0} value={cfg.lon} onChange={(lon) => { setGpsAccuracy(null); upd({ lon: lon === "" ? 0 : lon }); }} /></label></div>
         {gpsAccuracy != null && <p className="gps-badge"><Check size={14} style={{ verticalAlign: -2, marginRight: 4 }} />Coordenadas fijadas por GPS (precisión ±{gpsAccuracy} m)</p>}
         <div className="fila-botones-ubicacion">
           <button className="test boton-gps" disabled={localizando || detectando} onClick={obtenerUbicacionGPS}><Navigation size={14} />{localizando ? "Obteniendo señal GPS…" : "Usar ubicación precisa del GPS"}</button>
           <button className="test" disabled={detectando || localizando} onClick={detectarPorIP}><LocateFixed size={14} />{detectando ? "Detectando…" : "Sugerir por IP"}</button>
         </div>
-        <GoogleMapsLocationPicker current={{ lat: cfg.lat, lon: cfg.lon }} disabled={detectando || localizando} onUse={(point) => upd(point)} />
+        <GoogleMapsLocationPicker current={{ lat: cfg.lat, lon: cfg.lon }} disabled={detectando || localizando} onUse={(point) => { setGpsAccuracy(null); upd(point); }} />
         <div className="read-grid"><div><span>Zona horaria de la ciudad</span><b>{cfg.tz}</b></div></div>
         <p className="nota">El GPS del dispositivo proporciona las coordenadas exactas de tu posición física. Para este cálculo, la zona horaria del sistema debe coincidir con la ubicación.</p>
         <div className="editor-actions"><button className="secondary-button" onClick={cancelarEdicion}>Cancelar</button></div>
@@ -471,21 +504,25 @@ export default function App() {
     <PauseAlerts pausedUntil={cfg.follow_up.paused_until} today={hoy} disabled={!!editando || saving} onChanged={(saved) => { setCfg(saved as Config); setGuardada(saved as Config); void loadSchedule(); }} />
   </>;
   const calendario = scheduleError ? <ResourceError message={scheduleError} onRetry={loadSchedule} /> : hoy ? <IslamicCalendar disabled={!!editando && editando !== "calendario"} today={hoy} config={calendar} editing={editando === "calendario"} onEdit={() => iniciarEdicion("calendario")} onCancel={cancelarEdicion} onChange={(calendar) => upd({ calendar })} /> : <p>Cargando fecha local…</p>;
+  // Versión: confirmada por el core, consultando o desconocida (nunca un número fijo presentado como real).
+  const versionTexto = verActual ? `Versión ${verActual}` : verError ? "Versión desconocida" : "Consultando versión…";
+  const versionCorta = verActual ? `v${verActual}` : verError ? "Versión desconocida" : "";
   const opciones: { id: Page; label: string; value: string }[][] = [[
     ...(GUIA_REZO ? [{ id: "guia" as Page, label: "Guía del rezo", value: "Aprender y repasar cada rezo, paso a paso" }] : []),
     { id: "arabe" as Page, label: "Árabe coránico", value: "Alfabeto, palabras del rezo, raíces frecuentes y repaso" },
     ...(mobile ? [{ id: "calendario" as Page, label: "Calendario islámico", value: hoy ? hijriLabel(hoy, calendar.adjustment_days) : "Cargando fecha…" }] : []),
     { id: "ramadan", label: "Modo Ramadán", value: cfg.ramadan?.enabled ? `Activo: imsak -${cfg.ramadan.imsak_minutes} min, iftar al Maghrib` : "Desactivado" },
-    { id: "qibla", label: "Qibla", value: qibla == null ? "Calculando…" : `${Math.round(qibla)}° desde el norte` },
+    { id: "qibla", label: "Qibla", value: qiblaError ? "No disponible" : qibla == null ? "Calculando…" : `${Math.round(qibla)}° desde el norte` },
     { id: "horarios", label: "Ubicación y cálculo", value: `${cfg.city || "Sin ubicación"}, método ${cfg.method}, Asr ${cfg.madhab}` },
     { id: "avisos", label: "Adhan y avisos", value: enPausa(cfg.follow_up.paused_until, hoy) ? `En pausa; vuelven el ${fechaVuelta(cfg.follow_up.paused_until!)}` : cfg.notice.minutes_before === 0 ? "Sonido por rezo, sin preaviso" : `Sonido por rezo, preaviso de ${cfg.notice.minutes_before} min` },
   ], [
     { id: "apariencia", label: "Apariencia", value: `Tema ${themes[appearance.theme].toLowerCase()}, acento ${palettes[appearance.accent].name.toLowerCase()}` },
-    { id: "widgets" as Page, label: "Widgets de inicio", value: `${widgetIntervalLabel(cfg.widget?.interval_minutes ?? 1)}${cfg.widget?.show_clock !== false ? " • Reloj" : ""}` },
+    // Los widgets de pantalla de inicio solo existen en Android.
+    ...(isAndroid ? [{ id: "widgets" as Page, label: "Widgets de inicio", value: `${widgetIntervalLabel(cfg.widget?.interval_minutes ?? 1)}${cfg.widget?.show_clock !== false ? " • Reloj" : ""}` }] : []),
     ...(!isAndroid ? [{ id: "inicio" as Page, label: "Inicio de sesión", value: "Abrir Adhani en la bandeja al iniciar sesión" }] : []),
     // Solo builds con credencial OAuth; las publicadas por la CI todavía no la tienen.
     ...(runtime?.google_sync ? [{ id: "respaldo" as Page, label: "Respaldo y sincronización", value: "Configuración, rezos y lectura en tu cuenta de Google" }] : []),
-    { id: "actualizaciones", label: "Actualizaciones", value: `Versión ${verActual || "0.2.2"}` },
+    { id: "actualizaciones", label: "Actualizaciones", value: versionTexto },
     { id: "acerca", label: "Acerca de", value: "Archivo de configuración y fuentes" },
   ]];
 
@@ -507,7 +544,7 @@ export default function App() {
         <img src={logo} className="logo-mas" alt="" />
         <div className="marca-mas-texto">
           <h2>Adhani</h2>
-          <span className="version-mas">v{verActual || "0.2.2"}</span>
+          <span className="version-mas">{versionCorta}</span>
         </div>
       </div>}
       {opciones.map((grupo, i) => <div key={i}>
@@ -522,19 +559,19 @@ export default function App() {
     </section>}
     {page === "horarios" && <div className="page-stack">{ubicacionYCalculo}</div>}
     {page === "avisos" && <div className="page-stack">{avisos}</div>}
-    {page === "ramadan" && <div className="page-stack"><RamadanSettings disabled={!!editando && editando !== "ramadan"} value={cfg.ramadan ?? DEFAULT_RAMADAN} editing={editando === "ramadan"} onEdit={() => iniciarEdicion("ramadan")} onCancel={cancelarEdicion} onChange={(ramadan) => upd({ ramadan })} /></div>}
+    {page === "ramadan" && <div className="page-stack"><RamadanSettings android={isAndroid} disabled={!!editando && editando !== "ramadan"} value={cfg.ramadan ?? DEFAULT_RAMADAN} editing={editando === "ramadan"} onEdit={() => iniciarEdicion("ramadan")} onCancel={cancelarEdicion} onChange={(ramadan) => upd({ ramadan })} /></div>}
     {page === "apariencia" && <div className="page-stack"><AppearanceSettings disabled={!!editando && editando !== "apariencia"} value={appearance} editing={editando === "apariencia"} onEdit={() => iniciarEdicion("apariencia")} onCancel={cancelarEdicion} onChange={(appearance) => upd({ appearance })} /></div>}
-    {page === "widgets" && <div className="page-stack"><WidgetSettings disabled={!!editando && editando !== "widgets"} value={cfg.widget ?? DEFAULT_WIDGET_CONFIG} editing={editando === "widgets"} onEdit={() => iniciarEdicion("widgets")} onCancel={cancelarEdicion} onChange={(widget) => upd({ widget })} /></div>}
+    {page === "widgets" && isAndroid && <div className="page-stack"><WidgetSettings disabled={!!editando && editando !== "widgets"} value={cfg.widget ?? DEFAULT_WIDGET_CONFIG} editing={editando === "widgets"} onEdit={() => iniciarEdicion("widgets")} onCancel={cancelarEdicion} onChange={(widget) => upd({ widget })} /></div>}
     {page === "inicio" && <div className="page-stack"><section className="panel setting-panel"><div className="panel-heading"><div><h2>Inicio de sesión</h2><p>El tray se iniciará automáticamente al iniciar sesión.</p></div></div><AutostartSettings /></section></div>}
     {page === "guia" && GUIA_REZO && <div className="page-stack"><GuiaRezo key={guiaPedido?.n ?? 0} rezoInicial={guiaPedido?.rezo} escuelaInicial={cfg?.method === "Jafari" || cfg?.method === "Tehran" ? "jafari" : cfg?.madhab === "Hanafi" ? "hanafi" : "shafii"} schedule={schedule} scheduleError={scheduleError} android={isAndroid} onMarked={() => { void loadSchedule(); void loadStats(); }} /></div>}
-    {page === "arabe" && <div className="page-stack"><ArabicLearning onOpenAyah={(sura, aya) => { setQuranPedido({ sura, aya, n: Date.now() }); go("quran"); }} /></div>}
+    {page === "arabe" && <div className="page-stack"><ArabicLearning audioAvailable={runtime ? runtime.quran_audio : undefined} onOpenAyah={(sura, aya) => { setQuranPedido({ sura, aya, n: Date.now() }); go("quran"); }} /></div>}
     {page === "respaldo" && runtime?.google_sync && <div className="page-stack"><GoogleSync recargado={recargadoDeSync} /></div>}
     {page === "actualizaciones" && <div className="page-stack">{isAndroid ? <AndroidUpdates /> : <DesktopUpdates />}</div>}
     {page === "acerca" && <div className="page-stack">
       <div className="acerca-branding">
         <img src={logo} className="logo-acerca" alt="Adhani" />
         <h2>Adhani</h2>
-        <span className="version-acerca">v{verActual || "0.2.2"}{isAndroid ? " para Android" : ""}</span>
+        <span className="version-acerca">{versionCorta}{verActual && isAndroid ? " para Android" : ""}</span>
       </div>
       <section className="panel setting-panel"><div className="panel-heading"><div><h2>Archivo de configuración</h2><p>Preferencias locales de Adhani.</p></div></div><div className="read-grid"><div><span>Ubicación</span><b><code>{runtime?.config_path ?? "Consultando ubicación…"}</code></b></div><div><span>Compatibilidad</span><b>Schema del nodo</b></div></div></section>
       <p className="nota">Cálculo local con PrayTimes; textos del Qur’an de Tanzil y traducción de Raúl González Bórnez.</p>
@@ -568,7 +605,7 @@ export default function App() {
     )}
     {editingPage && editingPage !== page && <button className="secondary-button" disabled={saving} onClick={() => go(editingPage)}>Volver a la edición</button>}
     {editando && <><span className="estado">{saving ? "Guardando cambios…" : pendiente ? "Edición con cambios pendientes" : "Edición sin cambios"}</span><button className="secondary-button" disabled={saving} onClick={cancelarEdicion}>Cancelar edición</button></>}
-    {pendiente && <button className="guardar" disabled={saving || detectando} onClick={save}>{saving ? "Guardando…" : "Guardar cambios"}</button>}
+    {pendiente && <button className="guardar" disabled={saving || detectando || localizando} onClick={save}>{saving ? "Guardando…" : "Guardar cambios"}</button>}
     {status && !saving && <button className="secondary-button" aria-label="Cerrar mensaje" onClick={() => setStatus(null)}>Cerrar</button>}
   </footer>;
 
@@ -589,7 +626,7 @@ export default function App() {
           <button className={"nav-item " + (section === "mas" ? "activa" : "")} aria-label="Configuración" aria-current={section === "mas" ? "page" : undefined} disabled={saving} onClick={() => go("mas")}>
             <Settings size={17} strokeWidth={2} /><span>Configuración</span>
           </button>
-          <span className="sidebar-version">v{verActual || "0.2.2"}</span>
+          <span className="sidebar-version">{versionCorta}</span>
         </div>
       </aside>}
       <div className="workspace">

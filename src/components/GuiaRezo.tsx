@@ -3,6 +3,13 @@
 // práctica» quedó oculto por decisión del usuario (23/10): su código sigue en guia.ts, como las
 // escuelas sunnis. Las fórmulas aparecen a medida que se transcriben y revisan
 // (public/rezo/formulas.json); mientras tanto, cada una muestra su lugar y su referencia.
+//
+// Estados de los recursos que la guía lee al abrir (las fórmulas y el texto del lector):
+//   cargando → listo | error. «Guía en preparación» se muestra solo si las fórmulas se leyeron
+//   (listo) y no hay ninguna revisada; un fallo de lectura no se confunde con eso: muestra el
+//   error con «Reintentar», que vuelve a pedir solo lo que falló. Mientras el texto del lector
+//   falta, los bloques de Al-Fatiha y la sura siguen en «Abriendo el texto del lector…» y el
+//   aviso de error explica por qué. Las respuestas que llegan después de desmontar se descartan.
 import { useEffect, useMemo, useState } from "react";
 import { loadQuran, type Corpus } from "../lib/quran";
 import {
@@ -68,12 +75,34 @@ export function GuiaRezo({ escuelaInicial, rezoInicial, schedule, scheduleError,
   const [combinado, setCombinado] = useState(false);
   const [textos, setTextos] = useState<Record<string, TextoFormula>>({});
   const [corpus, setCorpus] = useState<Corpus | null>(null);
+  const [formulasEstado, setFormulasEstado] = useState<"cargando" | "listo" | "error">("cargando");
+  const [formulasError, setFormulasError] = useState("");
+  const [corpusError, setCorpusError] = useState("");
+  // «Reintentar» incrementa el intento; cada efecto vuelve a pedir solo si su recurso falta.
+  const [intento, setIntento] = useState(0);
   const [etapa, setEtapa] = useState<"guia" | "preparar" | "acompanar">(rezoInicial ? "preparar" : "guia");
   const [avanceGuardado, setAvance] = useState<Avance>(() => guardado("guia.avance", ["tocar", "contador", "sensor"], "tocar"));
   // El sensor solo existe en Android: en escritorio un valor guardado así se toma como «tocar».
   const avance: Avance = !android && avanceGuardado === "sensor" ? "tocar" : avanceGuardado;
   const [debajo, setDebajo] = useState<Debajo>(() => ({ tr: localStorage.getItem("guia.tr") !== "0", es: localStorage.getItem("guia.es") !== "0" }));
-  useEffect(() => { void cargarFormulas().then(setTextos); loadQuran().then(setCorpus).catch(() => {}); }, []);
+  useEffect(() => {
+    if (formulasEstado === "listo") return;
+    let activo = true;
+    setFormulasEstado("cargando"); setFormulasError("");
+    cargarFormulas()
+      .then(t => { if (activo) { setTextos(t); setFormulasEstado("listo"); } })
+      .catch(e => { if (activo) { setFormulasError(e instanceof Error ? e.message : String(e)); setFormulasEstado("error"); } });
+    return () => { activo = false; };
+  }, [intento]);
+  useEffect(() => {
+    if (corpus) return;
+    let activo = true;
+    setCorpusError("");
+    loadQuran()
+      .then(c => { if (activo) setCorpus(c); })
+      .catch(e => { if (activo) setCorpusError(e instanceof Error ? e.message : String(e)); });
+    return () => { activo = false; };
+  }, [intento]);
   useEffect(() => { localStorage.setItem("guia.rezo", rezo); localStorage.setItem("guia.escuela", escuela); localStorage.setItem("guia.completo", completo ? "1" : "0"); localStorage.setItem("guia.mujer", mujer ? "1" : "0"); }, [rezo, escuela, completo, mujer]);
   useEffect(() => { localStorage.setItem("guia.avance", avanceGuardado); localStorage.setItem("guia.tr", debajo.tr ? "1" : "0"); localStorage.setItem("guia.es", debajo.es ? "1" : "0"); }, [avanceGuardado, debajo]);
   const armado = useMemo(() => armarRezo(escuela, rezo, { completo, viajero, mujer, combinado, perfil }), [escuela, rezo, completo, viajero, mujer, combinado, perfil]);
@@ -103,7 +132,12 @@ export function GuiaRezo({ escuelaInicial, rezoInicial, schedule, scheduleError,
     </div>
     {debajo.tr && <ClaveTransliteracion />}
     <button className="guia-boton guia-empezar" onClick={() => setEtapa("preparar")}>Rezar {REZOS[rezo].nombre} con guía</button>
-    {revisadas === 0 && <p className="guia-aviso-preparacion">Guía en preparación: las fórmulas aparecen a medida que se transcriben y revisan. Al-Fatiha y la sura vienen del lector.</p>}
+    {(formulasEstado === "error" || corpusError) && <div className="guia-aviso-preparacion" role="alert">
+      {formulasEstado === "error" && <p>No se pudieron leer las fórmulas de la guía: {formulasError}</p>}
+      {corpusError && <p>No se pudo abrir el texto del lector (Al-Fatiha y la sura): {corpusError}</p>}
+      <button className="secondary-button" onClick={() => setIntento(n => n + 1)}>Reintentar</button>
+    </div>}
+    {formulasEstado === "listo" && revisadas === 0 && <p className="guia-aviso-preparacion">Guía en preparación: las fórmulas aparecen a medida que se transcriben y revisan. Al-Fatiha y la sura vienen del lector.</p>}
     {viajero && <Aviso titulo="De viaje" caso={VIAJE[escuela]} />}
     {mujer && <>
       <Aviso titulo="Para la mujer" caso={MUJER[escuela]} />

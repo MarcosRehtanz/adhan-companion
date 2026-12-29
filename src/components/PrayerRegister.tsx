@@ -52,6 +52,12 @@ export function PrayerRegister({ schedule }: { schedule: Schedule | null }) {
     return () => { active = false; };
   }, [selected, schedule?.date, hoursRetry]);
   const ready = !loading && !loadError && records?.month === month;
+  // Horarios del día elegido: los de hoy vienen en `schedule`; otro día se consulta aparte.
+  // Consultando = sin respuesta ni error para la fecha elegida (no confundir con «—», sin horario).
+  const hoursLoading = selected !== schedule?.date && hours?.date !== selected && !hoursError;
+  // Hoy sin `schedule` no se sabe qué rezos llegaron a su horario: marcar queda bloqueado hasta
+  // tenerlo (el core lo rechazaría); desmarcar sigue permitido porque el core no lo limita.
+  const hoySinHorario = selected === today && !schedule;
   const marked = (date: string) => records?.month === month ? records.values.get(date) ?? new Set<string>() : new Set<string>();
   async function toggle(prayer: string) {
     if (lock.current || !ready || selected > today) return;
@@ -91,10 +97,12 @@ export function PrayerRegister({ schedule }: { schedule: Schedule | null }) {
       <div className="seg-lista">{PRAYERS.map(name => {
         const isMarked = ready && marked(selected).has(name);
         // Hoy, un rezo se marca desde su horario (la misma regla valida el core).
-        const early = !isMarked && !prayerReached(schedule, selected, name);
+        const early = !isMarked && (hoySinHorario || !prayerReached(schedule, selected, name));
         const time = selected === schedule?.date ? schedule.prayers.find(s => s.name === name)?.hhmm : hours?.date === selected ? hours.values[name] : null;
-        return <button key={name} className={`seg-fila ${isMarked ? "on" : ""}`} disabled={!ready || !!pending || selected > today || early} aria-pressed={isMarked} aria-label={early ? `Todavía no es la hora de ${name}` : `${isMarked ? "Desmarcar" : "Marcar realizado"} ${name}`} onClick={() => void toggle(name)}><span className="seg-nombre">{name}</span><span className="seg-hora">{pending === name ? "Guardando…" : time ?? "—"}</span><span className={`seg-check ${isMarked ? "on" : ""}`}>{isMarked && <Check size={13} />}</span></button>;
+        return <button key={name} className={`seg-fila ${isMarked ? "on" : ""}`} disabled={!ready || !!pending || selected > today || early} aria-pressed={isMarked} aria-label={early ? (hoySinHorario ? `Consultando el horario de ${name}` : `Todavía no es la hora de ${name}`) : `${isMarked ? "Desmarcar" : "Marcar realizado"} ${name}`} onClick={() => void toggle(name)}><span className="seg-nombre">{name}</span><span className="seg-hora">{pending === name ? "Guardando…" : time ?? (hoursLoading ? "…" : "—")}</span><span className={`seg-check ${isMarked ? "on" : ""}`}>{isMarked && <Check size={13} />}</span></button>;
       })}</div>
+      {hoursLoading && <p role="status">Consultando horarios…</p>}
+      {hoySinHorario && !hoursLoading && <p className="nota">Esperando los horarios de hoy para habilitar las marcas.</p>}
       {hoursError && <div role="alert"><p>No se pudieron consultar los horarios: {hoursError}</p><button className="link-button" onClick={() => setHoursRetry(n => n + 1)}>Reintentar horarios</button></div>}
       {saveError && <p role="alert">{saveError} El estado mostrado conserva la última lectura confirmada.</p>}
     </div><p className="nota">No se pueden registrar fechas futuras; hoy, cada rezo se habilita desde su horario. Las marcas cambian cuando el core confirma la escritura; podés corregir días anteriores.</p>

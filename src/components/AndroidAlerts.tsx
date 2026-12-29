@@ -14,18 +14,56 @@ type Status = {
   playing?: boolean;
 };
 
+const ACCIONES: Record<string, string> = {
+  notifications: "pedir el permiso de notificaciones",
+  exact: "abrir el permiso de alarmas exactas",
+  battery: "abrir los ajustes de batería",
+  test: "emitir la prueba",
+  enable: "activar los avisos",
+  disable: "desactivar los avisos",
+  reschedule: "reprogramar los avisos",
+};
+
+/**
+ * Estados del panel (fuente de verdad: `android_alert_status` del core nativo):
+ * - Consulta inicial: sin `status` ni error → «Consultando…».
+ * - Error de consulta (`queryError`): sin lectura previa oculta la lista y ofrece reintentar; con
+ *   lectura previa la conserva y avisa que no se pudo actualizar. Lo borra la próxima consulta exitosa.
+ * - Mutación en curso (`busy`, `lock`): botones deshabilitados con «Aplicando…»/«Enviando…».
+ * - Error de una acción (`actionError`): se muestra junto a la lista, que sigue visible; no lo borra
+ *   el sondeo, solo el comienzo de otra acción.
+ * Consultas (inicio, foco, visibilidad, cada 15 s y «Actualizar estado») no usan el lock ni `busy`
+ * de las mutaciones, así los botones no parpadean ni se ignoran toques. Cada lectura lleva un número
+ * de secuencia: una respuesta vieja (superada por otra consulta o por una mutación) se descarta, y
+ * no se consulta mientras hay una mutación en curso.
+ */
 export function AndroidAlerts() {
   const [status, setStatus] = useState<Status | null>(null);
-  const [error, setError] = useState("");
+  const [queryError, setQueryError] = useState("");
+  const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
   const lock = useRef(false);
   const mounted = useRef(false);
+  const seq = useRef(0);
 
-  async function action(act = "status") {
+  async function query() {
+    if (lock.current) return;
+    const id = ++seq.current;
+    try {
+      const value = await invoke<Status>("android_alert_status", { action: "status" });
+      if (mounted.current && id === seq.current) { setStatus(value); setQueryError(""); }
+    } catch (e) {
+      if (mounted.current && id === seq.current) setQueryError(String(e));
+    }
+  }
+
+  async function action(act: string) {
     if (lock.current) return;
     lock.current = true;
+    ++seq.current; // descarta consultas en vuelo: pueden ser anteriores a la mutación
     setBusy(true);
+    setActionError("");
     if (act === "test") {
       setFeedback("Iniciando prueba: el teléfono debe sonar, vibrar y notificar…");
     }
@@ -33,7 +71,7 @@ export function AndroidAlerts() {
       const value = await invoke<Status>("android_alert_status", { action: act });
       if (mounted.current) {
         setStatus(value);
-        setError("");
+        setQueryError("");
         if (act === "test") {
           setFeedback("Prueba emitida. Comprobá el sonido y que la notificación quede fija en tu barra.");
           setTimeout(() => { if (mounted.current) setFeedback(""); }, 8000);
@@ -41,10 +79,11 @@ export function AndroidAlerts() {
       }
     } catch (e) {
       if (mounted.current) {
-        setError(String(e));
+        setActionError(`No se pudo ${ACCIONES[act] ?? "aplicar el cambio"}: ${e}`);
         if (act === "test") setFeedback("");
       }
     } finally {
+      ++seq.current;
       lock.current = false;
       if (mounted.current) setBusy(false);
     }
@@ -52,20 +91,20 @@ export function AndroidAlerts() {
 
   useEffect(() => {
     mounted.current = true;
-    const refresh = () => { if (!document.hidden) void action(); };
+    const refresh = () => { if (!document.hidden) void query(); };
     refresh();
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
     const timer = window.setInterval(refresh, 15000);
     return () => {
       mounted.current = false;
+      seq.current++;
       window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
 
-  const known = !!status && !error;
   const permissions = !!status?.exact && !!status?.notifications;
 
   return (
@@ -77,9 +116,9 @@ export function AndroidAlerts() {
         </div>
       </div>
 
-      {!status && !error && <p role="status">Consultando permisos y programación…</p>}
+      {!status && !queryError && <p role="status">Consultando permisos y programación…</p>}
 
-      {known && status && (
+      {status && (
         <div className="android-alerts-box">
           {/* Lista de verificación de permisos */}
           <div className="android-check-list">
@@ -194,10 +233,11 @@ export function AndroidAlerts() {
                 Reintentar programación
               </button>
             )}
-            <button className="secondary-button" disabled={busy} onClick={() => void action("status")}>
+            <button className="secondary-button" disabled={busy} onClick={() => void query()}>
               Actualizar estado
             </button>
           </div>
+          {actionError && <p role="alert">{actionError}</p>}
 
           {!status.battery && (
             <p className="nota">
@@ -210,10 +250,10 @@ export function AndroidAlerts() {
         </div>
       )}
 
-      {error && (
+      {queryError && (
         <div role="alert" style={{ marginTop: 12 }}>
-          <p>No se pudo confirmar el estado de los avisos: {error}</p>
-          <button className="secondary-button" disabled={busy} onClick={() => void action("status")}>
+          <p>{status ? "No se pudo actualizar el estado de los avisos; se muestra la última lectura" : "No se pudo confirmar el estado de los avisos"}: {queryError}</p>
+          <button className="secondary-button" disabled={busy} onClick={() => void query()}>
             Reintentar consulta
           </button>
         </div>

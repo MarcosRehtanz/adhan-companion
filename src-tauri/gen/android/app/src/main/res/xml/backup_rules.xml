@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 6–11: el refresh token de Google nunca viaja en respaldos (adb backup ni Auto Backup).
+     Configuración, lector y registro sí se respaldan. El token está en la raíz privada (config_dir). -->
+<full-backup-content>
+    <exclude domain="root" path="google-oauth.json" />
+    <exclude domain="file" path="google-oauth.json" />
+</full-backup-content>
