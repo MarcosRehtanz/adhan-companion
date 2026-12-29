@@ -1,3 +1,6 @@
+import { Check } from "lucide-react";
+import { TarjetaPref, PrefFila } from "./TarjetaPref";
+
 export type WidgetConfig = {
   interval_minutes: number;
   show_clock?: boolean;
@@ -20,110 +23,46 @@ export function widgetIntervalLabel(minutes: number): string {
   return opt ? opt.label : `Cada ${minutes} min`;
 }
 
-interface WidgetSettingsProps {
-  value: WidgetConfig;
-  disabled?: boolean;
-  editing: boolean;
-  onEdit: () => void;
-  onCancel: () => void;
-  onChange: (value: WidgetConfig) => void;
-}
-
-export function WidgetSettings({
-  value,
-  disabled = false,
-  editing,
-  onEdit,
-  onCancel,
-  onChange,
-}: WidgetSettingsProps) {
+/**
+ * Actualización de los widgets (solo Android; preferencia con borrador, bloque «widgets»).
+ * Estados: lectura (frecuencia y reloj confirmados) → editando → guardando → guardado | error, por `TarjetaPref`.
+ * No existe en escritorio: App no ofrece ni la fila ni la ruta fuera de Android.
+ */
+export function WidgetSettings({ value, onChange }: { value: WidgetConfig; onChange: (value: WidgetConfig) => void }) {
   const currentInterval = value.interval_minutes ?? 1;
   const showClock = value.show_clock ?? true;
   const currentOption = WIDGET_INTERVAL_OPTIONS.find(o => o.value === currentInterval) ?? WIDGET_INTERVAL_OPTIONS[0];
+  const esPredeterminado = currentInterval === DEFAULT_WIDGET_CONFIG.interval_minutes && showClock === DEFAULT_WIDGET_CONFIG.show_clock;
 
   return (
-    <section className="panel setting-panel">
-      <div className="panel-heading">
-        <div>
-          <h2>Widgets de inicio</h2>
-          <p>Configuración de actualización, cuenta regresiva y reloj en la pantalla de inicio.</p>
-        </div>
-        {!editing && (
-          <button className="edit-button" disabled={disabled} onClick={onEdit}>
-            Editar widgets
-          </button>
-        )}
-      </div>
-
-      {editing ? (
-        <div className="editor">
-          <label>
-            Frecuencia de actualización
-            <select
-              value={currentInterval}
-              onChange={e => onChange({ ...value, interval_minutes: Number(e.target.value) })}
-            >
-              {WIDGET_INTERVAL_OPTIONS.map(opt => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label} — {opt.desc}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="mt-3">
-            <label className="fila-check">
-              <input
-                type="checkbox"
-                checked={showClock}
-                onChange={e => onChange({ ...value, show_clock: e.target.checked })}
-              />
-              Mostrar hora del teléfono en la cabecera (ej. Cali • 09:04)
+    <TarjetaPref
+      bloque="widgets"
+      titulo="Actualización"
+      descripcion="Cada cuánto se refrescan los widgets de la pantalla de inicio."
+      lectura={<dl className="prefs">
+        <PrefFila rotulo="Cada cuánto">{currentOption.label}</PrefFila>
+        <PrefFila rotulo="Reloj del teléfono">{showClock ? "Visible" : "Oculto"}</PrefFila>
+      </dl>}
+      edicion={<div className="editor-pref">
+        <fieldset className="grupo-radios">
+          <legend>Cada cuánto</legend>
+          {WIDGET_INTERVAL_OPTIONS.map(opt => (
+            <label key={opt.value} className={"radio-fila" + (opt.value === currentInterval ? " elegido" : "")}>
+              <input type="radio" name="widget-intervalo" checked={opt.value === currentInterval} onChange={() => onChange({ ...value, interval_minutes: opt.value })} />
+              <span className="fila__cuerpo"><span className="fila__rotulo">{opt.label}</span><span className="fila__nota">{opt.desc}</span></span>
             </label>
-            <p className="nota mt-1">
-              Utiliza el reloj nativo del sistema, sincronizado en vivo al segundo sin consumo adicional de batería.
-            </p>
-          </div>
-
-          <p className="nota mt-3">
-            En reposo profundo con la pantalla apagada, Android suspende los refrescos para cuidar la batería y se sincroniza al instante al desbloquear la pantalla. Guardar confirma el cambio; Cancelar restaura la configuración anterior.
-          </p>
-
-          <div className="editor-actions">
-            <button
-              className="secondary-button"
-              disabled={
-                currentInterval === DEFAULT_WIDGET_CONFIG.interval_minutes &&
-                showClock === DEFAULT_WIDGET_CONFIG.show_clock
-              }
-              onClick={() => onChange(DEFAULT_WIDGET_CONFIG)}
-            >
-              Restablecer predeterminado
-            </button>
-            <button className="secondary-button" onClick={onCancel}>
-              Cancelar
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="read-grid">
-          <div>
-            <span>Frecuencia configurada</span>
-            <b>{currentOption.label}</b>
-          </div>
-          <div>
-            <span>Reloj del teléfono</span>
-            <b>{showClock ? "Visible en la cabecera" : "Oculto"}</b>
-          </div>
-          <div>
-            <span>Modo de funcionamiento</span>
-            <b>{currentOption.desc}</b>
-          </div>
-          <p className="nota read-note">
-            El widget en la pantalla de inicio mostrará la hora local y la cuenta regresiva sincronizadas según estas preferencias sin necesidad de abrir la aplicación.
-          </p>
-        </div>
-      )}
-    </section>
+          ))}
+        </fieldset>
+        <label className="fila-switch">
+          <span className="fila__cuerpo"><span className="fila__rotulo">Mostrar la hora del teléfono</span><span className="fila__nota">En la cabecera del widget (ej. Cali • 09:04).</span></span>
+          <input type="checkbox" className="switch" checked={showClock} onChange={e => onChange({ ...value, show_clock: e.target.checked })} />
+        </label>
+        {!esPredeterminado && <button type="button" className="boton boton--texto" onClick={() => onChange(DEFAULT_WIDGET_CONFIG)}><Check size={16} aria-hidden="true" />Restablecer predeterminado</button>}
+      </div>}
+      pie={<details className="detalles">
+        <summary>Cómo se actualizan</summary>
+        <p>El reloj usa el del sistema y se actualiza solo, sin gastar batería. En reposo profundo con la pantalla apagada, Android suspende los refrescos y los retoma al desbloquear.</p>
+      </details>}
+    />
   );
 }

@@ -269,14 +269,6 @@ input:focus, select:focus { border-color: var(--acento); }
 input[type="range"] { height: 24px; padding: 0; accent-color: var(--acento); }
 input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--acento); }
 input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
-.offsets { border: 0; padding: 0; margin: 0; }
-.offsets .grupo { padding: 12px 13px; border: 1px solid var(--borde); border-radius: var(--r-sm); background: var(--bg); }
-.offsets .grupo-tit, .grupo-tit { margin-bottom: 8px; color: var(--texto-tenue); font-size: var(--t-xs); font-weight: 600; }
-.offsets .fila-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
-.offsets .campo { position: relative; min-width: 0; }
-.offsets .campo label { margin-bottom: 4px; font-size: var(--t-xs); }
-.offsets .campo input { padding-right: 30px; }
-.offsets .campo .min { position: absolute; right: 8px; bottom: 9px; color: var(--texto-tenue); font-size: var(--t-xs); pointer-events: none; }
 .editor-actions { display: flex; align-items: center; justify-content: flex-end; gap: 9px; }
 .maps-picker { padding: 14px; border: 1px solid var(--borde); border-radius: var(--r-sm); background: var(--acento-claro); }
 .maps-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -296,10 +288,6 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 @media (max-width: 680px) {
   .maps-heading, .maps-input-row { flex-direction: column; align-items: stretch; }
 }
-.fila-botones-ubicacion { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
-.fila-botones-ubicacion button.test { flex: 1; min-width: 160px; }
-button.boton-gps { background: var(--acento-claro); border-color: var(--acento); font-weight: 600; }
-.gps-badge { margin: 2px 0 6px; font-size: var(--t-xs); font-weight: 600; color: var(--acento-solido); display: flex; align-items: center; gap: 4px; }
 .audio-por-rezo { padding: 11px 12px; border: 1px solid var(--borde); border-radius: var(--r-sm); background: var(--bg); }
 .audio-filas { display: flex; flex-direction: column; gap: 6px; }
 .audio-fila { min-height: 37px; display: flex; align-items: center; gap: 10px; padding: 5px 9px; border: 1px solid var(--borde); border-radius: var(--r-sm); background: var(--tarjeta); }
@@ -346,12 +334,6 @@ button.boton-gps { background: var(--acento-claro); border-color: var(--acento);
 .seg-fila.on .seg-nombre { color: var(--acento); }
 .seg-hora { color: var(--texto-suave); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
 .nota { font-size: var(--t-xs); }
-footer { flex-shrink: 0; min-height: 58px; padding: 9px 20px; display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--borde); background: var(--tarjeta); }
-footer .estado { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: var(--t-xs); font-weight: 500; }
-footer .estado.ok { color: var(--exito); }
-footer .estado.error { color: var(--error); }
-footer .estado.pendiente { color: var(--texto-suave); }
-footer .estado.pendiente::before { width: 7px; height: 7px; border-radius: 50%; background: var(--oro); content: ""; }
 @media (max-width: 720px) {
   .sidebar { width: 62px; flex-basis: 62px; padding: 13px 7px 10px; }
   .brand { justify-content: center; padding: 0 0 20px; }
@@ -366,7 +348,6 @@ footer .estado.pendiente::before { width: 7px; height: 7px; border-radius: 50%; 
   .logo { width: 30px; height: 30px; }
   .read-grid, .read-grid-four { grid-template-columns: 1fr 1fr; }
   .fila-campos { flex-direction: column; }
-  .offsets .fila-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .seg-lista { gap: 4px; }
   .seg-fila { padding: 9px 2px; }
   .panel { padding: 14px; }
@@ -661,9 +642,6 @@ input[type="range"], input[type="checkbox"] { accent-color: var(--acento-solido)
   .quran-panel { width: 100vw; max-width: 100vw; max-height: 85vh; margin: auto 0 0; border-radius: var(--r-lg) var(--r-lg) 0 0; }
   .quran-filtro { top: 65px; }
   .quran-fuentes summary { min-height: 44px; padding: 12px 0; }
-  footer { flex-wrap: wrap; justify-content: flex-end; padding: 10px 16px; gap: 8px; }
-  footer .estado { margin-left: 0; flex: 1 1 100%; overflow-wrap: anywhere; }
-  footer .guardar { width: 100%; }
 }
 
 @media (max-width: 380px) {
@@ -779,9 +757,6 @@ input[type="range"], input[type="checkbox"] { accent-color: var(--acento-solido)
 .topbar.barra-hoy .fecha-civil { margin: 0; }
 /* Escritorio: Hoy y Configuración en una columna centrada; la lista con bordes redondeados. */
 .hoy, .opciones, .App-root:not(.mobile) .registro { max-width: 680px; margin: 0 auto; }
-.App-root:not(.mobile) .grupo-opciones { margin: 18px 4px 6px; }
-.App-root:not(.mobile) .lista-opciones { border: 1px solid var(--borde); border-radius: var(--r-md); overflow: hidden; }
-.App-root:not(.mobile) .lista-opciones button:hover { background: var(--chip); }
 .App-root:not(.mobile) .lista-rezos button:not(:disabled):hover .marca { border-color: var(--acento); }
 .boton-volver { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; padding: 0; border: 0; border-radius: var(--r-full); background: transparent; color: var(--texto); cursor: pointer; }
 .App-root.mobile .page-content:not(.page-quran) { padding: 4px 16px 24px; }
@@ -873,9 +848,6 @@ input[type="range"], input[type="checkbox"] { accent-color: var(--acento-solido)
 
 /* Más: listas agrupadas con el valor actual a la vista. */
 .grupo-opciones { margin: 22px 20px 6px; color: var(--acento); font-size: var(--t-base); font-weight: 600; }
-.lista-opciones { margin: 0; padding: 0; list-style: none; background: var(--tarjeta); border-top: 1px solid var(--borde); border-bottom: 1px solid var(--borde); }
-.lista-opciones li + li { border-top: 1px solid var(--borde); }
-.lista-opciones button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 16px 10px 20px; border: 0; border-radius: 0; background: transparent; color: var(--texto); text-align: left; cursor: pointer; }
 
 /* Barra inferior. */
 .barra-inferior { display: flex; flex-shrink: 0; background: var(--tarjeta); border-top: 1px solid var(--borde); }
@@ -893,14 +865,6 @@ input[type="range"], input[type="checkbox"] { accent-color: var(--acento-solido)
 }
 
 /* Seguimiento: recordatorio y pausa de los avisos. */
-.editor label.fila-check { flex-direction: row; align-items: center; gap: 8px; color: var(--texto); font-size: var(--t-sm); font-weight: 500; }
-.fila-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--acento); }
-.pausa-fila { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
-.pausa-fila label { display: flex; flex-direction: column; gap: 5px; color: var(--texto-suave); font-size: var(--t-xs); font-weight: 600; }
-.pausa-fila input { width: 90px; }
-.aviso-pausa { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 680px; margin: 4px auto 12px; padding: 12px 14px; border-left: 3px solid var(--acento); border-radius: var(--r-md); background: var(--acento-claro); color: var(--texto); font-size: var(--t-base); }
-.aviso-pausa p { margin: 0; }
-.aviso-pausa .link-button { padding-left: 0; }
 
 /* Guía del rezo: pasos por rakʿa, ritmo de posturas y fórmulas revisadas. */
 .guia { width: 100%; min-width: 0; max-width: 680px; margin: 0 auto; }
@@ -1042,49 +1006,9 @@ input[type="range"], input[type="checkbox"] { accent-color: var(--acento-solido)
 
 /* Asistente y blindaje de avisos Android */
 .android-alerts-box { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
-.android-check-list { display: flex; flex-direction: column; gap: 8px; }
-.android-check-item {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 10px 12px; border-radius: var(--r-sm);
-  background: var(--bg); border: 1px solid var(--borde);
-}
-.android-check-info { display: flex; align-items: center; gap: 9px; font-size: var(--t-sm); font-weight: 500; }
-.android-check-icon {
-  width: 22px; height: 22px; border-radius: var(--r-sm);
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: var(--t-xs); font-weight: 600; flex-shrink: 0;
-}
-.android-check-icon.ok { background: var(--exito-fondo); color: var(--exito); }
-.android-check-icon.warn { background: var(--atencion-fondo); color: var(--atencion); }
-.android-check-icon.err { background: var(--error-fondo); color: var(--error); }
 
-.android-badge {
-  font-size: var(--t-xs); font-weight: 600; padding: 3px 8px; border-radius: var(--r-sm);
-  white-space: nowrap;
-}
-.android-badge.ok { background: var(--exito-fondo); color: var(--exito); border: 1px solid var(--exito-borde); }
-.android-badge.warn { background: var(--atencion-fondo); color: var(--atencion); border: 1px solid var(--atencion-borde); }
-.android-badge.err { background: var(--error-fondo); color: var(--error); border: 1px solid var(--error-borde); }
 
-.android-banner-status {
-  padding: 12px 14px; border-left: 3px solid var(--acento); border-radius: var(--r-md); color: var(--texto);
-  display: flex; flex-direction: column; gap: 4px;
-}
-.android-banner-status.ok { background: var(--exito-fondo); border-left-color: var(--exito); }
-.android-banner-status.warn { background: var(--atencion-fondo); border-left-color: var(--atencion); }
-.android-banner-status.warn .android-banner-tit svg { color: var(--atencion); }
-.android-banner-tit { font-size: var(--t-sm); font-weight: 600; display: flex; align-items: center; gap: 6px; }
-.android-banner-sub { font-size: var(--t-xs); color: var(--texto-suave); }
 
-.android-btn-test {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  width: 100%; min-height: 40px; padding: 10px 16px;
-  border: 0; border-radius: var(--r-sm);
-  background: var(--acento); color: var(--sobre-acento);
-  font-size: var(--t-sm); font-weight: 600; cursor: pointer;
-}
-.android-btn-test:hover:not(:disabled) { filter: brightness(1.08); }
-.android-btn-test:disabled { opacity: 0.55; cursor: default; }
 
 .aviso-permisos-destacado {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -1225,12 +1149,3 @@ input[type="range"], input[type="checkbox"] { accent-color: var(--acento-solido)
 .aviso-inline[role="alert"] { border-left-color: var(--error); background: var(--error-fondo); }
 .aviso-inline[role="alert"] .link-button { color: var(--error); }
 .pre-ajustado { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--t-xs); }
-.nota-confirmada { color: var(--exito); font-weight: 600; }
-.campo-imsak { margin-top: var(--e-3); }
-.campo-imsak-fila { display: flex; align-items: center; gap: 10px; margin-top: var(--e-1); }
-.campo-imsak-input { width: 80px; flex-shrink: 0; }
-.campo-imsak-fila .min { color: var(--texto-tenue); font-size: var(--t-sm); font-weight: 400; }
-.ramadan-avisos { display: flex; flex-direction: column; gap: var(--e-2); margin-top: var(--e-3); }
-.ramadan-referencia { margin-top: var(--e-4); padding: var(--e-3) 14px; border-radius: var(--r-md); background: var(--acento-claro); color: var(--texto); font-size: var(--t-sm); }
-.ramadan-referencia p { margin: 0 0 6px; font-weight: 600; }
-.ramadan-referencia ul { margin: 0; padding-left: 18px; line-height: 1.5; color: var(--texto-suave); }
