@@ -211,6 +211,14 @@ def nucleo_glosa(g):
     while len(t) > 1 and t[-1].lower().strip('.,;:') in PEGADOS_FIN: t = t[:-1]
     return ' '.join(t)
 
+def transliteracion(L, es):
+    """La transliteración de las apariciones cuya glosa da el significado elegido (así «Señor» no lleva la del plural)."""
+    simples, todas = collections.Counter(), collections.Counter()
+    for (g, t, sola), k in L['pares'].items():
+        if nucleo_glosa(g) == es or limpiar_glosa(g) == es:
+            (simples if sola else todas)[t] += k
+    return (simples.most_common(1) or todas.most_common(1) or L['tr_simple'].most_common(1) or L['tr'].most_common(1))[0][0]
+
 def lexico(texto, lemas, orden, analizadas):
     """Escribe lexico/<n>.json para las suras sin análisis completo y devuelve las apariciones de cada lema
     analizado en todo el Corán. Lemas nuevos: sin significado propio (se muestra el sentido de la raíz si se conoce)."""
@@ -224,6 +232,9 @@ def lexico(texto, lemas, orden, analizadas):
         nucleos, simples = collections.Counter(), collections.Counter()
         for g, k in (L['lit_simple'] + L['lit']).items(): nucleos[nucleo_glosa(g)] += k
         for g, k in (L['lit_simple'] or L['lit']).items(): simples[limpiar_glosa(g)] += k
+        g0 = (nucleos if L['raiz'] else simples).most_common(1)[0][0]
+        glosa[clave] = (g0, transliteracion(L, g0))
+        continue
         glosa[clave] = ((nucleos if L['raiz'] else simples).most_common(1)[0][0],
                         (L['tr_simple'].most_common(1) or L['tr'].most_common(1))[0][0])
     por_lema = {k[0]: k for k in orden}  # respaldo si la raíz no coincide
@@ -295,13 +306,14 @@ def main():
                 if clave not in lemas:
                     lemas[clave] = {'id': len(orden) + 1, 'ar': p['lema'], 'raiz': raiz, 'rs': collections.Counter(),
                                     'cat': collections.Counter(), 'lit_simple': collections.Counter(), 'lit': collections.Counter(),
-                                    'tr': collections.Counter(), 'tr_simple': collections.Counter(), 'oc': [], 'buscar': set()}
+                                    'tr': collections.Counter(), 'tr_simple': collections.Counter(), 'pares': collections.Counter(), 'oc': [], 'buscar': set()}
                     orden.append(clave)
                 L = lemas[clave]
                 L['cat'][categoria(p['categoria'])] += 1
                 if p.get('raiz_sentido'): L['rs'][p['raiz_sentido']] += 1
                 (L['lit_simple'] if len(p.get('segmentos') or []) <= 1 else L['lit'])[p['literal']] += 1
                 L['tr'][p['translit']] += 1
+                L['pares'][(p['literal'], p['translit'], len(p.get('segmentos') or []) <= 1)] += 1
                 if len(p.get('segmentos') or []) <= 1: L['tr_simple'][p['translit']] += 1
                 L['oc'].append([s, a, p['n'], p['ar'], p['literal']])
                 L['buscar'].update({norm_ar(p['ar']), norm_la(p['translit'])})
@@ -335,7 +347,7 @@ def main():
             L['buscar'].add(L['raiz'].replace(' ', ''))
             R = raices[L['raiz']]; R['sentido'].update(L['rs']); R['lemas'].append(L['id'])
         lista.append({'id': L['id'], 'ar': L['ar'], 'raiz': L['raiz'], 'cat': [c for c, _ in L['cat'].most_common()],
-                      'es': es, 'sentidos': sentidos, 'tr': (L['tr_simple'].most_common(1) or L['tr'].most_common(1))[0][0], 'n': len(L['oc']), 'nq': nq.get(clave, len(L['oc'])),
+                      'es': es, 'sentidos': sentidos, 'tr': transliteracion(L, es), 'n': len(L['oc']), 'nq': nq.get(clave, len(L['oc'])),
                       'oc': L['oc'], 'buscar': ' '.join(sorted(k for k in L['buscar'] if k))})
     indice = {'version': 1, 'suras': sorted({o[0] for L in lista for o in L['oc']}), 'tafsir': CON_TAFSIR,
               'fuente': {'morfologia': 'Quranic Arabic Corpus 0.4 (Kais Dukes, GNU GPL) — https://corpus.quran.com',

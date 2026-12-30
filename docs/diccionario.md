@@ -1,7 +1,7 @@
 # Diccionario y análisis de palabras
 
-Qur’an › **Diccionario** y la capa de palabra del lector. Cubren por ahora **Al-Fātiḥa, Al-Baqara y Āl ʿImrān**
-(9.626 palabras, 1442 lemas, 697 raíces; Āl ʿImrān sumada el 30/12/2026). Decisión del usuario del 30/12/2026: tercer segmento de Qur’an
+Qur’an › **Diccionario** y la capa de palabra del lector. Análisis completo por ahora en las suras **1 a 5** (Al-Fātiḥa, Al-Baqara, Āl ʿImrān, An-Nisāʾ y
+Al-Māʾida: 16.177 palabras, 1847 lemas, 829 raíces; suras 3–5 sumadas el 30/12/2026). Decisión del usuario del 30/12/2026: tercer segmento de Qur’an
 (Leer | Aprender | Diccionario), con el análisis tocando cualquier palabra en el lector y **sin tafsir** hasta
 cotejarlo.
 

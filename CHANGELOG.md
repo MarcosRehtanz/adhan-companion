@@ -8,6 +8,9 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### Agregado
+- Análisis completo palabra por palabra de **An-Nisāʾ** (sura 4, 176 aleyas) y **Al-Māʾida** (sura 5, 120 aleyas): 6.551 palabras con sentido en la aleya, iʿrāb y sintaxis. El Diccionario pasa a 1847 palabras y 829 raíces; la ficha de diccionario de las suras 6–114 trae significado en el 87,9 % de las palabras.
+
 ### En desarrollo
 - Conexión MQTT con el nodo de hardware ESP32.
 
