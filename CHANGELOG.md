@@ -8,12 +8,16 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
-### Agregado
-- **Diccionario** en Qur’an (Leer | Aprender | Diccionario): búsqueda en árabe, transliteración o español; fichas por palabra y por raíz con todas sus apariciones y el análisis de cada una. Cubre Al-Fātiḥa y Al-Baqara (1154 palabras, 587 raíces).
-- Lector: en Al-Fātiḥa y Al-Baqara, tocar cualquier palabra de la aleya seleccionada muestra su análisis (significado, raíz, morfología, iʿrāb y sintaxis de la aleya), con «Ver en el diccionario».
-
 ### En desarrollo
 - Conexión MQTT con el nodo de hardware ESP32.
+
+---
+
+## [v0.2.4] - 2026-12-30
+
+### Agregado
+- **Diccionario** en Qur’an (Leer | Aprender | Diccionario): búsqueda en árabe, transliteración o español; fichas por palabra y por raíz con todas sus apariciones y el análisis de cada una. Cubre Al-Fātiḥa y Al-Baqara (1154 palabras, 587 raíces).
+- Lector: en Al-Fātiḥa y Al-Baqara, cada palabra está subrayada y un toque muestra su análisis (significado, raíz, morfología, iʿrāb y sintaxis de la aleya), con «Ver en el diccionario».
 
 ---
 
