@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
   BookOpen,
@@ -22,6 +22,7 @@ import {
   type WordCategory,
 } from "../data/quran-arabic";
 import {
+  findArabicWordForToken,
   getWordOfTheDay,
   loadArabicProgress,
   playArabicAudio,
@@ -29,27 +30,57 @@ import {
   saveArabicProgress,
   type ArabicProgress,
 } from "../lib/arabic";
+import type { AudioState } from "../lib/quran-audio-state";
+import "../styles/quran-arabe.css";
 
 /**
  * Estados y transiciones del módulo «Árabe coránico»:
  * - Fuente de verdad del corpus: `src/data/quran-arabic.ts` (offline, estático).
  * - Persistencia del usuario: `localStorage` (`arabe.progreso.v1`), cargada al montar y guardada en cada cambio.
- * - Vistas principales (`tab`):
- *   1. `"hoy"` (Palabra de hoy): muestra métricas reales, la palabra determinista del día, aleya de ejemplo y acciones de guardar/escuchar/abrir en el Corán.
+ * - Vistas principales (`tab`, control `.segmentado`):
+ *   1. `"hoy"` (portada): la palabra determinista del día con jerarquía (palabra, transliteración, significado,
+ *      raíz y aleya de ejemplo con la palabra resaltada), una línea de métricas con colores de marca (dominadas en
+ *      acento, racha en dorado, «a repasar» neutro) y [Repasar] dentro de la primera pantalla. La Ruta es una fila.
  *   2. `"ruta"` (Ruta de estudio): niveles progresivos (Nivel 0 Alfabeto/Harakat, Nivel 1 Salat, Nivel 2 Frecuentes, Nivel 3 Gramática). Cada nivel despliega su contenido y permite marcar dominio o guardar para repasar.
- *   3. `"repaso"` (Flashcards): mazo filtrable (todas, salat, frecuentes, guardadas). Maneja estado vacío explícito si «Guardadas» no tiene tarjetas; tarjeta frente/dorso; autoevaluación («Aún no» reencola al final de la sesión, «Con ayuda» avanza sin marcar dominio, «¡Sí, la sé!» registra dominio y racha); y estado de sesión completada.
+ *   3. `"repaso"` (Flashcards): mazo filtrable (todas, salat, frecuentes, guardadas). Estado vacío explícito si
+ *      «Guardadas» no tiene tarjetas y estado de sesión completada. La tarjeta tiene dos estados:
+ *      - `frente` (`flipped = false`): palabra, altavoz y [Mostrar significado]. **No hay calificaciones**: no se
+ *        puede calificar sin dar vuelta la tarjeta;
+ *      - `dorso`: significado, raíz, aleya y las tres calificaciones, con el foco inicial en «Dudosa» (la central y
+ *        la menos costosa si se toca por error). «A repasar» reencola al final de la sesión, «Dudosa» avanza sin
+ *        marcar dominio y «Dominada» registra dominio y racha. Calificar pasa a la siguiente tarjeta por el frente.
+ * - Guardado del progreso: si `saveArabicProgress` no confirma la escritura, el cambio queda en
+ *   memoria (los botones siguen diciendo «Guardada»/«Aprendida») y se muestra un aviso con
+ *   «Reintentar»; el aviso se retira cuando una escritura posterior se confirma.
+ * - «Escuchar aleya» de la palabra del día (`ayahAudio`), solo si el core declara `quran_audio`
+ *   (`runtime_info`, o la prop `audioAvailable` si el padre ya lo sabe):
+ *   `idle` → `checking` (consulta `quran_audio_status`) → `confirm` si hay una recitación del
+ *   lector sonando, en pausa o cargando en otra aleya (no se corta sin confirmar) → `loading`
+ *   mientras el core arranca `play_single` y la fase sea `loading` → `idle`.
+ *   Un fallo de consulta, de arranque o una fase `error` del core vuelve a `idle` con el mensaje.
+ *   Mientras la plataforma es desconocida o no tiene audio, el botón no se muestra.
  */
 
 type TabId = "hoy" | "ruta" | "repaso";
 type DeckFilter = "all" | "salat" | "frecuente" | "saved";
 type LevelId = "alphabet" | WordCategory;
 
+type AyahAudio =
+  | { kind: "idle" }
+  | { kind: "checking" }
+  | { kind: "confirm"; current: { sura: number; aya: number } }
+  | { kind: "loading" };
+
+const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+
 export interface ArabicLearningProps {
   initialTab?: TabId;
+  /** Si el padre ya sabe si hay audio del Qur'an; si falta, se consulta `runtime_info`. */
+  audioAvailable?: boolean;
   onOpenAyah?: (sura: number, aya: number) => void;
 }
 
-export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearningProps) {
+export function ArabicLearning({ initialTab = "hoy", onOpenAyah, audioAvailable }: ArabicLearningProps) {
   const [tab, setTab] = useState<TabId>(initialTab);
   const [progress, setProgress] = useState<ArabicProgress>(() => loadArabicProgress());
   const [speechNotice, setSpeechNotice] = useState("");
@@ -65,10 +96,40 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
   const [sessionQueue, setSessionQueue] = useState<string[]>([]);
   const [sessionDone, setSessionDone] = useState(0);
   const [flipped, setFlipped] = useState(false);
-
+  // Foco: al dar vuelta, en «Dudosa»; al pasar a la tarjeta siguiente, en «Mostrar significado» (si venía del teclado).
+  const doubtfulButton = useRef<HTMLButtonElement>(null);
+  const revealButton = useRef<HTMLButtonElement>(null);
+  const gradedByKeyboard = useRef(false);
   useEffect(() => {
-    saveArabicProgress(progress);
+    if (flipped) doubtfulButton.current?.focus();
+    else if (gradedByKeyboard.current) { gradedByKeyboard.current = false; revealButton.current?.focus(); }
+  }, [flipped]);
+
+  // null = sin fallos; texto = el último guardado no se confirmó
+  const [saveError, setSaveError] = useState<string | null>(null);
+  useEffect(() => {
+    setSaveError(saveArabicProgress(progress)
+      ? null
+      : "No se pudo guardar tu progreso en este dispositivo. Los cambios se ven acá, pero se perderán al cerrar la app.");
   }, [progress]);
+  function retrySave() {
+    setSaveError(saveArabicProgress(progress) ? null : "Sigue sin poder guardarse el progreso en este dispositivo.");
+  }
+
+  // Disponibilidad del audio del Qur'an: null = consultando (el botón no se muestra)
+  const [quranAudio, setQuranAudio] = useState<boolean | null>(audioAvailable ?? null);
+  useEffect(() => {
+    if (audioAvailable !== undefined) { setQuranAudio(audioAvailable); return; }
+    let active = true;
+    invoke<{ quran_audio?: boolean }>("runtime_info")
+      .then((info) => { if (active) setQuranAudio(info.quran_audio === true); })
+      .catch(() => { if (active) setQuranAudio(false); });
+    return () => { active = false; };
+  }, [audioAvailable]);
+  const [ayahAudio, setAyahAudio] = useState<AyahAudio>({ kind: "idle" });
+  const [ayahAudioError, setAyahAudioError] = useState("");
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   const wod = useMemo(() => getWordOfTheDay(), []);
 
@@ -142,6 +203,48 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
     }
   }
 
+  /** Pide escuchar la aleya de ejemplo; si una recitación del lector está activa, pide confirmación. */
+  async function requestAyah(sura: number, aya: number) {
+    if (ayahAudio.kind !== "idle") return;
+    setAyahAudioError("");
+    setAyahAudio({ kind: "checking" });
+    try {
+      const st = await invoke<AudioState>("quran_audio_status", { sura });
+      if (!mounted.current) return;
+      const busy = st.position && ["playing", "paused", "loading"].includes(st.phase);
+      if (busy && st.position && !(st.position.sura === sura && st.position.aya === aya)) {
+        setAyahAudio({ kind: "confirm", current: st.position });
+        return;
+      }
+    } catch (e) {
+      if (!mounted.current) return;
+      setAyahAudio({ kind: "idle" });
+      setAyahAudioError(`No se pudo consultar el audio del Qur’an: ${String(e)}`);
+      return;
+    }
+    await playAyah(sura, aya);
+  }
+
+  /** Arranca `play_single` y mantiene «Cargando…» hasta que el core deja la fase `loading`. */
+  async function playAyah(sura: number, aya: number) {
+    setAyahAudioError("");
+    setAyahAudio({ kind: "loading" });
+    try {
+      await invoke("quran_audio_control", { action: "play_single", sura, aya });
+      for (let i = 0; i < 30 && mounted.current; i++) {
+        const st = await invoke<AudioState>("quran_audio_status", { sura });
+        const ours = st.position?.sura === sura && st.position?.aya === aya;
+        if (st.phase === "error") throw new Error(st.error || "No se pudo reproducir la aleya.");
+        if (!ours || st.phase !== "loading") break;
+        await sleep(500);
+      }
+    } catch (e) {
+      if (mounted.current) setAyahAudioError(`No se pudo reproducir la aleya: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      if (mounted.current) setAyahAudio({ kind: "idle" });
+    }
+  }
+
   function buildQueue(filter: DeckFilter): string[] {
     let words: ArabicWord[];
     if (filter === "saved") {
@@ -179,6 +282,7 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
   function answerCard(outcome: "again" | "good" | "mastered") {
     if (!currentCard) return;
     const id = currentCard.id;
+    gradedByKeyboard.current = true;
     setFlipped(false);
     if (outcome === "again") {
       // Reencola al final de la sesión actual si hay más tarjetas.
@@ -205,152 +309,176 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
   const freqMastered = byCategory.frecuente.filter((w) => progress.masteredIds.includes(w.id)).length;
   const gramMastered = byCategory.gramatica.filter((w) => progress.masteredIds.includes(w.id)).length;
 
+  const savedPending = progress.savedIds.filter((id) => !progress.masteredIds.includes(id)).length;
+  const wordsMastered = ARABIC_WORDS.filter((w) => progress.masteredIds.includes(w.id)).length;
+  const reviewLabel = savedPending > 0 ? `Repasar ${savedPending} ${savedPending === 1 ? "guardada" : "guardadas"}` : "Repasar el mazo general";
+  const TABS: { id: TabId; label: string }[] = [
+    { id: "hoy", label: "Palabra" },
+    { id: "ruta", label: "Ruta" },
+    { id: "repaso", label: "Repaso" },
+  ];
+
+  /** Aleya de ejemplo con la palabra resaltada en dorado (presentación: el texto no cambia). */
+  function ayahText(word: ArabicWord) {
+    if (!word.ayah) return null;
+    return word.ayah.ar.split(/\s+/).map((tok, idx) => (
+      <Fragment key={idx}>{idx > 0 ? " " : ""}{findArabicWordForToken(tok)?.id === word.id ? <mark>{tok}</mark> : tok}</Fragment>
+    ));
+  }
+
   return (
     <div className="arabic-page">
-      <div className="arabic-tabs" role="tablist" aria-label="Modos de aprendizaje de árabe">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "hoy"}
-          className={`arabic-tab ${tab === "hoy" ? "active" : ""}`}
-          onClick={() => setTab("hoy")}
-        >
-          Palabra de hoy
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "ruta"}
-          className={`arabic-tab ${tab === "ruta" ? "active" : ""}`}
-          onClick={() => setTab("ruta")}
-        >
-          Ruta estudio
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "repaso"}
-          className={`arabic-tab ${tab === "repaso" ? "active" : ""}`}
-          onClick={() => setTab("repaso")}
-        >
-          Repaso
-        </button>
+      <div className="segmentado arabic-segmentado" role="tablist" aria-label="Árabe coránico">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
+            {t.label}
+          </button>
+        ))}
       </div>
 
+      {saveError && (
+        <div className="aviso aviso--error aviso--compacto" role="alert">
+          <span className="aviso__cuerpo">{saveError}</span>
+          <button type="button" className="link-button" onClick={retrySave}>Reintentar</button>
+        </div>
+      )}
+
       {speechNotice && (
-        <div className="aviso-inline" role="status">
-          <span>{speechNotice}</span>
+        <div className="aviso aviso--atencion aviso--compacto" role="alert">
+          <span className="aviso__cuerpo">{speechNotice}</span>
           <button type="button" className="link-button" onClick={() => setSpeechNotice("")}>Cerrar</button>
         </div>
       )}
 
       {tab === "hoy" && (
         <div className="arabic-stack">
-          <div className="arabic-stats-strip">
-            <div className="arabic-stat-box">
-              <strong className="is-green">{progress.masteredIds.length}</strong>
-              <span>Dominadas</span>
+          <section className="arabic-tarjeta arabic-portada" aria-labelledby="arabic-portada-titulo">
+            <div className="arabic-portada-cab">
+              <span className="etiqueta etiqueta--oro" id="arabic-portada-titulo">Palabra de hoy · {wod.index} de {wod.total}</span>
+              <span className="arabic-iconos">
+                <button
+                  type="button"
+                  className="boton boton--icono"
+                  aria-label={playingAudio === wod.word.ar ? "Reproduciendo la pronunciación" : "Escuchar la pronunciación"}
+                  title="Pronunciación"
+                  disabled={playingAudio === wod.word.ar}
+                  onClick={() => void handleSpeak(wod.word.ar)}
+                >
+                  {playingAudio === wod.word.ar ? <LoaderCircle size={19} className="quran-state-spinner" /> : <Volume2 size={19} />}
+                </button>
+                <button
+                  type="button"
+                  className={"boton boton--icono arabic-estrella" + (wodSaved ? " on" : "")}
+                  aria-pressed={wodSaved}
+                  aria-label="Guardar para repasar"
+                  title={wodSaved ? "Guardada en tus tarjetas" : "Guardar para repasar"}
+                  onClick={() => toggleSaved(wod.word.id)}
+                >
+                  <Star size={19} fill={wodSaved ? "currentColor" : "none"} />
+                </button>
+                <button
+                  type="button"
+                  className={"boton boton--icono arabic-sabida" + (wodMastered ? " on" : "")}
+                  aria-pressed={wodMastered}
+                  aria-label="Ya la sé"
+                  title={wodMastered ? "Aprendida" : "Marcar como aprendida"}
+                  onClick={() => toggleMastered(wod.word.id)}
+                >
+                  <Check size={19} />
+                </button>
+              </span>
             </div>
-            <div className="arabic-stat-box">
-              <strong className="is-gold">
-                <CalendarCheck size={14} style={{ verticalAlign: "-2px", marginRight: 4 }} />
-                {progress.streak} d
-              </strong>
-              <span>Racha</span>
-            </div>
-            <div className="arabic-stat-box">
-              <strong className="is-accent">{toReviewCount}</strong>
-              <span>Por repasar</span>
-            </div>
-          </div>
 
-          <section className="panel arabic-wod-card" aria-label="Palabra del día">
-            <div className="arabic-wod-top">
-              <span className="arabic-badge gold">Palabra #{wod.index} de {wod.total}</span>
-              {wod.word.freq && <span className="nota">Aparece {wod.word.freq}× en el Corán</span>}
-            </div>
-
-            <div className="arabic-word-big" lang="ar" dir="rtl">{wod.word.ar}</div>
-            <div className="arabic-phonetic">{wod.word.tr}</div>
-            <div className="arabic-meaning">{wod.word.es}</div>
-
-            <div className="arabic-root-pill">
-              <span>Raíz:</span>
-              <b lang="ar" dir="rtl">{wod.word.root}</b>
-              <span className="nota">({wod.word.rootMeaning})</span>
-            </div>
+            <p className="arabic-portada-palabra" lang="ar" dir="rtl">{wod.word.ar}</p>
+            <p className="arabic-portada-tr">{wod.word.tr}</p>
+            <p className="arabic-portada-es">{wod.word.es}</p>
+            <p className="arabic-portada-raiz">
+              Raíz <span lang="ar" dir="rtl" className="ar">{wod.word.root}</span> · {wod.word.rootMeaning}
+              {wod.word.freq ? ` · ${wod.word.freq} veces en el Qur’an` : ""}
+            </p>
 
             {wod.word.ayah && (
-              <div className="arabic-ayah-box">
-                <p className="arabic-ayah-ar" lang="ar" dir="rtl">{wod.word.ayah.ar}</p>
-                <p className="arabic-ayah-es">
-                  «{wod.word.ayah.es}» ({wod.word.ayah.sura}:{wod.word.ayah.aya})
-                </p>
-                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "8px" }}>
-                  <button
-                    type="button"
-                    className="link-button arabic-open-ayah"
-                    onClick={() => void invoke("quran_audio_control", { action: "play_single", sura: wod.word.ayah!.sura, aya: wod.word.ayah!.aya })}
-                  >
-                    <Volume2 size={13} /> Escuchar aleya
-                  </button>
-                  {onOpenAyah && (
+              <div className="arabic-aya">
+                <p className="arabic-aya-ar" lang="ar" dir="rtl">{ayahText(wod.word)}</p>
+                <p className="arabic-aya-es">«{wod.word.ayah.es}» ({wod.word.ayah.sura}:{wod.word.ayah.aya})</p>
+                {ayahAudio.kind === "confirm" && (
+                  <div className="arabic-confirmar" role="group" aria-label="Confirmar cambio de recitación">
+                    <p>¿Detener la recitación de {ayahAudio.current.sura}:{ayahAudio.current.aya} y escuchar esta aleya?</p>
+                    <div>
+                      <button type="button" className="boton boton--primario" autoFocus onClick={() => setAyahAudio({ kind: "idle" })}>
+                        Seguir escuchando
+                      </button>
+                      <button type="button" className="boton boton--secundario" onClick={() => void playAyah(wod.word.ayah!.sura, wod.word.ayah!.aya)}>
+                        Escuchar esta aleya
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {ayahAudioError && (
+                  <div className="aviso aviso--error aviso--compacto" role="alert">
+                    <span className="aviso__cuerpo">{ayahAudioError}</span>
+                    <button type="button" className="link-button" onClick={() => setAyahAudioError("")}>Cerrar</button>
+                  </div>
+                )}
+                <div className="arabic-aya-acciones">
+                  {quranAudio && (
                     <button
                       type="button"
-                      className="link-button arabic-open-ayah"
-                      onClick={() => onOpenAyah(wod.word.ayah!.sura, wod.word.ayah!.aya)}
+                      className="boton boton--texto"
+                      disabled={ayahAudio.kind !== "idle"}
+                      onClick={() => void requestAyah(wod.word.ayah!.sura, wod.word.ayah!.aya)}
                     >
-                      <BookOpen size={13} /> Abrir en el Qur’an
+                      {ayahAudio.kind === "loading" || ayahAudio.kind === "checking"
+                        ? <LoaderCircle size={16} className="quran-state-spinner" />
+                        : <Volume2 size={16} />}
+                      {ayahAudio.kind === "loading" ? "Cargando…" : ayahAudio.kind === "checking" ? "Consultando…" : "Escuchar aleya"}
+                    </button>
+                  )}
+                  {onOpenAyah && (
+                    <button type="button" className="boton boton--texto" onClick={() => onOpenAyah(wod.word.ayah!.sura, wod.word.ayah!.aya)}>
+                      <BookOpen size={16} /> Ver {wod.word.ayah.sura}:{wod.word.ayah.aya} en el Qur’an
                     </button>
                   )}
                 </div>
               </div>
             )}
-
-            <div className="arabic-btn-row">
-              <button
-                type="button"
-                className="secondary-button"
-                disabled={playingAudio === wod.word.ar}
-                onClick={() => void handleSpeak(wod.word.ar)}
-              >
-                {playingAudio === wod.word.ar ? <LoaderCircle size={15} className="quran-state-spinner" /> : <Volume2 size={15} />}
-                {playingAudio === wod.word.ar ? "Reproduciendo…" : "Pronunciación"}
-              </button>
-              <button
-                type="button"
-                className={`secondary-button ${wodSaved ? "is-saved" : ""}`}
-                onClick={() => toggleSaved(wod.word.id)}
-              >
-                <Star size={15} fill={wodSaved ? "currentColor" : "none"} />
-                {wodSaved ? "Guardada" : "Guardar"}
-              </button>
-              <button
-                type="button"
-                className={`secondary-button ${wodMastered ? "is-mastered" : ""}`}
-                onClick={() => toggleMastered(wod.word.id)}
-              >
-                <Check size={15} />
-                {wodMastered ? "Aprendida" : "Ya la sé"}
-              </button>
-            </div>
           </section>
+
+          <p className="arabic-metricas">
+            <span className="arabic-m-acento"><b>{wordsMastered}</b> {wordsMastered === 1 ? "dominada" : "dominadas"}</span>
+            <span className="arabic-m-sep" aria-hidden="true">·</span>
+            <span className="arabic-m-oro"><CalendarCheck size={15} aria-hidden="true" /> Racha <b>{progress.streak} {progress.streak === 1 ? "día" : "días"}</b></span>
+            <span className="arabic-m-sep" aria-hidden="true">·</span>
+            <span className="arabic-m-neutro"><b>{toReviewCount}</b> a repasar</span>
+          </p>
 
           <button
             type="button"
-            className="primary-button arabic-cta-review"
-            onClick={() => startReview(progress.savedIds.length > 0 ? "saved" : "all")}
+            className="boton boton--primario boton--bloque arabic-cta"
+            onClick={() => startReview(savedPending > 0 ? "saved" : "all")}
           >
-            <RotateCw size={16} />
-            Comenzar repaso diario ({progress.savedIds.length > 0 ? `${progress.savedIds.length} guardadas` : "mazo general"})
+            <RotateCw size={18} />
+            {reviewLabel}
           </button>
+
+          <ul className="lista arabic-lista">
+            <li>
+              <button type="button" className="fila" onClick={() => setTab("ruta")}>
+                <span className="fila__cuerpo">
+                  <span className="fila__rotulo">Ruta de estudio</span>
+                  <span className="fila__nota">Alfabeto {alphaPct} % · {wordsMastered} de {ARABIC_WORDS.length} palabras dominadas</span>
+                </span>
+                <ChevronRight size={18} className="fila__chevron" />
+              </button>
+            </li>
+          </ul>
         </div>
       )}
 
       {tab === "ruta" && (
         <div className="arabic-stack">
           {/* Nivel 0: Alfabeto y Fonética */}
-          <section className="panel arabic-level-card">
+          <section className="arabic-tarjeta arabic-level-card">
             <button
               type="button"
               className="arabic-level-head"
@@ -359,13 +487,13 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
             >
               <div>
                 <div className="arabic-level-title">
-                  <span className="arabic-badge green">Nivel 0</span>
-                  <strong>Alfabeto y Fonética</strong>
+                  <span className="etiqueta">Nivel 0</span>
+                  <strong>Alfabeto y fonética</strong>
                 </div>
-                <p className="nota">28 letras en sus 4 posiciones y vocales cortas (harakat).</p>
+                <p className="arabic-nota">28 letras en sus 4 posiciones y vocales cortas (harakat).</p>
               </div>
               <div className="arabic-level-meta">
-                <span>{alphaPct}%</span>
+                <span>{alphaPct} %</span>
                 {openLevel === "alphabet" ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
               </div>
             </button>
@@ -373,20 +501,12 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
 
             {openLevel === "alphabet" && (
               <div className="arabic-level-body">
-                <div className="arabic-subtabs">
-                  <button
-                    type="button"
-                    className={`arabic-subtab ${alphabetSubtab === "letters" ? "active" : ""}`}
-                    onClick={() => setAlphabetSubtab("letters")}
-                  >
+                <div className="segmentado" role="tablist" aria-label="Alfabeto">
+                  <button type="button" role="tab" aria-selected={alphabetSubtab === "letters"} onClick={() => setAlphabetSubtab("letters")}>
                     Las 28 letras
                   </button>
-                  <button
-                    type="button"
-                    className={`arabic-subtab ${alphabetSubtab === "harakat" ? "active" : ""}`}
-                    onClick={() => setAlphabetSubtab("harakat")}
-                  >
-                    Vocales (Harakat)
+                  <button type="button" role="tab" aria-selected={alphabetSubtab === "harakat"} onClick={() => setAlphabetSubtab("harakat")}>
+                    Vocales (harakat)
                   </button>
                 </div>
 
@@ -401,8 +521,9 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
                             key={letter.id}
                             type="button"
                             className={`arabic-letter-chip ${active ? "active" : ""} ${done ? "done" : ""}`}
+                            aria-pressed={active}
                             onClick={() => setSelectedLetter(letter)}
-                            title={letter.name}
+                            title={done ? `${letter.name} · aprendida` : letter.name}
                           >
                             {letter.isolated}
                           </button>
@@ -414,22 +535,19 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
                       <div className="arabic-letter-detail-head">
                         <div>
                           <strong>{selectedLetter.name}</strong>
-                          <span className="arabic-badge accent" style={{ marginLeft: 8 }}>{selectedLetter.translit}</span>
+                          <span className="etiqueta etiqueta--acento">{selectedLetter.translit}</span>
                         </div>
                         <div className="arabic-letter-actions">
-                          <button type="button" className="icon-btn-mini" onClick={() => handleSpeak(selectedLetter.isolated)} aria-label="Escuchar letra">
-                            <Volume2 size={14} />
+                          <button type="button" className="boton boton--icono" onClick={() => handleSpeak(selectedLetter.isolated)} aria-label="Escuchar la letra">
+                            <Volume2 size={18} />
                           </button>
                           <button
                             type="button"
-                            className={`link-button ${progress.alphabetDone.includes(selectedLetter.id) ? "is-mastered" : ""}`}
+                            className={`boton boton--texto ${progress.alphabetDone.includes(selectedLetter.id) ? "is-mastered" : ""}`}
+                            aria-pressed={progress.alphabetDone.includes(selectedLetter.id)}
                             onClick={() => toggleLetterDone(selectedLetter.id)}
                           >
-                            {progress.alphabetDone.includes(selectedLetter.id) ? (
-                              <><Check size={13} style={{ verticalAlign: -1, marginRight: 4 }} /> Aprendida</>
-                            ) : (
-                              "Marcar aprendida"
-                            )}
+                            {progress.alphabetDone.includes(selectedLetter.id) ? <><Check size={16} /> Aprendida</> : "Marcar aprendida"}
                           </button>
                         </div>
                       </div>
@@ -442,7 +560,7 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
                       </div>
 
                       <p className="arabic-tip">{selectedLetter.soundTip}</p>
-                      <p className="nota">
+                      <p className="arabic-nota">
                         Ejemplo: <b lang="ar" dir="rtl" className="arabic-inline-ar">{selectedLetter.exampleAr}</b> ({selectedLetter.exampleTr}) — {selectedLetter.exampleEs}
                       </p>
                     </div>
@@ -454,7 +572,7 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
                         <div className="arabic-harakat-sample" lang="ar" dir="rtl">{h.sample}</div>
                         <div>
                           <strong>{h.name} · <span>{h.sound}</span></strong>
-                          <p className="nota">{h.description}</p>
+                          <p className="arabic-nota">{h.description}</p>
                         </div>
                       </div>
                     ))}
@@ -467,15 +585,15 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
           {/* Niveles 1, 2 y 3 (Salat, Frecuentes, Gramática) */}
           {(
             [
-              { id: "salat", badge: "Nivel 1", color: "green", title: CATEGORY_LABELS.salat, desc: "Entendé cada fórmula del rezo diario: Takbīr, Fātiḥah, Rukūʿ, Sujūd y Salām.", count: salatMastered, words: byCategory.salat },
-              { id: "frecuente", badge: "Nivel 2", color: "gold", title: CATEGORY_LABELS.frecuente, desc: "Las palabras y raíces de mayor presencia en todo el Corán.", count: freqMastered, words: byCategory.frecuente },
-              { id: "gramatica", badge: "Nivel 3", color: "accent", title: CATEGORY_LABELS.gramatica, desc: "Preposiciones inseparables y pronombres sufijos para descifrar frases.", count: gramMastered, words: byCategory.gramatica },
+              { id: "salat", badge: "Nivel 1", title: CATEGORY_LABELS.salat, desc: "Entendé cada fórmula del rezo diario: Takbīr, Fātiḥah, Rukūʿ, Sujūd y Salām.", count: salatMastered, words: byCategory.salat },
+              { id: "frecuente", badge: "Nivel 2", title: CATEGORY_LABELS.frecuente, desc: "Las palabras y raíces de mayor presencia en todo el Corán.", count: freqMastered, words: byCategory.frecuente },
+              { id: "gramatica", badge: "Nivel 3", title: CATEGORY_LABELS.gramatica, desc: "Preposiciones inseparables y pronombres sufijos para descifrar frases.", count: gramMastered, words: byCategory.gramatica },
             ] as const
           ).map((lvl) => {
             const pct = Math.round((lvl.count / lvl.words.length) * 100);
             const isOpen = openLevel === lvl.id;
             return (
-              <section key={lvl.id} className="panel arabic-level-card">
+              <section key={lvl.id} className="arabic-tarjeta arabic-level-card">
                 <button
                   type="button"
                   className="arabic-level-head"
@@ -484,10 +602,10 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
                 >
                   <div>
                     <div className="arabic-level-title">
-                      <span className={`arabic-badge ${lvl.color}`}>{lvl.badge}</span>
+                      <span className="etiqueta">{lvl.badge}</span>
                       <strong>{lvl.title}</strong>
                     </div>
-                    <p className="nota">{lvl.desc}</p>
+                    <p className="arabic-nota">{lvl.desc}</p>
                   </div>
                   <div className="arabic-level-meta">
                     <span>{lvl.count} / {lvl.words.length}</span>
@@ -499,9 +617,9 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
                 {isOpen && (
                   <div className="arabic-level-body">
                     <div className="arabic-level-toolbar">
-                      <span className="nota">{lvl.words.length} elementos en este bloque</span>
-                      <button type="button" className="link-button" onClick={() => startReview(lvl.id as DeckFilter)}>
-                        Practicar este nivel <ChevronRight size={13} />
+                      <span className="arabic-nota">{lvl.words.length} elementos en este bloque</span>
+                      <button type="button" className="boton boton--texto" onClick={() => startReview(lvl.id as DeckFilter)}>
+                        Practicar este nivel <ChevronRight size={16} />
                       </button>
                     </div>
                     <ul className="arabic-word-list">
@@ -514,32 +632,34 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
                               <span className="arabic-word-row-ar" lang="ar" dir="rtl">{word.ar}</span>
                               <div>
                                 <strong>{word.tr}</strong> — {word.es}
-                                <div className="nota">
+                                <div className="arabic-nota">
                                   Raíz: <span lang="ar">{word.root}</span> · {word.role}
                                 </div>
                               </div>
                             </div>
                             <div className="arabic-word-row-actions">
-                              <button type="button" className="icon-btn-mini" onClick={() => handleSpeak(word.ar)} aria-label={`Escuchar ${word.tr}`}>
-                                <Volume2 size={14} />
+                              <button type="button" className="boton boton--icono" onClick={() => handleSpeak(word.ar)} aria-label={`Escuchar ${word.tr}`}>
+                                <Volume2 size={17} />
                               </button>
                               <button
                                 type="button"
-                                className={`icon-btn-mini ${saved ? "is-saved" : ""}`}
+                                className={`boton boton--icono arabic-estrella ${saved ? "on" : ""}`}
+                                aria-pressed={saved}
                                 onClick={() => toggleSaved(word.id)}
-                                aria-label={`Guardar ${word.tr}`}
+                                aria-label={`Guardar ${word.tr} para repasar`}
                                 title="Guardar para repasar"
                               >
-                                <Star size={14} fill={saved ? "currentColor" : "none"} />
+                                <Star size={17} fill={saved ? "currentColor" : "none"} />
                               </button>
                               <button
                                 type="button"
-                                className={`icon-btn-mini ${mastered ? "is-mastered" : ""}`}
+                                className={`boton boton--icono arabic-sabida ${mastered ? "on" : ""}`}
+                                aria-pressed={mastered}
                                 onClick={() => toggleMastered(word.id)}
                                 aria-label={`Marcar ${word.tr} como aprendida`}
                                 title="Marcar como aprendida"
                               >
-                                <Check size={14} />
+                                <Check size={17} />
                               </button>
                             </div>
                           </li>
@@ -556,7 +676,7 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
 
       {tab === "repaso" && (
         <div className="arabic-stack">
-          <div className="arabic-filter-row" role="group" aria-label="Filtrar mazo de repaso">
+          <div className="arabic-filtros" role="group" aria-label="Mazo de repaso">
             {(
               [
                 { id: "all", label: "Todo el banco" },
@@ -565,12 +685,7 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
                 { id: "saved", label: `Guardadas (${progress.savedIds.length})` },
               ] as const
             ).map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                className={`arabic-filter-chip ${deckFilter === f.id ? "active" : ""}`}
-                onClick={() => startReview(f.id)}
-              >
+              <button key={f.id} type="button" className="chip" aria-pressed={deckFilter === f.id} onClick={() => startReview(f.id)}>
                 {f.label}
               </button>
             ))}
@@ -578,98 +693,86 @@ export function ArabicLearning({ initialTab = "hoy", onOpenAyah }: ArabicLearnin
 
           {currentCard ? (
             <div className="arabic-review-area">
-              <div className="arabic-review-status">
-                <span>Tarjeta {sessionDone + 1} de {sessionDone + sessionQueue.length}</span>
-                <span className="arabic-badge accent">{CATEGORY_LABELS[currentCard.category]}</span>
-              </div>
-              <div className="arabic-progress-bg">
+              <div className="arabic-progress-bg" aria-hidden="true">
                 <div
                   className="arabic-progress-fill"
                   style={{ width: `${Math.round((sessionDone / (sessionDone + sessionQueue.length)) * 100)}%` }}
                 />
               </div>
 
-              <div
-                className={`arabic-flashcard ${flipped ? "is-flipped" : ""}`}
-                role="button"
-                tabIndex={0}
-                onClick={() => setFlipped((f) => !f)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setFlipped((f) => !f);
-                  }
-                }}
+              <section
+                className={"arabic-tarjeta arabic-flashcard" + (flipped ? " dorso" : " frente")}
+                aria-label={flipped ? "Dorso de la tarjeta" : "Frente de la tarjeta"}
+                onClick={() => { if (!flipped) setFlipped(true); }}
               >
-                <button
-                  type="button"
-                  className="arabic-card-speaker"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleSpeak(currentCard.ar);
-                  }}
-                  aria-label="Escuchar pronunciación"
-                >
-                  <Volume2 size={16} />
-                </button>
+                <div className="arabic-fc-cab">
+                  <span className="etiqueta">Tarjeta {sessionDone + 1} de {sessionDone + sessionQueue.length}</span>
+                  <span className="etiqueta etiqueta--acento arabic-fc-cat">{CATEGORY_LABELS[currentCard.category]}</span>
+                  <button
+                    type="button"
+                    className="boton boton--icono"
+                    disabled={playingAudio === currentCard.ar}
+                    onClick={(e) => { e.stopPropagation(); void handleSpeak(currentCard.ar); }}
+                    aria-label="Escuchar la pronunciación"
+                  >
+                    {playingAudio === currentCard.ar ? <LoaderCircle size={19} className="quran-state-spinner" /> : <Volume2 size={19} />}
+                  </button>
+                </div>
 
-                <span className="arabic-badge green" style={{ marginBottom: 10 }}>{currentCard.role}</span>
-                <div className="arabic-word-big" lang="ar" dir="rtl">{currentCard.ar}</div>
+                <p className={"arabic-fc-palabra" + (flipped ? " chica" : "")} lang="ar" dir="rtl">{currentCard.ar}</p>
 
                 {flipped ? (
-                  <div className="arabic-card-back">
-                    <div className="arabic-phonetic">{currentCard.tr}</div>
-                    <div className="arabic-meaning">{currentCard.es}</div>
-                    <div className="arabic-root-pill">
-                      <span>Raíz:</span>
-                      <b lang="ar" dir="rtl">{currentCard.root}</b>
-                      <span className="nota">({currentCard.rootMeaning})</span>
-                    </div>
+                  <>
+                    <p className="arabic-portada-tr">{currentCard.tr}</p>
+                    <p className="arabic-portada-es">{currentCard.es}</p>
+                    <p className="arabic-portada-raiz">
+                      Raíz <span lang="ar" dir="rtl" className="ar">{currentCard.root}</span> · {currentCard.rootMeaning} · {currentCard.role}
+                    </p>
                     {currentCard.ayah && (
-                      <div className="arabic-ayah-box">
-                        <p className="arabic-ayah-ar" lang="ar" dir="rtl">{currentCard.ayah.ar}</p>
-                        <p className="arabic-ayah-es">
-                          «{currentCard.ayah.es}» ({currentCard.ayah.sura}:{currentCard.ayah.aya})
-                        </p>
+                      <div className="arabic-aya">
+                        <p className="arabic-aya-ar" lang="ar" dir="rtl">{ayahText(currentCard)}</p>
+                        <p className="arabic-aya-es">«{currentCard.ayah.es}» ({currentCard.ayah.sura}:{currentCard.ayah.aya})</p>
                       </div>
                     )}
-                  </div>
+                  </>
                 ) : (
-                  <div className="arabic-flip-hint">
-                    <RotateCw size={14} /> Tocá la tarjeta para revelar el significado
-                  </div>
+                  <p className="arabic-fc-ayuda">¿Qué significa?</p>
                 )}
-              </div>
+              </section>
 
-              <div className="arabic-review-actions">
-                <button type="button" className="arabic-btn-eval again" onClick={() => answerCard("again")}>
-                  A repasar
+              {flipped ? (
+                <div className="arabic-calificar" role="group" aria-labelledby="arabic-calificar-titulo">
+                  <p id="arabic-calificar-titulo" className="arabic-fc-pregunta">¿Cómo te fue?</p>
+                  <div className="arabic-calif">
+                    <button type="button" className="boton arabic-calif-neutra" onClick={() => answerCard("again")}>A repasar</button>
+                    <button ref={doubtfulButton} type="button" className="boton boton--primario" onClick={() => answerCard("good")}>Dudosa</button>
+                    <button type="button" className="boton boton--secundario" onClick={() => answerCard("mastered")}>Dominada</button>
+                  </div>
+                </div>
+              ) : (
+                <button ref={revealButton} type="button" className="boton boton--primario boton--bloque" onClick={() => setFlipped(true)}>
+                  Mostrar significado
                 </button>
-                <button type="button" className="arabic-btn-eval good" onClick={() => answerCard("good")}>
-                  Dudosa
-                </button>
-                <button type="button" className="arabic-btn-eval master" onClick={() => answerCard("mastered")}>
-                  Dominada
-                </button>
-              </div>
+              )}
             </div>
           ) : (
-            <section className="panel arabic-empty-review">
+            <section className="arabic-tarjeta arabic-empty-review">
               {deckFilter === "saved" && progress.savedIds.length === 0 ? (
                 <>
                   <h3>Todavía no guardaste palabras</h3>
-                  <p className="nota">
-                    Podés guardar palabras con la estrella desde «Palabra de hoy», desde la «Ruta de estudio» o tocando palabras dentro del lector del Qur’an.
+                  <p className="arabic-nota">
+                    Podés guardar palabras con la estrella desde «Palabra de hoy», desde la «Ruta» o tocando palabras dentro del lector del Qur’an.
                   </p>
-                  <button type="button" className="secondary-button" onClick={() => startReview("all")}>
-                    Repasar mazo general
+                  <button type="button" className="boton boton--secundario" onClick={() => startReview("all")}>
+                    Repasar el mazo general
                   </button>
                 </>
               ) : (
                 <>
-                  <h3>¡Sesión completada!</h3>
-                  <p className="nota">Repasaste {sessionDone} palabras. Seguí así cada día para afianzar el vocabulario del Corán.</p>
-                  <button type="button" className="primary-button" onClick={() => startReview(deckFilter)}>
+                  <CalendarCheck size={28} className="arabic-empty-ico" aria-hidden="true" />
+                  <h3>Sesión completada</h3>
+                  <p className="arabic-nota">Repasaste {sessionDone} {sessionDone === 1 ? "palabra" : "palabras"}. Seguí así cada día para afianzar el vocabulario del Qur’an.</p>
+                  <button type="button" className="boton boton--primario" onClick={() => startReview(deckFilter)}>
                     Hacer otra ronda
                   </button>
                 </>

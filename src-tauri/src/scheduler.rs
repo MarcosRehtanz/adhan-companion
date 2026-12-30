@@ -96,7 +96,7 @@ impl SharedStateInner {
         let now = chrono::Local::now();
         let now_h = now.hour() as f64 + now.minute() as f64 / 60.0 + now.second() as f64 / 3600.0;
         #[cfg(desktop)]
-        let fired = align_after_recompute(&mut schedule, now_h);
+        let fired = align_after_recompute(&mut schedule, now_h, cfg);
         #[cfg(mobile)]
         let fired = first_future_prayer(&schedule, now_h);
         Self { schedule, fired }
@@ -118,8 +118,13 @@ fn first_future_prayer(schedule: &Schedule, now_h: f64) -> usize {
 /// registran como perdidos si no hay ya un evento para ese rezo; no se disparan
 /// tarde aunque hayan pasado menos de ADHAN_SECS.
 #[cfg(desktop)]
-fn align_after_recompute(schedule: &mut Schedule, now_h: f64) -> usize {
+fn align_after_recompute(schedule: &mut Schedule, now_h: f64, cfg: &crate::config::Config) -> usize {
     let fired = first_future_prayer(schedule, now_h);
+    // En pausa no hubo aviso que perder: no se registra «perdido» (igual que en el bucle).
+    let paused = chrono::NaiveDate::parse_from_str(&schedule.date, "%Y-%m-%d").is_ok_and(|d| cfg.follow_up.paused_on(d));
+    if paused {
+        return fired;
+    }
     for slot in schedule.prayers.iter().take(fired) {
         if crate::registro::last_status_for(&schedule.date, &slot.name).is_none() {
             if let Err(e) = crate::registro::append(&schedule.date, &slot.name, "perdido") {
@@ -140,7 +145,8 @@ fn future_prayer<Tz: TimeZone>(
     prayers
         .iter()
         .filter_map(|slot| {
-            if !slot.dec.is_finite() || !(0.0..24.0).contains(&slot.dec) {
+            // Hasta 48: un rezo después de medianoche cae al día civil siguiente.
+            if !slot.dec.is_finite() || !(0.0..48.0).contains(&slot.dec) {
                 return None;
             }
             let civil = date
@@ -270,7 +276,9 @@ pub enum Trigger {
     /// el usuario marcó/desmarcó un rezo (menú del tray o IPC mark_prayed).
     /// `date` vacía = hoy (lo resuelve el scheduler con el schedule del día).
     /// `combinado`: se rezó unido al anterior (ver `check_mark_time`).
-    Pray { date: String, prayer: String, combinado: bool, reply: Option<std::sync::mpsc::Sender<Result<(), String>>> },
+    /// `want`: estado pedido (`Some(true)` marcar, `Some(false)` desmarcar). Si el rezo ya está así, no se escribe
+    /// nada y se confirma: una vista atrasada nunca invierte la marca. `None` alterna (tray).
+    Pray { date: String, prayer: String, combinado: bool, want: Option<bool>, reply: Option<std::sync::mpsc::Sender<Result<(), String>>> },
 }
 
 /// Rezos (los 5) calculados para una fecha concreta con el config dado.
@@ -289,18 +297,30 @@ pub fn prayer_slots_for(y: i32, m: i32, d: i32, cfg: &crate::config::Config) -> 
     slots_from(&day_times(y, m, d, cfg))
 }
 
+/// `dec` queda relativo a la medianoche del día del horario: un rezo después de medianoche (Isha en latitudes
+/// altas, o con un ajuste que lo pasa de las 24) vale más de 24 y conserva su orden. El texto `hhmm` es la hora civil.
 fn slots_from(times7: &[f64; 7]) -> Vec<PrayerSlot> {
+    let dhuhr = times7[PRAYER_INDICES[1]];
     PRAYERS
         .iter()
         .enumerate()
         .map(|(i, name)| {
-            let dec = times7[PRAYER_INDICES[i]];
-            let h = (dec.trunc() as i32) % 24;
-            let min = (dec.fract() * 60.0).round() as i32;
+            let mut dec = times7[PRAYER_INDICES[i]];
+            // El C (o `fix_hour` con un ajuste) puede devolverlo ya envuelto: 00:10 de Isha es 24:10 del día.
+            if i > 0 && dec.is_finite() && dhuhr.is_finite() && dec < dhuhr {
+                dec += 24.0;
+            }
+            let hhmm = if dec.is_finite() {
+                // Redondeo al minuto con acarreo: 5,9995 h es 06:00, nunca 05:60.
+                let total = (dec * 60.0).round() as i64;
+                format!("{:02}:{:02}", total.div_euclid(60).rem_euclid(24), total.rem_euclid(60))
+            } else {
+                "--:--".to_string()
+            };
             PrayerSlot {
                 name: (*name).to_string(),
                 dec,
-                hhmm: format!("{h:02}:{min:02}"),
+                hhmm,
                 enabled: true,
             }
         })
@@ -359,7 +379,8 @@ pub fn combina_con(prayer: &str) -> Option<&'static str> {
 fn mark_time_rule(slots: &[PrayerSlot], prayer: &str, now_h: f64, combinado: bool) -> Result<bool, String> {
     let Some(slot) = slots.iter().find(|s| s.name == prayer) else { return Ok(false) };
     let dhuhr = slots.iter().find(|s| s.name == "Dhuhr").map_or(12.0, |s| s.dec);
-    if !slot.dec.is_finite() || (prayer != "Fajr" && slot.dec < dhuhr) || now_h >= slot.dec {
+    // Un rezo después de medianoche (dec ≥ 24) se puede marcar en su día sin esperar a la hora civil siguiente.
+    if !slot.dec.is_finite() || (prayer != "Fajr" && (slot.dec < dhuhr || slot.dec >= 24.0)) || now_h >= slot.dec {
         return Ok(false);
     }
     if combinado {
@@ -599,7 +620,7 @@ pub fn reminders_due(prayers: &[PrayerSlot], now_secs: i64, minutes: i32, remind
         .filter(|&i| !reminded.get(i).copied().unwrap_or(true) && prayers[i].dec.is_finite())
         .filter(|&i| {
             let at = (prayers[i].dec * 3600.0) as i64 + minutes as i64 * 60;
-            let mut next = prayers[i + 1..].iter().find(|p| p.dec.is_finite()).map_or(24 * 3600, |p| (p.dec * 3600.0) as i64);
+            let mut next = prayers[i + 1..].iter().find(|p| p.dec.is_finite()).map_or(48 * 3600, |p| (p.dec * 3600.0) as i64);
             if prayers[i].name == "Fajr" {
                 if let Some(sale) = sunrise.filter(|h| h.is_finite()) {
                     next = next.min((sale * 3600.0) as i64);
@@ -619,6 +640,7 @@ pub fn run(s: SchedulerLoop) {
     let mut fired = align_after_recompute(
         &mut schedule,
         now.hour() as f64 + now.minute() as f64 / 60.0 + now.second() as f64 / 3600.0,
+        &cfg,
     );
     let mut date = schedule.date.clone();
     // Edge del disparo: suena una sola vez por rezo al entrar en zona verde
@@ -658,7 +680,7 @@ pub fn run(s: SchedulerLoop) {
                     crate::log!("trigger: cambio de config → recalcular con el config nuevo");
                     recal = Some("config");
                 }
-                Trigger::Pray { date, prayer, combinado, reply } => prayers.push((date, prayer, combinado, reply)),
+                Trigger::Pray { date, prayer, combinado, want, reply } => prayers.push((date, prayer, combinado, want, reply)),
             }
         }
         if let Some(via) = recal {
@@ -669,6 +691,7 @@ pub fn run(s: SchedulerLoop) {
             fired = align_after_recompute(
                 &mut schedule,
                 now.hour() as f64 + now.minute() as f64 / 60.0 + now.second() as f64 / 3600.0,
+                &cfg,
             );
             adhan_announced = false;
             notice_announced = false;
@@ -680,13 +703,21 @@ pub fn run(s: SchedulerLoop) {
                 crate::sync_google::disparar_sync_fondo();
             }
         }
-        for (date_arg, name, combinado, reply) in prayers {
+        for (date_arg, name, combinado, want, reply) in prayers {
             if PRAYERS.contains(&name.as_str()) {
                 let date = if date_arg.is_empty() { schedule.date.clone() } else { date_arg };
                 let already = crate::registro::is_prayer_marked(&date, &name);
+                if want == Some(already) {
+                    if let Some(reply) = reply { let _ = reply.send(Ok(())); }
+                    continue;
+                }
                 if !already {
                     if let Err(error) = check_mark_time(&date, &name, &cfg, combinado) {
-                        if let Some(reply) = reply { let _ = reply.send(Err(error)); }
+                        match reply {
+                            Some(reply) => { let _ = reply.send(Err(error)); }
+                            // Desde el tray no hay quien muestre el error: se avisa con una notificación.
+                            None => notify(&s.app, &format!("No se pudo marcar {name}"), &error),
+                        }
                         continue;
                     }
                 }
@@ -699,9 +730,14 @@ pub fn run(s: SchedulerLoop) {
                     result.is_ok()
                 );
                 if let Err(error) = result {
-                    if let Some(reply) = reply { let _ = reply.send(Err(error)); }
+                    match reply {
+                        Some(reply) => { let _ = reply.send(Err(error)); }
+                        None => notify(&s.app, &format!("No se pudo guardar {name}"), &error),
+                    }
                     continue;
                 }
+                // La marca es parte del respaldo, venga del tray o de la ventana: agenda la subida diferida.
+                crate::sync_core::avisar_cambio();
                 // solo si es el día de hoy se actualiza el estado del schedule/menú
                 if date == schedule.date {
                     if already {
@@ -730,6 +766,7 @@ pub fn run(s: SchedulerLoop) {
             fired = align_after_recompute(
                 &mut schedule,
                 now.hour() as f64 + now.minute() as f64 / 60.0 + now.second() as f64 / 3600.0,
+                &cfg,
             );
             adhan_announced = false;
             notice_announced = false;
@@ -740,13 +777,16 @@ pub fn run(s: SchedulerLoop) {
             publish_schedule(&s, &schedule);
         }
         let today = now.format("%Y-%m-%d").to_string();
-        if today != date {
+        // Un rezo pendiente después de medianoche (dec ≥ 24) pertenece al día anterior: el día no cambia hasta que suene.
+        let overnight = fired < PRAYERS.len() && schedule.prayers[fired].dec >= 24.0;
+        if today != date && !overnight {
             crate::log!("trigger: medianoche → recalcular el día");
             cfg = snapshot(&s.config);
             schedule = compute_schedule(&cfg);
             fired = align_after_recompute(
                 &mut schedule,
                 now.hour() as f64 + now.minute() as f64 / 60.0 + now.second() as f64 / 3600.0,
+                &cfg,
             );
             adhan_announced = false;
             notice_announced = false;
@@ -771,13 +811,15 @@ pub fn run(s: SchedulerLoop) {
         // Seguimiento: la pausa calla Adhan, preaviso y recordatorio; el recordatorio avisa si un
         // rezo de hoy sigue sin marcar N minutos después de su horario.
         let follow_up = snapshot(&s.config).follow_up;
+        // Segundos que separan la medianoche de hoy de la del día del horario (si el día se demoró por un rezo nocturno).
+        let day_shift: i64 = if now.format("%Y-%m-%d").to_string() != date { 86_400 } else { 0 };
         let paused = follow_up.paused_on(now.date_naive());
         if reminded_date != schedule.date {
             reminded = [false; 5];
             reminded_date = schedule.date.clone();
         }
         if follow_up.reminder && !paused {
-            let now_secs = now.hour() as i64 * 3600 + now.minute() as i64 * 60 + now.second() as i64;
+            let now_secs = now.hour() as i64 * 3600 + now.minute() as i64 * 60 + now.second() as i64 + day_shift;
             for i in reminders_due(&schedule.prayers, now_secs, follow_up.minutes, &reminded, schedule.sunrise) {
                 reminded[i] = true;
                 if !crate::registro::is_prayer_marked(&schedule.date, PRAYERS[i]) {
@@ -813,7 +855,7 @@ pub fn run(s: SchedulerLoop) {
             continue;
         }
         let target = schedule.prayers[fired].dec;
-        let now_h = now.hour() as i64 * 3600 + now.minute() as i64 * 60 + now.second() as i64;
+        let now_h = now.hour() as i64 * 3600 + now.minute() as i64 * 60 + now.second() as i64 + day_shift;
         let secs = (target * 3600.0) as i64 - now_h;
 
         // Mock del QoS del spec: si el momento pasó estando la app viva o reanudada
@@ -843,8 +885,11 @@ pub fn run(s: SchedulerLoop) {
             adhan_announced = true;
             // En pausa se consume el disparo (el cursor avanza igual), pero no suena ni se registra
             if !paused {
-                // registro del spec: el disparo queda asentado (status "adhan")
-                if let Err(e) = crate::registro::append(&schedule.date, PRAYERS[fired], "adhan") {
+                // registro del spec: el disparo queda asentado (status "adhan"), salvo que el rezo ya esté marcado
+                // (p. ej. Asr rezado unido a Dhuhr): el registro no gana un evento que no aporta.
+                if crate::registro::is_prayer_marked(&schedule.date, PRAYERS[fired]) {
+                    crate::log!("{} ya estaba marcado: el disparo no se registra", PRAYERS[fired]);
+                } else if let Err(e) = crate::registro::append(&schedule.date, PRAYERS[fired], "adhan") {
                     crate::log!("registro del disparo falló: {e}");
                 }
                 let ramadan = snapshot(&s.config).ramadan;

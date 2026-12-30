@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adhani · Rediseño 03 · Navegación y Configuración</title>
+<!--
+  Maqueta estática de la etapa 3 del rediseño «Papel y petróleo».
+  Autocontenida: CSS y JS en este archivo. Fuentes desde ../../../src/assets/fonts (si no
+  están, cae a las del sistema). Compatible con chrome80: sin :has(), container queries,
+  color-mix, :is ni inset; en flex se usan márgenes (gap solo dentro de grid).
+-->
+<style>
+@font-face { font-family: "Poppins"; font-weight: 400; src: url("../../../src/assets/fonts/poppins-400.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 500; src: url("../../../src/assets/fonts/poppins-500.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 600; src: url("../../../src/assets/fonts/poppins-600.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 700; src: url("../../../src/assets/fonts/poppins-700.woff2") format("woff2"); }
+
+/* ============ 1. Tokens (mismos que la maqueta 01) ============ */
+:root {
+  --bg: #F6F1E7; --tarjeta: #FFFDF9; --elevada: #EFE8DA;
+  --borde: #E6DDCC; --borde-control: #9A8F7C;
+  --texto: #1F1D18; --texto-suave: #5A5347; --texto-tenue: #6F675A;
+  --acento: #0E6F63; --acento-solido: #0E6F63; --acento-profundo: #0B4F47; --acento-claro: #E3F0EB; --sobre-acento: #FFFFFF;
+  --sidebar: #0F4A43;
+  --oro: #A88130; --oro-texto: #7F611E; --oro-claro: #F4EAD2; --sol: #C49A45;
+  --exito: #2E7D4F; --exito-fondo: #E6F2EA; --exito-borde: #9CCBAE;
+  --atencion: #8A5A00; --atencion-fondo: #FBF0D9; --atencion-borde: #E2C27A;
+  --error: #B42318; --error-fondo: #FBEAE8; --error-borde: #F0B8B1;
+  --t-xs: 12px; --t-sm: 13px; --t-base: 14px; --t-md: 16px; --t-lg: 19px; --t-xl: 24px; --t-display: 44px;
+  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px; --e-6: 32px;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 20px; --r-full: 999px;
+  --sombra-1: 0 1px 2px rgba(31,29,24,.06), 0 1px 1px rgba(31,29,24,.04);
+  --sombra-2: 0 6px 18px rgba(31,29,24,.12);
+  --sombra-3: 0 18px 48px rgba(31,29,24,.22);
+  --borde-tarjeta: 0 solid transparent;
+}
+:root[data-theme="dark"] {
+  --bg: #0F1716; --tarjeta: #16211F; --elevada: #1C2A27;
+  --borde: #2B3A37; --borde-control: #5F7570;
+  --texto: #ECE8DF; --texto-suave: #B9B2A5; --texto-tenue: #9A9486;
+  --acento: #4FBFAE; --acento-solido: #4FBFAE; --acento-claro: #173A35; --sobre-acento: #062521; --acento-profundo: #CFEDE6;
+  --sidebar: #0B2622;
+  --oro: #D9B45A; --oro-texto: #E2C276; --oro-claro: #2E2817;
+  --exito: #6FCF97; --exito-fondo: #14302A; --exito-borde: #2F6B52;
+  --atencion: #E8B65A; --atencion-fondo: #2F2614; --atencion-borde: #7A6230;
+  --error: #F08A7E; --error-fondo: #341A18; --error-borde: #7A3A33;
+  --sombra-1: 0 1px 2px rgba(0,0,0,.4);
+  --sombra-2: 0 6px 18px rgba(0,0,0,.5);
+  --sombra-3: 0 18px 48px rgba(0,0,0,.6);
+  --borde-tarjeta: 1px solid var(--borde);
+}
+
+/* ============ 2. Lienzo de la maqueta (prefijo m3-) ============ */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: #DCD4C4; color: var(--texto); font: 400 var(--t-base)/1.45 "Poppins", system-ui, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; }
+:root[data-theme="dark"] body { background: #070C0B; }
+.m3-cab { padding: 24px 32px 8px; max-width: 1500px; margin: 0 auto; }
+.m3-cab h1 { font-size: 26px; font-weight: 600; margin: 0 0 4px; }
+.m3-cab p { margin: 0 0 8px; color: var(--texto-suave); max-width: 900px; }
+.m3-indice { display: flex; flex-wrap: wrap; margin: 8px 0 0; padding: 0; list-style: none; }
+.m3-indice li { margin: 0 8px 8px 0; }
+.m3-indice a { display: inline-block; padding: 4px 12px; border-radius: var(--r-full); background: var(--tarjeta); color: var(--acento); text-decoration: none; font-size: var(--t-sm); font-weight: 500; }
+.m3-tema { position: fixed; right: 16px; top: 16px; z-index: 10; }
+.m3-sec { max-width: 1500px; margin: 0 auto; padding: 24px 32px 40px; border-top: 1px solid rgba(0,0,0,.12); }
+.m3-sec > h2 { font-size: 21px; font-weight: 600; margin: 0 0 4px; }
+.m3-sec > p.m3-intro { margin: 0 0 16px; color: var(--texto-suave); max-width: 980px; }
+.m3-fila { display: flex; flex-wrap: wrap; align-items: flex-start; }
+.m3-fila > * { margin: 0 24px 24px 0; }
+.m3-col { width: 360px; }
+.m3-rot { font-size: var(--t-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--texto-suave); margin: 0 0 6px; }
+.m3-nota { width: 300px; background: #FFF8E1; color: #3B3424; border-left: 3px solid #C49A45; border-radius: 0 var(--r-md) var(--r-md) 0; padding: 12px 14px; font-size: var(--t-sm); }
+:root[data-theme="dark"] .m3-nota { background: #241F12; color: #E8DFC8; }
+.m3-nota h4 { margin: 0 0 6px; font-size: var(--t-base); font-weight: 600; }
+.m3-nota p { margin: 0 0 6px; }
+.m3-nota ul { margin: 0 0 6px; padding-left: 18px; }
+.m3-nota code { font-size: 12px; background: rgba(0,0,0,.06); padding: 0 4px; border-radius: 4px; }
+.m3-tipo { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--r-full); margin: 0 4px 6px 0; }
+.m3-tipo.borrador { background: #0E6F63; color: #fff; }
+.m3-tipo.inmediata { background: #7F611E; color: #fff; }
+.m3-tipo.estado { background: #5A5347; color: #fff; }
+
+/* Marco móvil 360×640 */
+.m3-movil { width: 360px; height: 640px; border-radius: 28px; background: var(--bg); box-shadow: 0 0 0 8px #1F1D18, 0 20px 40px rgba(0,0,0,.25); overflow: hidden; position: relative; display: flex; flex-direction: column; margin-top: 8px; }
+.m3-sb { height: 24px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 16px; font-size: 12px; color: var(--texto-suave); }
+.m3-scroll { flex: 1; overflow-y: auto; padding: 0 16px 16px; }
+.m3-teclado { flex: none; height: 200px; background: #D5D2CB; display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; padding: 8px 4px; }
+.m3-teclado span { background: #fff; border-radius: 5px; box-shadow: 0 1px 0 rgba(0,0,0,.25); }
+:root[data-theme="dark"] .m3-teclado { background: #2A2C2E; }
+:root[data-theme="dark"] .m3-teclado span { background: #4A4C4F; }
+
+/* Marco escritorio 1200×800 mostrado al 60 % */
+.m3-esc-caja { width: 720px; height: 480px; overflow: hidden; border-radius: 10px; box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 20px 40px rgba(0,0,0,.25); margin-top: 8px; }
+.m3-esc-caja.alta { height: 600px; }
+.m3-esc { width: 1200px; height: 800px; transform: scale(.6); transform-origin: 0 0; display: flex; background: var(--bg); }
+.m3-esc-caja.alta .m3-esc { height: 1000px; }
+.m3-esc-main { flex: 1; overflow: hidden; padding: 24px 32px; position: relative; }
+.m3-esc-main .m3-ancho { max-width: 720px; }
+
+/* ============ 3. Componentes propuestos ============ */
+svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+svg.i.g { width: 24px; height: 24px; }
+svg.i.s { width: 16px; height: 16px; }
+button, a, summary, [tabindex], input, select { font: inherit; color: inherit; }
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.foco-demo { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+/* Barra superior de pantalla */
+.cab-pantalla { display: flex; align-items: center; min-height: 52px; margin: 0 -4px 4px; }
+.cab-pantalla h1 { font-size: var(--t-lg); font-weight: 600; margin: 0; flex: 1; }
+.volver { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px 0 0; border: 0; background: none; color: var(--acento); font-weight: 500; font-size: var(--t-base); cursor: pointer; }
+.volver svg { margin-right: 2px; }
+.cab-pantalla .volver + h1 { margin-left: 4px; }
+
+/* Navegación */
+.barra-inferior { flex: none; display: flex; height: 64px; background: var(--tarjeta); box-shadow: 0 -1px 0 var(--borde); padding-bottom: 0; }
+.barra-inferior button { flex: 1; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: var(--t-xs); font-weight: 500; color: var(--texto-suave); cursor: pointer; }
+.barra-inferior button .pil { display: flex; align-items: center; justify-content: center; width: 56px; height: 30px; border-radius: var(--r-full); margin-bottom: 2px; }
+.barra-inferior button[aria-current="page"] { color: var(--acento); font-weight: 600; }
+.barra-inferior button[aria-current="page"] .pil { background: var(--acento-claro); }
+.barra-lateral { width: 248px; flex: none; background: var(--sidebar); color: #E7F1EE; display: flex; flex-direction: column; padding: 20px 12px; }
+.marca-app { display: flex; align-items: center; padding: 0 8px 20px; font-weight: 600; font-size: 18px; }
+.marca-app img, .marca-app .estrella { width: 32px; height: 32px; margin-right: 10px; }
+.nav-item { display: flex; align-items: center; width: 100%; min-height: 40px; padding: 0 12px; border: 0; background: none; border-radius: var(--r-sm); color: inherit; font-size: var(--t-base); font-weight: 500; cursor: pointer; text-align: left; margin-bottom: 2px; }
+.nav-item svg { margin-right: 12px; opacity: .85; }
+.nav-item[aria-current="page"] { background: rgba(255,255,255,.14); color: #fff; font-weight: 600; box-shadow: inset 3px 0 0 var(--sol); }
+.nav-grupo { margin: 18px 12px 6px; font-size: var(--t-xs); font-weight: 500; text-transform: uppercase; letter-spacing: .06em; color: rgba(231,241,238,.62); }
+.nav-sep { flex: 1; }
+.nav-item .punto-oro { margin-left: auto; }
+
+/* Tarjetas, filas */
+.tarjeta { background: var(--tarjeta); border-radius: var(--r-lg); box-shadow: var(--sombra-1); border: var(--borde-tarjeta); padding: 16px; margin-bottom: 12px; }
+.m3-esc .tarjeta { padding: 20px; margin-bottom: 16px; }
+.grupo-tit { font-size: var(--t-sm); font-weight: 600; color: var(--texto-suave); margin: 16px 4px 6px; }
+.lista { background: var(--tarjeta); border-radius: var(--r-lg); box-shadow: var(--sombra-1); border: var(--borde-tarjeta); overflow: hidden; margin: 0; padding: 0; list-style: none; }
+.fila { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 8px 12px 8px 16px; border: 0; background: none; text-align: left; cursor: pointer; border-top: 1px solid var(--borde); }
+.lista > li:first-child > .fila, .lista > .fila:first-child { border-top: 0; }
+.fila-ico { width: 24px; height: 24px; margin-right: 14px; color: var(--acento); display: flex; align-items: center; justify-content: center; flex: none; }
+.fila-txt { flex: 1; min-width: 0; }
+.fila-txt b { display: block; font-size: var(--t-md); font-weight: 500; }
+.fila-txt span { display: block; font-size: var(--t-sm); color: var(--texto-suave); }
+.fila-txt span.err { color: var(--error); font-weight: 500; }
+.fila-txt span.consultando { color: var(--texto-tenue); }
+.fila .chev { color: var(--texto-tenue); margin-left: 8px; }
+.fila .valor-der { font-size: var(--t-sm); color: var(--texto-suave); margin-left: 8px; text-align: right; }
+.punto-oro { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--oro); margin-right: 6px; vertical-align: middle; }
+.punto-cons { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--borde); border-top-color: var(--acento); margin-right: 6px; vertical-align: -1px; animation: gira 1s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+
+/* Switch (checkbox appearance:none 44×26) */
+.switch { -webkit-appearance: none; appearance: none; width: 44px; height: 26px; border-radius: 13px; background: var(--borde-control); position: relative; flex: none; cursor: pointer; margin: 0 0 0 12px; transition: background .15s; }
+.switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .15s; }
+.switch:checked { background: var(--acento-solido); }
+.switch:checked::after { transform: translateX(18px); }
+.switch:disabled { opacity: .45; }
+.nota-inst { font-size: var(--t-xs); color: var(--texto-tenue); margin-top: 2px; }
+
+/* Botones */
+.boton { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 16px; border-radius: var(--r-sm); font-weight: 600; font-size: var(--t-base); border: 1px solid transparent; background: none; cursor: pointer; white-space: nowrap; }
+.m3-esc .boton { height: 40px; }
+.boton svg { margin-right: 8px; }
+.boton:disabled { opacity: .45; cursor: default; }
+.boton--primario { background: var(--acento-solido); color: var(--sobre-acento); }
+.boton--secundario { border-color: var(--acento); color: var(--acento); }
+.boton--texto { color: var(--acento); padding: 0 8px; height: 36px; }
+.boton--peligro { color: var(--error); border-color: var(--error-borde); }
+.boton--icono { width: 44px; padding: 0; }
+.boton--icono svg { margin: 0; }
+.boton--ancho { width: 100%; }
+.botonera { display: flex; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.botonera > * { margin: 0 8px 8px 0; }
+
+/* Avisos */
+.aviso { display: flex; align-items: flex-start; border-radius: var(--r-md); border-left: 3px solid; padding: 10px 12px; margin: 10px 0; font-size: var(--t-sm); }
+.aviso > svg { margin: 1px 10px 0 0; }
+.aviso .aviso-txt { flex: 1; }
+.aviso b { display: block; font-weight: 600; font-size: var(--t-base); }
+.aviso .boton--texto { margin: -6px -6px -6px 6px; }
+.aviso--info { background: var(--acento-claro); border-color: var(--acento); }
+.aviso--info > svg { color: var(--acento); }
+.aviso--exito { background: var(--exito-fondo); border-color: var(--exito); }
+.aviso--exito > svg { color: var(--exito); }
+.aviso--atencion { background: var(--atencion-fondo); border-color: var(--atencion-borde); }
+.aviso--atencion > svg, .aviso--atencion b { color: var(--atencion); }
+.aviso--error { background: var(--error-fondo); border-color: var(--error); }
+.aviso--error > svg, .aviso--error b { color: var(--error); }
+.aviso--compacto { margin: 0; padding: 6px 10px; }
+.franja { display: flex; align-items: center; min-height: 44px; border-radius: var(--r-md); padding: 0 6px 0 12px; font-size: var(--t-sm); background: var(--elevada); margin-bottom: 12px; }
+.franja svg { margin-right: 10px; color: var(--texto-suave); }
+.franja span { flex: 1; }
+
+/* Etiquetas */
+.etiqueta { display: inline-flex; align-items: center; border-radius: var(--r-full); font-size: 12px; font-weight: 500; padding: 2px 10px; background: var(--elevada); color: var(--texto-suave); white-space: nowrap; }
+.etiqueta svg { width: 14px; height: 14px; margin-right: 4px; }
+.etiqueta--acento { background: var(--acento-claro); color: var(--acento); }
+.etiqueta--exito { background: var(--exito-fondo); color: var(--exito); }
+.etiqueta--oro { background: var(--oro-claro); color: var(--oro-texto); }
+.etiqueta--atencion { background: var(--atencion-fondo); color: var(--atencion); }
+.etiqueta--error { background: var(--error-fondo); color: var(--error); }
+
+/* Chips */
+.chips { display: flex; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: var(--r-full); border: 1px solid var(--borde-control); background: var(--tarjeta); font-weight: 500; cursor: pointer; margin: 0 8px 8px 0; }
+.m3-esc .chip { height: 36px; }
+.chip[aria-pressed="true"] { background: var(--acento-claro); border-color: var(--acento); color: var(--acento); }
+.chip[aria-pressed="true"]::before { content: "✓"; margin-right: 6px; }
+.chip:disabled { opacity: .45; }
+
+/* Tarjeta de preferencia */
+.tarjeta-pref { background: var(--tarjeta); border-radius: var(--r-lg); box-shadow: var(--sombra-1); border: var(--borde-tarjeta); margin-bottom: 12px; position: relative; }
+.m3-esc .tarjeta-pref { margin-bottom: 16px; }
+.tp-cab { display: flex; align-items: center; min-height: 52px; padding: 8px 8px 0 16px; }
+.m3-esc .tp-cab { padding-left: 20px; }
+.tp-cab h3 { flex: 1; margin: 0; font-size: var(--t-lg); font-weight: 600; }
+.tp-cuerpo { padding: 4px 16px 16px; }
+.m3-esc .tp-cuerpo { padding: 4px 20px 20px; }
+.tarjeta-pref.editando { border: 2px solid var(--acento); }
+.tarjeta-pref.bloqueada .tp-cuerpo { opacity: .75; }
+.pref-fila { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--borde); }
+.pref-fila:first-child { border-top: 0; }
+.pref-fila dt { color: var(--texto-suave); font-size: var(--t-sm); margin-right: 12px; flex: none; }
+.pref-fila dd { margin: 0; text-align: right; font-weight: 500; }
+.pref-fila.larga { display: block; }
+.pref-fila.larga dd { text-align: left; margin-top: 2px; }
+dl.prefs { margin: 0; }
+details.detalles { margin-top: 8px; border-top: 1px solid var(--borde); padding-top: 4px; }
+details.detalles > summary { min-height: 44px; display: flex; align-items: center; color: var(--acento); font-weight: 500; cursor: pointer; list-style: none; }
+details.detalles > summary::-webkit-details-marker { display: none; }
+details.detalles > summary::before { content: "›"; display: inline-block; width: 16px; font-size: 18px; transition: transform .15s; }
+details.detalles[open] > summary::before { transform: rotate(90deg); }
+details.detalles p { margin: 0 0 8px; color: var(--texto-suave); font-size: var(--t-sm); }
+.pref-acciones { position: -webkit-sticky; position: sticky; bottom: 0; background: var(--tarjeta); border-top: 1px solid var(--borde); border-radius: 0 0 18px 18px; padding: 10px 12px; display: flex; align-items: center; }
+.pa-estado { flex: 1; font-size: var(--t-sm); color: var(--texto-suave); margin-right: 8px; min-width: 0; }
+.pa-estado .punto-oro { margin-right: 4px; }
+.pref-acciones .boton + .boton { margin-left: 8px; }
+.pref-acciones.con-error { flex-wrap: wrap; }
+.pref-acciones.con-error .aviso { flex-basis: 100%; margin-bottom: 8px; }
+.pref-acciones.con-error .pa-estado { display: none; }
+.pref-acciones.con-error .botones { margin-left: auto; display: flex; }
+.bloqueo { display: flex; flex-wrap: wrap; align-items: center; font-size: var(--t-sm); color: var(--texto-suave); padding: 8px 12px; background: var(--elevada); border-radius: var(--r-md); margin: 0 16px 16px; }
+.bloqueo svg { margin-right: 8px; }
+
+/* Campos */
+.campo { display: block; margin: 12px 0; }
+.campo > .rot { display: block; font-size: var(--t-sm); font-weight: 500; color: var(--texto-suave); margin-bottom: 4px; }
+.campo .ayuda { display: block; font-size: var(--t-xs); color: var(--texto-tenue); margin-top: 4px; }
+.entrada { width: 100%; height: 44px; border: 1px solid var(--borde-control); border-radius: var(--r-sm); background: var(--tarjeta); padding: 0 12px; font-size: var(--t-md); }
+.entrada.solo-lectura { background: var(--elevada); border-color: transparent; color: var(--texto-suave); }
+select.entrada { -webkit-appearance: none; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--texto-suave) 50%), linear-gradient(135deg, var(--texto-suave) 50%, transparent 50%); background-position: calc(100% - 18px) 19px, calc(100% - 13px) 19px; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 34px; }
+.campo-numero { display: flex; align-items: center; }
+.campo-numero .caja { position: relative; flex: 1; }
+.campo-numero .caja .entrada { padding-right: 44px; text-align: center; }
+.campo-numero .sufijo { position: absolute; right: 12px; top: 0; line-height: 44px; color: var(--texto-tenue); font-size: var(--t-sm); pointer-events: none; }
+.campo-numero .paso { width: 44px; height: 44px; border: 1px solid var(--borde-control); background: var(--tarjeta); border-radius: var(--r-sm); font-size: 20px; color: var(--acento); cursor: pointer; flex: none; }
+.campo-numero .paso:first-child { margin-right: 8px; }
+.campo-numero .paso:last-child { margin-left: 8px; }
+.campo-numero.recorte .entrada { border-color: var(--atencion-borde); }
+.recorte-msj { display: block; font-size: var(--t-xs); color: var(--atencion); margin-top: 4px; font-weight: 500; }
+.grilla-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grilla-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.grilla-5 .entrada { padding: 0 4px; text-align: center; font-size: var(--t-base); }
+.grilla-5 .rot { font-size: var(--t-xs); text-align: center; }
+fieldset.grupo { border: 1px solid var(--borde); border-radius: var(--r-md); padding: 8px 12px 4px; margin: 12px 0; }
+fieldset.grupo legend { font-size: var(--t-sm); font-weight: 600; padding: 0 4px; }
+
+/* Flujo de ubicación */
+.metodo { display: flex; align-items: flex-start; border: 1px solid var(--borde-control); border-radius: var(--r-md); padding: 12px; margin-bottom: 8px; cursor: pointer; }
+.metodo input[type=radio] { width: 20px; height: 20px; margin: 2px 12px 0 0; accent-color: var(--acento); flex: none; }
+.metodo .fila-txt b { font-size: var(--t-base); font-weight: 600; }
+.metodo.elegido { border: 2px solid var(--acento); background: var(--acento-claro); padding: 11px; }
+.metodo-detalle { padding: 4px 0 8px 32px; }
+.enlace { color: var(--acento); font-weight: 500; text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; min-height: 44px; font-size: var(--t-sm); }
+
+/* Estado-hero */
+.estado-hero { text-align: center; padding: 20px 8px 8px; }
+.estado-hero .eh-ico { width: 56px; height: 56px; border-radius: 50%; background: var(--acento-claro); color: var(--acento); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+.estado-hero .eh-ico svg { width: 32px; height: 32px; }
+.estado-hero.error .eh-ico { background: var(--error-fondo); color: var(--error); }
+.estado-hero.atencion .eh-ico { background: var(--atencion-fondo); color: var(--atencion); }
+.estado-hero.oro .eh-ico { background: var(--oro-claro); color: var(--oro); }
+.estado-hero .eh-frase { font-size: var(--t-md); font-weight: 600; margin: 0 0 4px; }
+.estado-hero .eh-sub { font-size: var(--t-sm); color: var(--texto-suave); margin: 0 0 14px; }
+.estado-hero .botonera { justify-content: center; }
+.estado-hero .botonera > * { margin: 0 4px 8px; }
+.estado-hero + details.detalles { text-align: left; }
+.progreso { height: 6px; border-radius: 3px; background: var(--elevada); overflow: hidden; margin: 8px 0 6px; }
+.progreso i { display: block; height: 100%; background: var(--acento-solido); border-radius: 3px; }
+.progreso-txt { display: flex; justify-content: space-between; font-size: var(--t-xs); color: var(--texto-suave); }
+.url-copia { display: flex; align-items: center; background: var(--elevada); border-radius: var(--r-sm); padding: 4px 4px 4px 10px; font-size: var(--t-xs); text-align: left; word-break: break-all; }
+.url-copia code { flex: 1; margin-right: 6px; }
+
+/* Opción-tarjeta */
+.opciones-par { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.opcion-tarjeta { border: 1px solid var(--borde-control); border-radius: var(--r-md); padding: 12px; background: var(--tarjeta); text-align: left; cursor: pointer; display: flex; flex-direction: column; }
+.opcion-tarjeta b { font-size: var(--t-base); font-weight: 600; display: block; margin-bottom: 4px; }
+.opcion-tarjeta span { font-size: var(--t-xs); color: var(--texto-suave); flex: 1; display: block; }
+.opcion-tarjeta .etiqueta { align-self: flex-start; margin-bottom: 6px; }
+.opcion-tarjeta[aria-pressed="true"] { border: 2px solid var(--acento); background: var(--acento-claro); padding: 11px; }
+.opcion-tarjeta .boton { margin-top: 10px; width: 100%; height: 40px; }
+
+.opcion-tarjeta .mini-widget { flex: none; color: #fff; font-size: 11px; }
+.opcion-tarjeta .mini-widget.claro { color: #1F1D18; }
+.opcion-tarjeta .boton { flex: none; color: var(--acento); font-size: var(--t-base); display: flex; }
+.opcion-tarjeta .etiqueta { flex: none; color: var(--oro-texto); font-size: 12px; }
+/* Widget en miniatura */
+.mini-widget { display: flex; height: 64px; border-radius: 14px; background: #0E6F63; color: #fff; margin-bottom: 8px; display: flex; flex-direction: column; justify-content: center; padding: 0 10px; font-size: 11px; }
+.mini-widget b { font-size: 16px; font-weight: 600; }
+.mini-widget.claro { background: #FFFDF9; color: #1F1D18; box-shadow: inset 0 0 0 1px #E6DDCC; }
+.mini-widget.grande { height: 84px; }
+
+/* Hojas */
+.velo { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: rgba(15,23,22,.45); }
+.hoja { position: absolute; left: 0; right: 0; bottom: 0; background: var(--tarjeta); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: var(--sombra-3); padding: 8px 16px 16px; }
+.hoja .asa { width: 36px; height: 4px; border-radius: 2px; background: var(--borde-control); margin: 0 auto 10px; opacity: .6; }
+.hoja h3 { margin: 0 0 4px; font-size: var(--t-lg); font-weight: 600; }
+.radio-fila { display: flex; align-items: center; min-height: 52px; border-top: 1px solid var(--borde); }
+.radio-fila input { width: 20px; height: 20px; margin: 0 14px 0 4px; accent-color: var(--acento); }
+.radio-fila .fila-txt b { font-size: var(--t-base); font-weight: 500; }
+.radio-fila .boton--texto { margin-left: auto; }
+
+/* Chip global de edición pendiente */
+.chip-pendiente { display: flex; align-items: center; background: var(--texto); color: var(--bg); border-radius: var(--r-full); box-shadow: var(--sombra-2); padding: 4px 4px 4px 14px; font-size: var(--t-sm); font-weight: 500; }
+.chip-pendiente .punto-oro { background: var(--sol); }
+.chip-pendiente span { flex: 1; }
+.chip-pendiente button { background: var(--bg); color: var(--acento); border: 0; border-radius: var(--r-full); height: 36px; padding: 0 14px; font-weight: 600; cursor: pointer; }
+.flotante-inf { position: absolute; left: 12px; right: 12px; bottom: 76px; }
+.m3-esc .flotante-inf { left: auto; right: 32px; bottom: 24px; width: 380px; }
+
+/* Barra de reproducción del aviso sonoro */
+.sonando { display: flex; align-items: center; background: var(--acento-profundo); color: var(--bg); border-radius: var(--r-md); padding: 6px 6px 6px 12px; font-size: var(--t-sm); margin-bottom: 12px; }
+.sonando svg { margin-right: 8px; }
+.sonando span { flex: 1; }
+.sonando button { background: var(--bg); color: var(--acento-profundo); border: 0; height: 36px; padding: 0 12px; border-radius: var(--r-sm); font-weight: 600; }
+:root[data-theme="dark"] .sonando { color: #062521; }
+
+/* Hoy mínimo para contexto */
+.hoy-mini { background: var(--tarjeta); border-radius: var(--r-lg); box-shadow: var(--sombra-1); border: var(--borde-tarjeta); padding: 16px; margin-bottom: 12px; }
+.hoy-mini .prox { font-size: 32px; font-weight: 600; color: var(--acento-profundo); line-height: 1.1; }
+.hoy-mini .ar { font-family: "Amiri Quran", "Amiri", serif; color: var(--oro-texto); font-size: 20px; }
+.hoy-mini .cuenta { font-size: var(--t-xl); font-weight: 600; }
+.sec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sec-grid .tarjeta { margin: 0; padding: 12px; }
+.sec-grid b { display: block; font-weight: 600; }
+.sec-grid span { font-size: var(--t-sm); color: var(--texto-suave); }
+.brujula { width: 180px; height: 180px; border-radius: 50%; margin: 12px auto; border: 2px solid var(--borde); position: relative; background: radial-gradient(circle, var(--tarjeta) 60%, var(--elevada) 61%); }
+.brujula i { position: absolute; left: 50%; top: 12px; width: 4px; height: 78px; margin-left: -2px; background: var(--oro); border-radius: 2px; transform-origin: 50% 78px; transform: rotate(68deg); }
+.brujula b { position: absolute; left: 0; right: 0; top: 76px; text-align: center; font-size: var(--t-xl); font-weight: 600; }
+.texto-suave { color: var(--texto-suave); }
+.chico { font-size: var(--t-sm); }
+.centro { text-align: center; }
+.esqueleto { display: inline-block; height: 12px; border-radius: 6px; background: var(--elevada); animation: pulso 1.4s ease-in-out infinite; vertical-align: middle; }
+@keyframes pulso { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .esqueleto, .punto-cons { animation: none; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="m3 7 2 2 4-4M3 17l2 2 4-4M13 6h8M13 12h8M13 18h8"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-atras" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-guia" viewBox="0 0 24 24"><path d="M12 3v3M8 21l4-9 4 9M6 12h12"/><circle cx="12" cy="8" r="2"/></symbol>
+  <symbol id="i-brujula" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-idioma" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-campana" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-campana-off" viewBox="0 0 24 24"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7M10.3 21a1.94 1.94 0 0 0 3.4 0M2 2l20 20"/></symbol>
+  <symbol id="i-luna" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+  <symbol id="i-paleta" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2a10 10 0 0 0 0 20c.9 0 1.6-.7 1.6-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1a1.65 1.65 0 0 1 1.7-1.7h2a5.56 5.56 0 0 0 5.5-5.5C22 6 17.5 2 12 2z"/></symbol>
+  <symbol id="i-widget" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="18" height="7" rx="1"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.77.04"/></symbol>
+  <symbol id="i-nube" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/></symbol>
+  <symbol id="i-nube-ok" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/><path d="m9 14 2 2 4-4"/></symbol>
+  <symbol id="i-bajar" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-lapiz" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></symbol>
+  <symbol id="i-candado" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-gps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></symbol>
+  <symbol id="i-volumen" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9z"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-estrella" viewBox="0 0 24 24"><path d="M12 2l2.4 4.6L19 5l-1.6 4.9L22 12l-4.6 2.1L19 19l-4.6-1.6L12 22l-2.4-4.6L5 19l1.6-4.9L2 12l4.6-2.1L5 5l4.6 1.6z"/></symbol>
+  <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-rec" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></symbol>
+</svg>
+
+<button class="boton boton--secundario m3-tema" style="background:var(--tarjeta)" onclick="m3Tema()">Claro / Oscuro</button>
+
+<header class="m3-cab">
+  <h1>Rediseño 03 · Navegación y Configuración</h1>
+  <p>Etapa 3 de «Papel y petróleo». Cada sección muestra el celular (360×640, barra inferior) y, cuando cambia algo, el escritorio (1200×800 al 60 %, barra lateral). Las notas doradas indican el <b>tipo</b> de cada bloque y sus <b>estados y transiciones</b>, según la regla de AGENTS.md.</p>
+  <p class="chico">
+    <span class="m3-tipo borrador">Preferencia con borrador</span> Editar → Guardar / Cancelar; el core valida y confirma.
+    <span class="m3-tipo inmediata">Acción inmediata</span> Se aplica al instante, con estado «en curso» y error propio.
+    <span class="m3-tipo estado">Estado</span> Solo informa. Excepción vigente: el panel «Lectura» del lector del Qur’an guarda cada cambio (no aparece acá).
+  </p>
+  <ul class="m3-indice">
+    <li><a href="#s1">1 · Marcos</a></li><li><a href="#s2">2 · Más</a></li><li><a href="#s3">3 · Volver al origen</a></li><li><a href="#s4">4 · Edición sin guardar</a></li>
+    <li><a href="#s5">5 · Ubicación y cálculo</a></li><li><a href="#s6">6 · Bloqueada</a></li><li><a href="#s7">7 · Adhan y avisos</a></li><li><a href="#s8">8 · Pausa</a></li>
+    <li><a href="#s9">9 · Respaldo</a></li><li><a href="#s10">10 · Actualizaciones</a></li><li><a href="#s11">11 · Ramadán</a></li><li><a href="#s12">12 · Widgets</a></li>
+  </ul>
+</header>
+
+<!-- ================================================================ 1 -->
+<section class="m3-sec" id="s1">
+  <h2>1 · Los dos marcos de navegación</h2>
+  <p class="m3-intro">Celular: 4 pestañas (Hoy · Registro · Qur’an · Más). Escritorio: Hoy, Registro, Qur’an; el grupo «Práctica» separado; Configuración abajo. Árabe coránico entra por «Qur’an › Aprender» y por la tarjeta de Hoy (sujeto a la decisión del usuario sobre 4 o 5 pestañas).</p>
+  <div class="m3-fila">
+    <div class="m3-col">
+      <div class="m3-rot">Celular · Hoy</div>
+      <div class="m3-movil">
+        <div class="m3-sb"><span>16:12</span><span>▮▮▮ 82 %</span></div>
+        <div class="m3-scroll">
+          <p class="chico texto-suave" style="margin:8px 0 10px">Martes 29 de diciembre · 9 Rajab 1448 · Córdoba</p>
+          <div class="hoy-mini">
+            <div class="chico texto-suave">Próximo rezo</div>
+            <div class="prox">Asr <span class="ar">العصر</span></div>
+            <div class="cuenta">faltan 28 min <span class="chico texto-suave">· 16:40</span></div>
+          </div>
+          <div class="tarjeta"><b>Rezos de hoy</b> <span class="etiqueta etiqueta--oro" style="float:right">Racha 6 días ›</span><div class="chico texto-suave" style="margin-top:6px">2 de 5 · Fajr ✓ · Dhuhr ✓</div></div>
+          <div class="sec-grid">
+            <div class="tarjeta"><b>Qibla</b><span>68° desde el norte</span></div>
+            <div class="tarjeta"><b>Palabra del día</b><span style="font-family:'Amiri Quran',serif;color:var(--oro-texto);font-size:20px">صَبْر</span></div>
+          </div>
+        </div>
+        <nav class="barra-inferior" aria-label="Secciones">
+          <button aria-current="page"><span class="pil"><svg class="i"><use href="#i-sun"/></svg></span>Hoy</button>
+          <button><span class="pil"><svg class="i"><use href="#i-list"/></svg></span>Registro</button>
+          <button><span class="pil"><svg class="i"><use href="#i-book"/></svg></span>Qur’an</button>
+          <button><span class="pil"><svg class="i"><use href="#i-mas"/></svg></span>Más</button>
+        </nav>
+      </div>
+    </div>
+    <div>
+      <div class="m3-rot">Escritorio · Hoy (1200×800 al 60 %)</div>
+      <div class="m3-esc-caja"><div class="m3-esc">
+        <nav class="barra-lateral" aria-label="Navegación principal">
+          <div class="marca-app"><img src="../../../src/assets/logo.png" alt="">Adhani</div>
+          <button class="nav-item" aria-current="page"><svg class="i"><use href="#i-sun"/></svg>Hoy</button>
+          <button class="nav-item"><svg class="i"><use href="#i-list"/></svg>Registro</button>
+          <button class="nav-item"><svg class="i"><use href="#i-book"/></svg>Qur’an</button>
+          <div class="nav-grupo">Práctica</div>
+          <button class="nav-item"><svg class="i"><use href="#i-guia"/></svg>Guía del rezo</button>
+          <button class="nav-item"><svg class="i"><use href="#i-brujula"/></svg>Qibla</button>
+          <button class="nav-item"><svg class="i"><use href="#i-cal"/></svg>Calendario islámico</button>
+          <div class="nav-sep"></div>
+          <button class="nav-item"><svg class="i"><use href="#i-cog"/></svg>Configuración<span class="punto-oro" title="Hay una versión nueva"></span></button>
+        </nav>
+        <main class="m3-esc-main">
+          <p class="texto-suave" style="margin:0 0 16px">Martes 29 de diciembre · 9 Rajab 1448 · Córdoba</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div class="hoy-mini" style="margin:0;padding:20px"><div class="chico texto-suave">Próximo rezo</div><div class="prox" style="font-size:44px">Asr <span class="ar">العصر</span></div><div class="cuenta">faltan 28 min <span class="chico texto-suave">· 16:40</span></div></div>
+            <div class="tarjeta" style="margin:0"><b>Rezos de hoy</b> <span class="etiqueta etiqueta--oro" style="float:right">Racha 6 días ›</span><div class="texto-suave" style="margin-top:8px">2 de 5 · Fajr ✓ · Dhuhr ✓ · Asr · Maghrib · Isha</div></div>
+          </div>
+        </main>
+      </div></div>
+    </div>
+    <aside class="m3-nota">
+      <h4>Navegación</h4>
+      <p><b>Fuente de verdad:</b> la página actual y su <b>origen</b> (de qué pestaña se entró) viven en el estado de navegación y en el historial; no en la página.</p>
+      <ul>
+        <li>La pestaña resaltada es la del origen, no siempre «Más».</li>
+        <li>El punto dorado en «Configuración» solo aparece si Actualizaciones confirmó una versión nueva (no mientras consulta).</li>
+        <li>Mientras <code>saving</code>, la navegación queda deshabilitada (hoy ya ocurre).</li>
+        <li>En escritorio, Árabe coránico vive dentro de Qur’an (segmentado Leer | Aprender).</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<!-- ================================================================ 2 -->
+<section class="m3-sec" id="s2">
+  <h2>2 · Más: grupos como datos y valores con estado</h2>
+  <p class="m3-intro">Tres grupos declarados como datos (<code>{grupo, filas[]}</code>), no por índice. Cada fila muestra su estado real; mientras el core no responde dice «Consultando…» (nunca un valor por defecto que parezca cierto).</p>
+  <div class="m3-fila">
+    <div class="m3-col">
+      <div class="m3-rot">Celular · consultando (primer render)</div>
+      <div class="m3-movil">
+        <div class="m3-sb"><span>16:12</span><span>▮▮▮ 82 %</span></div>
+        <div class="m3-scroll">
+          <div class="cab-pantalla"><h1>Más</h1></div>
+          <div class="grupo-tit">Práctica</div>
+          <ul class="lista">
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-guia"/></svg></span><span class="fila-txt"><b>Guía del rezo</b><span class="consultando"><i class="punto-cons"></i>Consultando…</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-brujula"/></svg></span><span class="fila-txt"><b>Qibla</b><span class="consultando"><i class="punto-cons"></i>Calculando…</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-cal"/></svg></span><span class="fila-txt"><b>Calendario islámico</b><span class="consultando"><i class="punto-cons"></i>Consultando…</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-idioma"/></svg></span><span class="fila-txt"><b>Árabe coránico</b><span class="consultando"><i class="punto-cons"></i>Consultando…</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+          </ul>
+          <div class="grupo-tit">Rezos y avisos</div>
+          <ul class="lista">
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-pin"/></svg></span><span class="fila-txt"><b>Ubicación y cálculo</b><span class="consultando"><i class="punto-cons"></i>Consultando…</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-campana"/></svg></span><span class="fila-txt"><b>Adhan y avisos</b><span class="consultando"><i class="punto-cons"></i>Consultando…</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-campana-off"/></svg></span><span class="fila-txt"><b>Pausa de avisos</b><span class="consultando"><i class="punto-cons"></i>Consultando…</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+          </ul>
+        </div>
+        <nav class="barra-inferior"><button><span class="pil"><svg class="i"><use href="#i-sun"/></svg></span>Hoy</button><button><span class="pil"><svg class="i"><use href="#i-list"/></svg></span>Registro</button><button><span class="pil"><svg class="i"><use href="#i-book"/></svg></span>Qur’an</button><button aria-current="page"><span class="pil"><svg class="i"><use href="#i-mas"/></svg></span>Más</button></nav>
+      </div>
+    </div>
+    <div class="m3-col">
+      <div class="m3-rot">Celular · respondido (Android)</div>
+      <div class="m3-movil">
+        <div class="m3-sb"><span>16:12</span><span>▮▮▮ 82 %</span></div>
+        <div class="m3-scroll">
+          <div class="cab-pantalla"><h1>Más</h1></div>
+          <div class="grupo-tit">Práctica</div>
+          <ul class="lista">
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-guia"/></svg></span><span class="fila-txt"><b>Guía del rezo</b><span>Siguiente: Asr</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-brujula"/></svg></span><span class="fila-txt"><b>Qibla</b><span>68° desde el norte</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-cal"/></svg></span><span class="fila-txt"><b>Calendario islámico</b><span>9 Rajab 1448</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-idioma"/></svg></span><span class="fila-txt"><b>Árabe coránico</b><span>12 palabras para repasar</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+          </ul>
+          <div class="grupo-tit">Rezos y avisos</div>
+          <ul class="lista">
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-pin"/></svg></span><span class="fila-txt"><b>Ubicación y cálculo</b><span>Córdoba · Liga Musulmana Mundial · Asr Shafi’i</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-campana"/></svg></span><span class="fila-txt"><b>Adhan y avisos</b><span>Activos · preaviso 10 min</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-campana-off"/></svg></span><span class="fila-txt"><b>Pausa de avisos</b><span>Hasta el jueves 31</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-luna"/></svg></span><span class="fila-txt"><b>Modo Ramadán</b><span>Desactivado</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+          </ul>
+          <div class="grupo-tit">Aplicación</div>
+          <ul class="lista">
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-paleta"/></svg></span><span class="fila-txt"><b>Apariencia</b><span>Tema del sistema · acento Petróleo</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-widget"/></svg></span><span class="fila-txt"><b>Widgets de inicio</b><span>Cada 1 min · con reloj</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico" style="color:var(--error)"><svg class="i"><use href="#i-nube"/></svg></span><span class="fila-txt"><b>Respaldo y sincronización</b><span class="err">No se pudo respaldar · Revisar</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-bajar"/></svg></span><span class="fila-txt"><b>Actualizaciones</b><span><i class="punto-oro"></i>Hay una versión nueva: v0.2.3</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-info"/></svg></span><span class="fila-txt"><b>Acerca de</b><span>Adhani 0.2.2</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+          </ul>
+        </div>
+        <nav class="barra-inferior"><button><span class="pil"><svg class="i"><use href="#i-sun"/></svg></span>Hoy</button><button><span class="pil"><svg class="i"><use href="#i-list"/></svg></span>Registro</button><button><span class="pil"><svg class="i"><use href="#i-book"/></svg></span>Qur’an</button><button aria-current="page"><span class="pil"><svg class="i"><use href="#i-mas"/></svg></span>Más</button></nav>
+      </div>
+    </div>
+    <div>
+      <div class="m3-rot">Escritorio · Configuración (sin «Práctica», que está en la barra)</div>
+      <div class="m3-esc-caja"><div class="m3-esc">
+        <nav class="barra-lateral">
+          <div class="marca-app"><img src="../../../src/assets/logo.png" alt="">Adhani</div>
+          <button class="nav-item"><svg class="i"><use href="#i-sun"/></svg>Hoy</button>
+          <button class="nav-item"><svg class="i"><use href="#i-list"/></svg>Registro</button>
+          <button class="nav-item"><svg class="i"><use href="#i-book"/></svg>Qur’an</button>
+          <div class="nav-grupo">Práctica</div>
+          <button class="nav-item"><svg class="i"><use href="#i-guia"/></svg>Guía del rezo</button>
+          <button class="nav-item"><svg class="i"><use href="#i-brujula"/></svg>Qibla</button>
+          <button class="nav-item"><svg class="i"><use href="#i-cal"/></svg>Calendario islámico</button>
+          <div class="nav-sep"></div>
+          <button class="nav-item" aria-current="page"><svg class="i"><use href="#i-cog"/></svg>Configuración<span class="punto-oro"></span></button>
+        </nav>
+        <main class="m3-esc-main"><div class="m3-ancho">
+          <div class="cab-pantalla"><h1 style="font-size:24px">Configuración</h1></div>
+          <div class="grupo-tit">Rezos y avisos</div>
+          <ul class="lista">
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-pin"/></svg></span><span class="fila-txt"><b>Ubicación y cálculo</b></span><span class="valor-der">Córdoba · Liga Musulmana Mundial · Asr Shafi’i</span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-campana"/></svg></span><span class="fila-txt"><b>Adhan y avisos</b></span><span class="valor-der">Activos · preaviso 10 min</span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-campana-off"/></svg></span><span class="fila-txt"><b>Pausa de avisos</b></span><span class="valor-der">No</span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-luna"/></svg></span><span class="fila-txt"><b>Modo Ramadán</b></span><span class="valor-der">Desactivado</span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+          </ul>
+          <div class="grupo-tit">Aplicación</div>
+          <ul class="lista">
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-paleta"/></svg></span><span class="fila-txt"><b>Apariencia</b></span><span class="valor-der">Tema del sistema · acento Petróleo</span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-power"/></svg></span><span class="fila-txt"><b>Inicio automático</b></span><span class="valor-der">Activado</span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-nube-ok"/></svg></span><span class="fila-txt"><b>Respaldo y sincronización</b></span><span class="valor-der">Respaldado hace 5 min</span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-bajar"/></svg></span><span class="fila-txt"><b>Actualizaciones</b></span><span class="valor-der"><i class="punto-oro"></i>Hay una versión nueva: v0.2.3</span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-info"/></svg></span><span class="fila-txt"><b>Acerca de</b></span><span class="valor-der">Adhani 0.2.2</span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+          </ul>
+        </div></main>
+      </div></div>
+    </div>
+    <aside class="m3-nota">
+      <span class="m3-tipo estado">Estado</span>
+      <h4>Filas de Más</h4>
+      <p>Cada fila tiene 4 estados de valor: <b>consultando</b> (spinner + «Consultando…»), <b>valor</b>, <b>sin dato</b> («Sin ubicación», «Sin vincular») y <b>error</b> (texto en <code>--error</code> + «Revisar»). Un error de lectura nunca se muestra como «Sin…».</p>
+      <ul>
+        <li>Visibilidad por plataforma, en los datos: Widgets solo con <code>isAndroid</code>; Inicio automático solo en escritorio; Respaldo solo si <code>runtime.google_sync</code>.</li>
+        <li>Valores legibles: «MWL» → «Liga Musulmana Mundial», «Shafi» → «Shafi’i» (revisar nombres con el vault de Islam).</li>
+        <li>Actualizaciones: punto dorado solo con versión confirmada; «Al día» si no la hay; «Consultando…» mientras pregunta.</li>
+        <li>Valor de más de 24 caracteres: debajo del rótulo en celular, a la derecha en escritorio.</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<!-- ================================================================ 3 -->
+<section class="m3-sec" id="s3">
+  <h2>3 · Subpantalla: la vuelta respeta el origen</h2>
+  <p class="m3-intro">La misma pantalla (Qibla) abierta desde la tarjeta de Hoy y desde Más. La flecha y el atrás de Android vuelven al origen; la barra resalta la pestaña de origen.</p>
+  <div class="m3-fila">
+    <div class="m3-col">
+      <div class="m3-rot">Desde Hoy</div>
+      <div class="m3-movil">
+        <div class="m3-sb"><span>16:12</span><span>▮▮▮ 82 %</span></div>
+        <div class="m3-scroll">
+          <div class="cab-pantalla"><button class="volver"><svg class="i"><use href="#i-atras"/></svg>Volver a Hoy</button></div>
+          <h2 style="margin:0 0 4px;font-size:var(--t-lg);font-weight:600">Qibla</h2>
+          <p class="chico texto-suave" style="margin:0">Desde Córdoba (−31,4201, −64,1888)</p>
+          <div class="brujula"><i></i><b>68°</b></div>
+          <p class="centro chico texto-suave">Girá hasta que la aguja dorada quede arriba. Dirección desde el norte geográfico.</p>
+        </div>
+        <nav class="barra-inferior"><button aria-current="page"><span class="pil"><svg class="i"><use href="#i-sun"/></svg></span>Hoy</button><button><span class="pil"><svg class="i"><use href="#i-list"/></svg></span>Registro</button><button><span class="pil"><svg class="i"><use href="#i-book"/></svg></span>Qur’an</button><button><span class="pil"><svg class="i"><use href="#i-mas"/></svg></span>Más</button></nav>
+      </div>
+    </div>
+    <div class="m3-col">
+      <div class="m3-rot">Desde Más</div>
+      <div class="m3-movil">
+        <div class="m3-sb"><span>16:12</span><span>▮▮▮ 82 %</span></div>
+        <div class="m3-scroll">
+          <div class="cab-pantalla"><button class="volver"><svg class="i"><use href="#i-atras"/></svg>Más</button></div>
+          <h2 style="margin:0 0 4px;font-size:var(--t-lg);font-weight:600">Qibla</h2>
+          <p class="chico texto-suave" style="margin:0">Desde Córdoba (−31,4201, −64,1888)</p>
+          <div class="brujula"><i></i><b>68°</b></div>
+          <p class="centro chico texto-suave">Girá hasta que la aguja dorada quede arriba. Dirección desde el norte geográfico.</p>
+        </div>
+        <nav class="barra-inferior"><button><span class="pil"><svg class="i"><use href="#i-sun"/></svg></span>Hoy</button><button><span class="pil"><svg class="i"><use href="#i-list"/></svg></span>Registro</button><button><span class="pil"><svg class="i"><use href="#i-book"/></svg></span>Qur’an</button><button aria-current="page"><span class="pil"><svg class="i"><use href="#i-mas"/></svg></span>Más</button></nav>
+      </div>
+    </div>
+    <div>
+      <div class="m3-rot">Escritorio · Ubicación y cálculo abierta desde la franja de Hoy</div>
+      <div class="m3-esc-caja"><div class="m3-esc">
+        <nav class="barra-lateral">
+          <div class="marca-app"><img src="../../../src/assets/logo.png" alt="">Adhani</div>
+          <button class="nav-item" aria-current="page"><svg class="i"><use href="#i-sun"/></svg>Hoy</button>
+          <button class="nav-item"><svg class="i"><use href="#i-list"/></svg>Registro</button>
+          <button class="nav-item"><svg class="i"><use href="#i-book"/></svg>Qur’an</button>
+          <div class="nav-grupo">Práctica</div>
+          <button class="nav-item"><svg class="i"><use href="#i-guia"/></svg>Guía del rezo</button>
+          <button class="nav-item"><svg class="i"><use href="#i-brujula"/></svg>Qibla</button>
+          <button class="nav-item"><svg class="i"><use href="#i-cal"/></svg>Calendario islámico</button>
+          <div class="nav-sep"></div>
+          <button class="nav-item"><svg class="i"><use href="#i-cog"/></svg>Configuración</button>
+        </nav>
+        <main class="m3-esc-main"><div class="m3-ancho">
+          <div class="cab-pantalla"><button class="volver"><svg class="i"><use href="#i-atras"/></svg>Volver a Hoy</button></div>
+          <h1 style="font-size:24px;font-weight:600;margin:0 0 12px">Ubicación y cálculo</h1>
+          <div class="tarjeta-pref"><div class="tp-cab"><h3>Ubicación</h3><button class="boton boton--texto"><svg class="i s"><use href="#i-lapiz"/></svg>Editar</button></div>
+            <div class="tp-cuerpo"><dl class="prefs"><div class="pref-fila"><dt>Ciudad</dt><dd>Córdoba, Argentina</dd></div><div class="pref-fila"><dt>Coordenadas</dt><dd>−31,4201, −64,1888</dd></div><div class="pref-fila"><dt>Zona horaria</dt><dd>America/Argentina/Cordoba</dd></div></dl></div></div>
+        </div></main>
+      </div></div>
+    </div>
+    <aside class="m3-nota">
+      <h4>Origen</h4>
+      <ul>
+        <li>Al abrir una subpantalla se guarda <code>origen</code> («hoy», «registro», «quran», «mas») en el estado y en <code>history.state</code>.</li>
+        <li><code>popstate</code> y la flecha restauran el origen (hoy: siempre fuerza «mas»).</li>
+        <li>Rótulo: «Volver a Hoy» / «Volver a Registro»; desde Más alcanza «‹ Más» (es la vuelta esperada).</li>
+        <li>En escritorio, si la pantalla tiene ítem propio en la barra (Qibla), al abrirla desde Hoy se resalta Hoy igual, para no perder el contexto.</li>
+        <li>Reinicio de la app: se vuelve a Hoy; el origen no se persiste.</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<!-- ================================================================ 4 -->
+<section class="m3-sec" id="s4">
+  <h2>4 · Edición sin guardar al cambiar de sección</h2>
+  <p class="m3-intro">Con un borrador abierto, cambiar de sección no lo descarta: queda en memoria y aparece el chip global «Edición sin guardar · Volver». Es el único pie global; los botones Guardar/Cancelar viven en la tarjeta.</p>
+  <div class="m3-fila">
+    <div class="m3-col">
+      <div class="m3-rot">Celular · atrás de Android durante la edición</div>
+      <div class="m3-movil">
+        <div class="m3-sb"><span>16:14</span><span>▮▮▮ 82 %</span></div>
+        <div class="m3-scroll">
+          <div class="cab-pantalla"><h1>Más</h1></div>
+          <div class="grupo-tit">Rezos y avisos</div>
+          <ul class="lista">
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-pin"/></svg></span><span class="fila-txt"><b>Ubicación y cálculo</b><span><i class="punto-oro"></i>Edición sin guardar</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-campana"/></svg></span><span class="fila-txt"><b>Adhan y avisos</b><span>Activos · preaviso 10 min</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-campana-off"/></svg></span><span class="fila-txt"><b>Pausa de avisos</b><span>No</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+          </ul>
+        </div>
+        <div class="flotante-inf"><div class="chip-pendiente" role="status"><i class="punto-oro"></i><span>Edición sin guardar · Ubicación</span><button>Volver</button></div></div>
+        <nav class="barra-inferior"><button><span class="pil"><svg class="i"><use href="#i-sun"/></svg></span>Hoy</button><button><span class="pil"><svg class="i"><use href="#i-list"/></svg></span>Registro</button><button><span class="pil"><svg class="i"><use href="#i-book"/></svg></span>Qur’an</button><button aria-current="page"><span class="pil"><svg class="i"><use href="#i-mas"/></svg></span>Más</button></nav>
+      </div>
+    </div>
+    <div>
+      <div class="m3-rot">Escritorio · clic en «Registro» con el borrador abierto</div>
+      <div class="m3-esc-caja"><div class="m3-esc">
+        <nav class="barra-lateral">
+          <div class="marca-app"><img src="../../../src/assets/logo.png" alt="">Adhani</div>
+          <button class="nav-item"><svg class="i"><use href="#i-sun"/></svg>Hoy</button>
+          <button class="nav-item" aria-current="page"><svg class="i"><use href="#i-list"/></svg>Registro</button>
+          <button class="nav-item"><svg class="i"><use href="#i-book"/></svg>Qur’an</button>
+          <div class="nav-grupo">Práctica</div>
+          <button class="nav-item"><svg class="i"><use href="#i-guia"/></svg>Guía del rezo</button>
+          <button class="nav-item"><svg class="i"><use href="#i-brujula"/></svg>Qibla</button>
+          <button class="nav-item"><svg class="i"><use href="#i-cal"/></svg>Calendario islámico</button>
+          <div class="nav-sep"></div>
+          <button class="nav-item"><svg class="i"><use href="#i-cog"/></svg>Configuración<span class="punto-oro" title="Edición sin guardar"></span></button>
+        </nav>
+        <main class="m3-esc-main"><div class="m3-ancho">
+          <h1 style="font-size:24px;font-weight:600;margin:0 0 12px">Registro</h1>
+          <div class="tarjeta"><div style="font-size:24px;font-weight:600;color:var(--acento-profundo)">6</div><div class="texto-suave">días seguidos</div></div>
+          <div class="tarjeta"><b>Corregir días anteriores</b><div class="texto-suave chico">Diciembre 2026</div><div style="height:160px"></div></div>
+        </div>
+        <div class="flotante-inf"><div class="chip-pendiente" role="status"><i class="punto-oro"></i><span>Edición sin guardar · Ubicación y cálculo</span><button>Volver</button></div></div>
+        </main>
+      </div></div>
+    </div>
+    <aside class="m3-nota">
+      <h4>Borrador pendiente</h4>
+      <p><b>Estados:</b> sin borrador → editando → (navega) borrador en segundo plano → «Volver» lleva a la tarjeta con el foco en el primer campo cambiado.</p>
+      <ul>
+        <li>El borrador vive en memoria; <b>no se persiste</b>. Cerrar la app o reiniciar lo descarta (así se dice en la nota de Cancelar).</li>
+        <li>Mientras hay un borrador, otras tarjetas quedan bloqueadas (sección 6); la navegación no.</li>
+        <li>Si el guardado está en curso (<code>saving</code>), la navegación se deshabilita: no se puede salir a mitad de un Guardar.</li>
+        <li>El chip reemplaza el pie global actual y el mensaje <code>status</code>, que ahora se limpia al navegar.</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<!-- ================================================================ 5 -->
+<section class="m3-sec" id="s5">
+  <h2>5 · Ubicación y cálculo: lectura, flujo de edición, guardando, error y guardado</h2>
+  <p class="m3-intro">Dos tarjetas de preferencia (Ubicación · Cálculo), cada una con su borrador. La edición de Ubicación es un flujo: primero se elige cómo fijarla, luego se ve el resultado antes de guardar.</p>
+  <div class="m3-fila">
+    <div class="m3-col">
+      <div class="m3-rot">Lectura</div>
+      <div class="m3-movil">
+        <div class="m3-sb"><span>16:12</span><span>▮▮▮ 82 %</span></div>
+        <div class="m3-scroll">
+          <div class="cab-pantalla"><button class="volver"><svg class="i"><use href="#i-atras"/></svg>Más</button><h1>Ubicación y cálculo</h1></div>
+          <div class="tarjeta-pref">
+            <div class="tp-cab"><h3>Ubicación</h3><button class="boton boton--texto"><svg class="i s"><use href="#i-lapiz"/></svg>Editar</button></div>
+            <div class="tp-cuerpo"><dl class="prefs">
+              <div class="pref-fila"><dt>Ciudad</dt><dd>Córdoba, Argentina</dd></div>
+              <div class="pref-fila"><dt>Coordenadas</dt><dd>−31,4201, −64,1888</dd></div>
+              <div class="pref-fila"><dt>Zona horaria</dt><dd>America/Argentina/Cordoba</dd></div>
+            </dl></div>
+          </div>
+          <div class="tarjeta-pref">
+            <div class="tp-cab"><h3>Cálculo</h3><button class="boton boton--texto"><svg class="i s"><use href="#i-lapiz"/></svg>Editar</button></div>
+            <div class="tp-cuerpo"><dl class="prefs">
+              <div class="pref-fila"><dt>Método</dt><dd>Liga Musulmana Mundial</dd></div>
+              <div class="pref-fila"><dt>Asr</dt><dd>Shafi’i (sombra × 1)</dd></div>
+              <div class="pref-fila"><dt>Ajustes</dt><dd>Fajr +2 · Isha −3</dd></div>
+            </dl>
+            <details class="detalles"><summary>Detalles</summary>
+              <dl class="prefs"><div class="pref-fila"><dt>Latitud alta</dt><dd>Mitad de la noche</dd></div><div class="pref-fila"><dt>Ángulos</dt><dd>Fajr 18° · Isha 17°</dd></div></dl>
+            </details></div>
+          </div>
+        </div>
+        <nav class="barra-inferior"><button><span class="pil"><svg class="i"><use href="#i-sun"/></svg></span>Hoy</button><button><span class="pil"><svg class="i"><use href="#i-list"/></svg></span>Registro</button><button><span class="pil"><svg class="i"><use href="#i-book"/></svg></span>Qur’an</button><button aria-current="page"><span class="pil"><svg class="i"><use href="#i-mas"/></svg></span>Más</button></nav>
+      </div>
+    </div>
+
+    <div class="m3-col">
+      <div class="m3-rot">Edición · flujo (GPS elegido, resultado listo)</div>
+      <div class="m3-movil">
+        <div class="m3-sb"><span>16:13</span><span>▮▮▮ 82 %</span></div>
+        <div class="m3-scroll" style="padding-bottom:0">
+          <div class="cab-pantalla"><button class="volver"><svg class="i"><use href="#i-atras"/></svg>Más</button><h1>Ubicación y cálculo</h1></div>
+          <div class="tarjeta-pref editando" id="m3-ubic">
+            <div class="tp-cab"><h3>Ubicación</h3></div>
+            <div class="tp-cuerpo">
+              <p style="margin:0 0 10px;font-weight:500">¿Cómo querés fijar la ubicación?</p>
+              <label class="metodo elegido" data-m="gps"><input type="radio" name="m3m" checked><span class="fila-txt"><b>Usar el GPS del teléfono <span class="etiqueta etiqueta--acento">Recomendado</span></b><span>La más precisa. Se pide permiso una vez.</span></span></label>
+              <div class="metodo-detalle" data-d="gps">
+                <button class="boton boton--secundario"><svg class="i s"><use href="#i-gps"/></svg>Volver a medir</button>
+              </div>
+              <label class="metodo" data-m="maps"><input type="radio" name="m3m"><span class="fila-txt"><b>Pegar un punto de Google Maps</b><span>Un enlace corto o las coordenadas copiadas.</span></span></label>
+              <div class="metodo-detalle" data-d="maps" hidden>
+                <label class="campo"><span class="rot">Enlace o coordenadas</span><input class="entrada" placeholder="https://maps.app.goo.gl/…"></label>
+                <button class="boton boton--secundario">Leer el punto</button>
+              </div>
+              <label class="metodo" data-m="coord"><input type="radio" name="m3m"><span class="fila-txt"><b>Escribir coordenadas</b><span>Latitud y longitud en grados decimales.</span></span></label>
+              <div class="metodo-detalle" data-d="coord" hidden>
+                <div class="grilla-2">
+                  <label class="campo" style="margin:0"><span class="rot">Latitud</span><input class="entrada" type="text" inputmode="decimal" value="-31.4201"></label>
+                  <label class="campo" style="margin:0"><span class="rot">Longitud</span><input class="entrada" type="text" inputmode="decimal" value="-64.1888"></label>
+                </div>
+              </div>
+              <button class="enlace">o sugerir por la conexión</button>
+              <div class="aviso aviso--exito" role="status"><svg class="i"><use href="#i-pin"/></svg><div class="aviso-txt"><b>Córdoba, Argentina</b>−31,4198, −64,1883 · precisión ±12 m</div></div>
+              <label class="campo"><span class="rot">Nombre que se muestra</span><input class="entrada" value="Córdoba"></label>
+              <label class="campo"><span class="rot">Zona horaria</span><input class="entrada solo-lectura" readonly value="America/Argentina/Cordoba"><span class="ayuda">Se toma del sistema. Coincide con la ubicación.</span></label>
+            </div>
+            <div class="pref-acciones"><span class="pa-estado"><i class="punto-oro"></i>Cambios sin guardar</span><button class="boton boton--secundario">Cancelar</button><button class="boton boton--primario">Guardar</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="m3-col">
+      <div class="m3-rot">Guardando · y zona horaria que no coincide</div>
+      <div class="m3-movil">
+        <div class="m3-sb"><span>16:13</span><span>▮▮▮ 82 %</span></div>
+        <div class="m3-scroll" style="padding-bottom:0">
+          <div class="cab-pantalla"><button class="volver" disabled style="opacity:.45"><svg class="i"><use href="#i-atras"/></svg>Más</button><h1>Ubicación y cálculo</h1></div>
+          <div class="tarjeta-pref editando">
+            <div class="tp-cab"><h3>Ubicación</h3></div>
+            <div class="tp-cuerpo">
+              <div class="aviso aviso--exito" role="status"><svg class="i"><use href="#i-pin"/></svg><div class="aviso-txt"><b>Madrid, España</b>40,4168, −3,7038 · precisión ±25 m</div></div>
+              <label class="campo"><span class="rot">Nombre que se muestra</span><input class="entrada" value="Madrid" disabled></label>
+              <label class="campo"><span class="rot">Zona horaria</span><input class="entrada solo-lectura" readonly value="America/Argentina/Cordoba"></label>
+              <div class="aviso aviso--atencion" role="alert"><svg class="i"><use href="#i-alerta"/></svg><div class="aviso-txt"><b>La zona horaria no coincide</b>Los horarios se calculan para Madrid pero se muestran en la hora de este equipo (UTC−3). Cambiá la zona del sistema si viajaste.</div></div>
+            </div>
+            <div class="pref-acciones"><span class="pa-estado"><i class="punto-cons"></i>Guardando…</span><button class="boton boton--secundario" disabled>Cancelar</button><button class="boton boton--primario" disabled>Guardar</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="m3-col">
+      <div class="m3-rot">Error al guardar · borrador intacto, sobre el teclado</div>
+      <div class="m3-movil">
+        <div class="m3-sb"><span>16:14</span><span>▮▮▮ 82 %</span></div>
+        <div class="m3-scroll" style="padding-bottom:0">
+          <div class="tarjeta-pref editando" style="margin-top:8px">
+            <div class="tp-cab"><h3>Ubicación</h3></div>
+            <div class="tp-cuerpo">
+              <label class="metodo elegido"><input type="radio" checked><span class="fila-txt"><b>Escribir coordenadas</b></span></label>
+              <div class="grilla-2" style="margin-left:32px">
+                <label class="campo" style="margin:0"><span class="rot">Latitud</span><input class="entrada foco-demo" type="text" inputmode="decimal" value="-31.4201"></label>
+                <label class="campo" style="margin:0"><span class="rot">Longitud</span><input class="entrada" type="text" inputmode="decimal" value="-64.1888"></label>
+              </div>
+            </div>
+            <div class="pref-acciones con-error">
+              <div class="aviso aviso--error aviso--compacto" role="alert"><svg class="i s"><use href="#i-alerta"/></svg><div class="aviso-txt">No se pudo guardar: el archivo de configuración está en uso. Tus cambios siguen acá.</div></div>
+              <span class="botones"><button class="boton boton--secundario">Cancelar</button><button class="boton boton--primario">Reintentar</button></span>
+            </div>
+          </div>
+        </div>
+        <div class="m3-teclado" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      </div>
+    </div>
+
+    <div class="m3-col">
+      <div class="m3-rot">Guardado (confirmado por el core)</div>
+      <div class="m3-movil">
+        <div class="m3-sb"><span>16:15</span><span>▮▮▮ 82 %</span></div>
+        <div class="m3-scroll">
+          <div class="cab-pantalla"><button class="volver"><svg class="i"><use href="#i-atras"/></svg>Más</button><h1>Ubicación y cálculo</h1></div>
+          <div class="tarjeta-pref">
+            <div class="tp-cab"><h3>Ubicación</h3><span class="etiqueta etiqueta--exito" role="status" style="margin-right:8px"><svg class="i"><use href="#i-check"/></svg>Guardado</span></div>
+            <div class="tp-cuerpo"><dl class="prefs">
+              <div class="pref-fila"><dt>Ciudad</dt><dd>Córdoba, Argentina</dd></div>
+              <div class="pref-fila"><dt>Coordenadas</dt><dd>−31,4198, −64,1883</dd></div>
+              <div class="pref-fila"><dt>Zona horaria</dt><dd>America/Argentina/Cordoba</dd></div>
+            </dl></div>
+          </div>
+          <div class="tarjeta-pref">
+            <div class="tp-cab"><h3>Cálculo</h3><button class="boton boton--texto"><svg class="i s"><use href="#i-lapiz"/></svg>Editar</button></div>
+            <div class="tp-cuerpo"><dl class="prefs"><div class="pref-fila"><dt>Método</dt><dd>Liga Musulmana Mundial</dd></div><div class="pref-fila"><dt>Asr</dt><dd>Shafi’i (sombra × 1)</dd></div><div class="pref-fila"><dt>Ajustes</dt><dd>Fajr +2 · Isha −3</dd></div></dl></div>
+          </div>
+        </div>
+        <nav class="barra-inferior"><button><span class="pil"><svg class="i"><use href="#i-sun"/></svg></span>Hoy</button><button><span class="pil"><svg class="i"><use href="#i-list"/></svg></span>Registro</button><button><span class="pil"><svg class="i"><use href="#i-book"/></svg></span>Qur’an</button><button aria-current="page"><span class="pil"><svg class="i"><use href="#i-mas"/></svg></span>Más</button></nav>
+      </div>
+    </div>
+
+    <div>
+      <div class="m3-rot">Escritorio · Cálculo en edición, Ubicación en lectura</div>
+      <div class="m3-esc-caja alta"><div class="m3-esc">
+        <nav class="barra-lateral">
+          <div class="marca-app"><img src="../../../src/assets/logo.png" alt="">Adhani</div>
+          <button class="nav-item"><svg class="i"><use href="#i-sun"/></svg>Hoy</button>
+          <button class="nav-item"><svg class="i"><use href="#i-list"/></svg>Registro</button>
+          <button class="nav-item"><svg class="i"><use href="#i-book"/></svg>Qur’an</button>
+          <div class="nav-grupo">Práctica</div>
+          <button class="nav-item"><svg class="i"><use href="#i-guia"/></svg>Guía del rezo</button>
+          <button class="nav-item"><svg class="i"><use href="#i-brujula"/></svg>Qibla</button>
+          <button class="nav-item"><svg class="i"><use href="#i-cal"/></svg>Calendario islámico</button>
+          <div class="nav-sep"></div>
+          <button class="nav-item" aria-current="page"><svg class="i"><use href="#i-cog"/></svg>Configuración</button>
+        </nav>
+        <main class="m3-esc-main"><div class="m3-ancho">
+          <div class="cab-pantalla"><button class="volver"><svg class="i"><use href="#i-atras"/></svg>Configuración</button></div>
+          <h1 style="font-size:24px;font-weight:600;margin:0 0 12px">Ubicación y cálculo</h1>
+          <div class="tarjeta-pref bloqueada">
+            <div class="tp-cab"><h3>Ubicación</h3></div>
+            <div class="tp-cuerpo"><dl class="prefs"><div class="pref-fila"><dt>Ciudad</dt><dd>Córdoba, Argentina</dd></div><div class="pref-fila"><dt>Coordenadas</dt><dd>−31,4201, −64,1888</dd></div></dl></div>
+            <div class="bloqueo"><svg class="i s"><use href="#i-candado"/></svg>Terminá de editar «Cálculo» para cambiar esto ·&nbsp;<button class="enlace" style="min-height:0">Ir a la edición</button></div>
+          </div>
+          <div class="tarjeta-pref editando">
+            <div class="tp-cab"><h3>Cálculo</h3></div>
+            <div class="tp-cuerpo">
+              <div class="grilla-2">
+                <label class="campo" style="margin:0"><span class="rot">Método</span><select class="entrada"><option>Liga Musulmana Mundial</option><option>ISNA (Norteamérica)</option><option>Autoridad Egipcia</option><option>Umm al-Qura (La Meca)</option></select></label>
+                <label class="campo" style="margin:0"><span class="rot">Asr</span><select class="entrada"><option>Shafi’i (sombra × 1)</option><option>Hanafi (sombra × 2)</option></select></label>
+              </div>
+              <div class="campo"><span class="rot">Ajuste por rezo</span>
+                <div class="grilla-5">
+                  <label><span class="rot">Fajr</span><input class="entrada" type="text" inputmode="decimal" value="+2"></label>
+                  <label><span class="rot">Dhuhr</span><input class="entrada" type="text" inputmode="decimal" value="0"></label>
+                  <label><span class="rot">Asr</span><input class="entrada" type="text" inputmode="decimal" value="0"></label>
+                  <label><span class="rot">Maghrib</span><input class="entrada" type="text" inputmode="decimal" value="0"></label>
+                  <label><span class="rot">Isha</span><input class="entrada" type="text" inputmode="decimal" value="−3"></label>
+                </div>
+                <span class="ayuda">Minutos, entre −30 y +30. Para igualar el horario de tu mezquita.</span>
+              </div>
+            </div>
+            <div class="pref-acciones"><span class="pa-estado"><i class="punto-oro"></i>Cambios sin guardar</span><button class="boton boton--secundario">Cancelar</button><button class="boton boton--primario">Guardar</button></div>
+          </div>
+        </div></main>
+      </div></div>
+    </div>
+
+    <aside class="m3-nota">
+      <span class="m3-tipo borrador">Preferencia con borrador</span>
+      <h4>Ubicación · Cálculo</h4>
+      <p><b>Estados:</b> consultando → lectura → editando (sin cambios | con cambios) → guardando → guardado (etiqueta 4 s) | error (borrador intacto) → lectura.</p>
+      <ul>
+        <li><b>Fuente:</b> <code>get_config</code> sobre el archivo confirmado. Guardar llama a <code>set_config</code> y solo muestra «Guardado» con la respuesta OK.</li>
+        <li>Guardar deshabilitado con «Sin cambios»; Cancelar descarta y vuelve a lectura sin confirmar.</li>
+        <li>Guardando: campos, Cancelar, atrás y barra deshabilitados (<code>saveLock</code>, <code>editGeneration</code>).</li>
+        <li>Flujo: solo se despliega el método elegido. GPS/Maps/IP tienen sus subestados (midiendo, leyendo, error con Reintentar) <b>dentro</b> del método; el resultado se ve como <code>.aviso--exito</code> antes de guardar.</li>
+        <li>Zona horaria: solo lectura; aviso de atención únicamente si no coincide.</li>
+        <li>Coordenadas: 4 decimales en lectura; texto + <code>inputMode="decimal"</code> en edición, saneadas al blur (regla de NumberInput).</li>
+        <li>En el celular, <code>.App-root.editando</code> oculta la barra inferior; <code>.pref-acciones</code> es sticky y queda sobre el teclado.</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<!-- ================================================================ 6 -->
+<section class="m3-sec" id="s6">
+  <h2>6 · Tarjeta bloqueada por otra edición</h2>
+  <div class="m3-fila">
+    <div class="m3-col">
+      <div class="m3-rot">Celular · Apariencia mientras «Adhan y avisos» tiene un borrador</div>
+      <div class="m3-movil">
+        <div class="m3-sb"><span>16:16</span><span>▮▮▮ 82 %</span></div>
+        <div class="m3-scroll">
+          <div class="cab-pantalla"><button class="volver"><svg class="i"><use href="#i-atras"/></svg>Más</button><h1>Apariencia</h1></div>
+          <div class="tarjeta-pref bloqueada">
+            <div class="tp-cab"><h3>Tema y acento</h3></div>
+            <div class="tp-cuerpo"><dl class="prefs"><div class="pref-fila"><dt>Tema</dt><dd>Del sistema</dd></div><div class="pref-fila"><dt>Acento</dt><dd>Petróleo</dd></div><div class="pref-fila"><dt>Tamaño del texto</dt><dd>Normal</dd></div></dl></div>
+            <div class="bloqueo"><svg class="i s"><use href="#i-candado"/></svg><span style="flex:1">Terminá de editar «Adhan y avisos» para cambiar esto</span><button class="boton boton--texto">Ir a la edición</button></div>
+          </div>
+        </div>
+        <div class="flotante-inf"><div class="chip-pendiente"><i class="punto-oro"></i><span>Edición sin guardar · Adhan</span><button>Volver</button></div></div>
+        <nav class="barra-inferior"><button><span class="pil"><svg class="i"><use href="#i-sun"/></svg></span>Hoy</button><button><span class="pil"><svg class="i"><use href="#i-list"/></svg></span>Registro</button><button><span class="pil"><svg class="i"><use href="#i-book"/></svg></span>Qur’an</button><button aria-current="page"><span class="pil"><svg class="i"><use href="#i-mas"/></svg></span>Más</button></nav>
+      </div>
+    </div>
+    <aside class="m3-nota">
+      <span class="m3-tipo estado">Estado</span>
+      <h4>Bloqueo</h4>
+      <ul>
+        <li>Hay <b>un solo</b> <code>EditBlock</code> activo. Las demás tarjetas pierden «Editar» (no queda un botón gris sin explicación) y muestran la línea de bloqueo con el nombre de la tarjeta en edición.</li>
+        <li>«Ir a la edición» navega al origen del borrador y pone el foco en su primer campo.</li>
+        <li>Las <b>acciones inmediatas</b> (Pausa, Respaldo, Actualizaciones) no se bloquean: no tocan el mismo archivo de borrador… salvo Pausa, que escribe <code>follow_up</code>: el core la serializa con el guardado y, si se pisan, el borrador conserva su valor y el aviso lo explica.</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<!-- ================================================================ 7 -->
+<section class="m3-sec" id="s7">
+  <h2>7 · Adhan y avisos (Android) ordenado por estado</h2>
+  <p class="m3-intro">Arriba lo que dice si los avisos van a sonar; los permisos solo aparecen si falta alguno; «Probar» vive solo en la edición; la barra «Aviso sonoro en reproducción» solo mientras suena.</p>
+  <div class="m3-fila">
+    <div class="m3-col">
+      <div class="m3-rot">Lectura · permisos completos</div>
+      <div class="m3-movil">
+        <div class="m3-sb"><span>16:12</span><span>▮▮▮ 82 %</span></div>
+        <div class="m3-scroll">
+          <div class="cab-pantalla"><button class="volver"><svg class="i"><use href="#i-atras"/></svg>Más</button><h1>Adhan y avisos</h1></div>
+          <ul class="lista" style="margin-bottom:12px">
+            <li><label class="fila"><span class="fila-ico"><svg class="i"><use href="#i-campana"/></svg></span><span class="fila-txt"><b>Avisos en este teléfono</b><span>Próximo: Asr 16:40</span><span class="nota-inst">Se aplica al instante</span></span><input type="checkbox" class="switch" checked></label></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-campana-off"/></svg></span><span class="fila-txt"><b>Pausa de avisos</b><span>No</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+          </ul>
+          <div class="tarjeta-pref">
+            <div class="tp-cab"><h3>Sonido por rezo</h3><button class="boton boton--texto"><svg class="i s"><use href="#i-lapiz"/></svg>Editar</button></div>
+            <div class="tp-cuerpo"><dl class="prefs">
+              <div class="pref-fila"><dt>Fajr</dt><dd>Adhan de Fajr</dd></div>
+              <div class="pref-fila"><dt>Dhuhr</dt><dd>Adhan</dd></div>
+              <div class="pref-fila"><dt>Asr</dt><dd>Adhan</dd></div>
+              <div class="pref-fila"><dt>Maghrib</dt><dd>Tono breve</dd></div>
+              <div class="pref-fila"><dt>Isha</dt><dd>Solo notificación</dd></div>
+            </dl></div>
+          </div>
+          <div class="tarjeta-pref">
+            <div class="tp-cab"><h3>Preaviso y recordatorio</h3><button class="boton boton--texto"><svg class="i s"><use href="#i-lapiz"/></svg>Editar</button></div>
+            <div class="tp-cuerpo"><dl class="prefs">
+              <div class="pref-fila"><dt>Preaviso</dt><dd>10 min antes</dd></div>
+              <div class="pref-fila"><dt>«¿Ya rezaste?»</dt><dd>30 min después</dd></div>
+            </dl>
+            <details class="detalles"><summary>Cómo funcionan los avisos</summary><p>Android programa una alarma exacta por rezo. El recordatorio se omite si ya marcaste el rezo, si pasaron más de 10 minutos de su hora o si empezó el rezo siguiente.</p></details></div>
+          </div>
+        </div>
+        <nav class="barra-inferior"><button><span class="pil"><svg class="i"><use href="#i-sun"/></svg></span>Hoy</button><button><span class="pil"><svg class="i"><use href="#i-list"/></svg></span>Registro</button><button><span class="pil"><svg class="i"><use href="#i-book"/></svg></span>Qur’an</button><button aria-current="page"><span class="pil"><svg class="i"><use href="#i-mas"/></svg></span>Más</button></nav>
+      </div>
+    </div>
+
+    <div class="m3-col">
+      <div class="m3-rot">Lectura · falta un permiso, aviso sonando</div>
+      <div class="m3-movil">
+        <div class="m3-sb"><span>16:40</span><span>▮▮▮ 82 %</span></div>
+        <div class="m3-scroll">
+          <div class="cab-pantalla"><button class="volver"><svg class="i"><use href="#i-atras"/></svg>Más</button><h1>Adhan y avisos</h1></div>
+          <div class="sonando" role="status"><svg class="i"><use href="#i-volumen"/></svg><span>Adhan de Asr en reproducción</span><button>Detener</button></div>
+          <div class="aviso aviso--atencion" role="alert"><svg class="i"><use href="#i-alerta"/></svg><div class="aviso-txt"><b>Las alarmas exactas están desactivadas</b>Los avisos pueden llegar varios minutos tarde.</div><button class="boton boton--texto">Revisar permisos</button></div>
+          <ul class="lista" style="margin-bottom:12px">
+            <li><label class="fila"><span class="fila-ico"><svg class="i"><use href="#i-campana"/></svg></span><span class="fila-txt"><b>Avisos en este teléfono</b><span>Próximo: Maghrib 20:12</span><span class="nota-inst">Se aplica al instante</span></span><input type="checkbox" class="switch" checked></label></li>
+            <li><button class="fila"><span class="fila-ico"><svg class="i"><use href="#i-campana-off"/></svg></span><span class="fila-txt"><b>Pausa de avisos</b><span>No</span></span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+          </ul>
+          <div class="tarjeta-pref">
+            <div class="tp-cab"><h3>Sonido por rezo</h3><button class="boton boton--texto"><svg class="i s"><use href="#i-lapiz"/></svg>Editar</button></div>
+            <div class="tp-cuerpo"><dl class="prefs"><div class="pref-fila"><dt>Fajr</dt><dd>Adhan de Fajr</dd></div><div class="pref-fila"><dt>Dhuhr</dt><dd>Adhan</dd></div><div class="pref-fila"><dt>Asr</dt><dd>Adhan</dd></div></dl></div>
+          </div>
+        </div>
+        <nav class="barra-inferior"><button><span class="pil"><svg class="i"><use href="#i-sun"/></svg></span>Hoy</button><button><span class="pil"><svg class="i"><use href="#i-list"/></svg></span>Registro</button><button><span class="pil"><svg class="i"><use href="#i-book"/></svg></span>Qur’an</button><button aria-current="page"><span class="pil"><svg class="i"><use href="#i-mas"/></svg></span>Más</button></nav>
+      </div>
+    </div>
+
+    <div class="m3-col">
+      <div class="m3-rot">Edición · hoja por rezo (con velo)</div>
+      <div class="m3-movil">
+        <div class="m3-sb"><span>16:20</span><span>▮▮▮ 82 %</span></div>
+        <div class="m3-scroll">
+          <div class="tarjeta-pref editando" style="margin-top:8px">
+            <div class="tp-cab"><h3>Sonido por rezo</h3></div>
+            <div class="tp-cuerpo">
+              <ul class="lista" style="box-shadow:none;border:1px solid var(--borde)">
+                <li><button class="fila"><span class="fila-txt"><b>Fajr</b></span><span class="valor-der">Adhan de Fajr</span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+                <li><button class="fila"><span class="fila-txt"><b>Dhuhr</b></span><span class="valor-der">Adhan</span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+                <li><button class="fila"><span class="fila-txt"><b>Asr</b></span><span class="valor-der">Adhan</span><svg class="i s chev"><use href="#i-chev"/></svg></button></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="velo"></div>
+        <div class="hoja" role="dialog" aria-label="Sonido de Maghrib">
+          <div class="asa"></div>
+          <h3>Sonido de Maghrib</h3>
+          <p class="chico texto-suave" style="margin:0 0 8px">Se guarda con el resto al tocar Guardar.</p>
+          <label class="radio-fila"><input type="radio" name="m3mg"><span class="fila-txt"><b>Adhan</b></span><button class="boton boton--texto"><svg class="i s"><use href="#i-play"/></svg>Probar</button></label>
+          <label class="radio-fila"><input type="radio" name="m3mg" checked><span class="fila-txt"><b>Tono breve</b></span><button class="boton boton--texto"><svg class="i s"><use href="#i-play"/></svg>Probar</button></label>
+          <label class="radio-fila"><input type="radio" name="m3mg"><span class="fila-txt"><b>Solo notificación</b></span></label>
+          <label class="radio-fila"><input type="radio" name="m3mg"><span class="fila-txt"><b>Sin aviso</b></span></label>
+          <button class="boton boton--primario boton--ancho" style="margin-top:12px">Listo</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="m3-col">
+      <div class="m3-rot">Edición · preaviso y recordatorio (stepper + recorte)</div>
+      <div class="m3-movil">
+        <div class="m3-sb"><span>16:21</span><span>▮▮▮ 82 %</span></div>
+        <div class="m3-scroll" style="padding-bottom:0">
+          <div class="cab-pantalla"><button class="volver"><svg class="i"><use href="#i-atras"/></svg>Más</button><h1>Adhan y avisos</h1></div>
+          <div class="tarjeta-pref editando">
+            <div class="tp-cab"><h3>Preaviso y recordatorio</h3></div>
+            <div class="tp-cuerpo">
+              <div class="campo"><span class="rot">Preaviso antes del horario</span>
+                <div class="campo-numero"><button class="paso" aria-label="Restar">−</button><span class="caja"><input class="entrada" type="text" inputmode="numeric" value="10"><span class="sufijo">min</span></span><button class="paso" aria-label="Sumar">+</button></div>
+                <span class="ayuda">Entre 0 y 120 min. 0 lo desactiva.</span></div>
+              <label class="fila" style="padding-left:0;border-top:1px solid var(--borde)"><span class="fila-txt"><b>Preguntar «¿Ya rezaste?»</b><span>Si el rezo sigue sin marcar.</span></span><input type="checkbox" class="switch" checked></label>
+              <div class="campo"><span class="rot">Cuánto después del horario</span>
+                <div class="campo-numero recorte"><button class="paso" aria-label="Restar">−</button><span class="caja"><input class="entrada" type="text" inputmode="numeric" value="120"><span class="sufijo">min</span></span><button class="paso" aria-label="Sumar" disabled style="opacity:.45">+</button></div>
+                <span class="recorte-msj" role="status">Se ajustó a 120, el máximo.</span>
+                <span class="ayuda">Entre 5 y 120 min.</span></div>
+            </div>
+            <div class="pref-acciones"><span class="pa-estado"><i class="punto-oro"></i>Cambios sin guardar</span><button class="boton boton--secundario">Cancelar</button><button class="boton boton--primario">Guardar</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="m3-nota">
+      <span class="m3-tipo inmediata">Inmediata</span> <span class="m3-tipo borrador">Borrador</span>
+      <h4>Adhan y avisos</h4>
+      <ul>
+        <li><b>Avisos en este teléfono</b> (inmediata): activando… / activos / desactivando… / error con Reintentar. «Próximo: Asr 16:40» solo con el horario confirmado; si está en pausa dice «En pausa hasta el jueves 31».</li>
+        <li><b>Permisos</b> (estado): consultando (nada), completos (lista oculta, ni una línea), falta alguno (un <code>.aviso--atencion</code> por el más grave, con «Revisar permisos»). Se reconsulta al volver a la app.</li>
+        <li><b>Sonido por rezo</b> y <b>Preaviso y recordatorio</b>: dos borradores separados. La hoja por rezo es parte del borrador: «Listo» cierra la hoja, no guarda.</li>
+        <li><b>Probar</b> solo en edición; inicia la barra «en reproducción», que tiene sus estados: sonando → Detener → deteniendo → oculta. Si otro Adhan empieza, reemplaza al de prueba.</li>
+        <li><b>Stepper:</b> el campo admite <code>""</code> mientras está en foco; al blur se aplica fallback y el recorte se anuncia («Se ajustó a 120, el máximo»). El «+» se deshabilita en el máximo.</li>
+        <li>Recordatorio apagado: el campo de minutos se oculta (no se muestra deshabilitado).</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<!-- ================================================================ 8 -->
+<section class="m3-sec" id="s8">
+  <h2>8 · Pausa de avisos (acción inmediata)</h2>
+  <p class="m3-intro">Sin borrador ni motivo guardado: un toque pausa. El tono es delicado: no pregunta por qué.</p>
+  <div class="m3-fila">
+    <div class="m3-col">
+      <div class="m3-rot">Sin pausa</div>
+      <div class="tarjeta">
+        <div style="display:flex;align-items:center;margin-bottom:6px"><svg class="i g" style="color:var(--acento);margin-right:10px"><use href="#i-campana"/></svg><b style="font-size:var(--t-md)">Los avisos están activos</b></div>
+        <p class="chico texto-suave" style="margin:0 0 10px">Pausar calla el Adhan, el preaviso y el recordatorio. Los rezos de esos días no se cuentan como perdidos.</p>
+        <div class="chips"><button class="chip">1 día</button><button class="chip">3 días</button><button class="chip">7 días</button><button class="chip">Otro…</button></div>
+        <div class="nota-inst">Se aplica al instante</div>
+      </div>
+      <div class="m3-rot" style="margin-top:16px">Pausando…</div>
+      <div class="tarjeta">
+        <div style="display:flex;align-items:center;margin-bottom:10px"><i class="punto-cons"></i><b>Pausando los avisos por 3 días…</b></div>
+        <div class="chips"><button class="chip" disabled>1 día</button><button class="chip" aria-pressed="true" disabled>3 días</button><button class="chip" disabled>7 días</button><button class="chip" disabled>Otro…</button></div>
+      </div>
+      <div class="m3-rot" style="margin-top:16px">Otro… (días 1–60)</div>
+      <div class="tarjeta">
+        <div class="campo" style="margin-top:0"><span class="rot">Pausar durante</span>
+          <div class="campo-numero"><button class="paso">−</button><span class="caja"><input class="entrada" type="text" inputmode="numeric" value=""><span class="sufijo">días</span></span><button class="paso">+</button></div>
+          <span class="ayuda">Entre 1 y 60 días.</span></div>
+        <div class="botonera"><button class="boton boton--secundario">Cancelar</button><button class="boton boton--primario" disabled>Pausar</button></div>
+      </div>
+    </div>
+    <div class="m3-col">
+      <div class="m3-rot">Pausada</div>
+      <div class="tarjeta">
+        <div style="display:flex;align-items:center;margin-bottom:6px"><svg class="i g" style="color:var(--texto-suave);margin-right:10px"><use href="#i-campana-off"/></svg><b style="font-size:var(--t-md)">Vuelven el jueves 31 (faltan 2 días)</b></div>
+        <p class="chico texto-suave" style="margin:0 0 10px">Sin Adhan, preaviso ni recordatorio hasta entonces. Podés seguir marcando tus rezos.</p>
+        <button class="boton boton--secundario">Reanudar ahora</button>
+      </div>
+      <div class="m3-rot" style="margin-top:16px">Reanudando…</div>
+      <div class="tarjeta">
+        <div style="display:flex;align-items:center;margin-bottom:10px"><i class="punto-cons"></i><b>Reanudando los avisos…</b></div>
+        <button class="boton boton--secundario" disabled>Reanudar ahora</button>
+      </div>
+      <div class="m3-rot" style="margin-top:16px">Error</div>
+      <div class="tarjeta">
+        <div style="display:flex;align-items:center;margin-bottom:6px"><svg class="i g" style="color:var(--acento);margin-right:10px"><use href="#i-campana"/></svg><b style="font-size:var(--t-md)">Los avisos están activos</b></div>
+        <div class="aviso aviso--error" role="alert"><svg class="i"><use href="#i-alerta"/></svg><div class="aviso-txt"><b>No se pudo pausar</b>No se pudieron reprogramar las alarmas. Nada cambió.</div><button class="boton boton--texto">Reintentar</button></div>
+        <div class="chips"><button class="chip">1 día</button><button class="chip">3 días</button><button class="chip">7 días</button><button class="chip">Otro…</button></div>
+      </div>
+    </div>
+    <div class="m3-col">
+      <div class="m3-rot">En Hoy, durante la pausa (franja neutra)</div>
+      <div class="franja"><svg class="i"><use href="#i-campana-off"/></svg><span>Sin Adhan hasta el jueves 31</span><button class="boton boton--texto">Ver</button></div>
+      <p class="chico texto-suave">«Ver» abre Pausa de avisos con «‹ Volver a Hoy» (sección 3).</p>
+    </div>
+    <aside class="m3-nota">
+      <span class="m3-tipo inmediata">Acción inmediata</span>
+      <h4>Pausa de avisos</h4>
+      <p><b>Estados:</b> consultando → activa | pausada. activa → pausando… → pausada | error (vuelve a activa, «Nada cambió»). pausada → reanudando… → activa | error.</p>
+      <ul>
+        <li><b>Fuente:</b> <code>follow_up.paused_until</code> confirmado por <code>set_pause(days)</code>. La UI no muestra «pausada» hasta la respuesta.</li>
+        <li>Durante «Pausando…» todos los chips quedan deshabilitados y el elegido marcado; el core también rechaza un segundo pedido.</li>
+        <li>Vencimiento: al pasar la fecha, al volver a la pantalla se reconstruye como «activa».</li>
+        <li>«Otro…» es un mini formulario local (no un borrador de configuración): Pausar se deshabilita con el campo vacío.</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<!-- ================================================================ 9 -->
+<section class="m3-sec" id="s9">
+  <h2>9 · Respaldo y sincronización con Google</h2>
+  <p class="m3-intro">Un <code>.estado-hero</code> con la frase del estado y su única acción principal; los datos técnicos van en «Detalles».</p>
+  <div class="m3-fila">
+    <div class="m3-col">
+      <div class="m3-rot">Sin vincular</div>
+      <div class="tarjeta">
+        <div class="estado-hero"><span class="eh-ico"><svg class="i"><use href="#i-nube"/></svg></span><p class="eh-frase">Sin vincular</p><p class="eh-sub">Guardá tu configuración, tus rezos y tu lectura en tu cuenta de Google, en una carpeta privada de la app.</p><div class="botonera"><button class="boton boton--primario">Conectar con Google</button></div></div>
+        <details class="detalles"><summary>Qué se guarda</summary><p>Configuración, registro de rezos y estado del lector. Nunca contraseñas. Podés desvincular cuando quieras.</p></details>
+      </div>
+      <div class="m3-rot" style="margin-top:16px">Esperando autorización</div>
+      <div class="tarjeta">
+        <div class="estado-hero"><span class="eh-ico"><i class="punto-cons" style="width:28px;height:28px;border-width:3px;margin:0"></i></span><p class="eh-frase">Esperando que autorices en el navegador</p><p class="eh-sub">Volvé acá cuando Google te lo indique.</p><div class="botonera"><button class="boton boton--secundario">Cancelar</button></div></div>
+        <details class="detalles" open><summary>¿No se abrió el navegador?</summary><p>Copiá este enlace y abrilo en el navegador:</p><div class="url-copia"><code>https://accounts.google.com/o/oauth2/v2/auth?client_id=…&amp;scope=drive.appdata</code><button class="boton boton--icono" aria-label="Copiar enlace"><svg class="i"><use href="#i-copiar"/></svg></button></div></details>
+      </div>
+    </div>
+    <div class="m3-col">
+      <div class="m3-rot">Respaldado</div>
+      <div class="tarjeta">
+        <div class="estado-hero"><span class="eh-ico"><svg class="i"><use href="#i-nube-ok"/></svg></span><p class="eh-frase">Respaldado hace 5 min</p><p class="eh-sub">marcos@gmail.com · se sincroniza solo al cambiar algo</p><div class="botonera"><button class="boton boton--secundario"><svg class="i s"><use href="#i-rec"/></svg>Sincronizar ahora</button></div></div>
+        <details class="detalles"><summary>Detalles</summary><dl class="prefs"><div class="pref-fila"><dt>Último respaldo</dt><dd>Hoy 16:07</dd></div><div class="pref-fila"><dt>Rezos respaldados</dt><dd>1.284</dd></div></dl><button class="boton boton--peligro" style="margin-top:8px">Desvincular</button></details>
+      </div>
+      <div class="m3-rot" style="margin-top:16px">Ofrecer restauración</div>
+      <div class="tarjeta">
+        <div class="estado-hero oro"><span class="eh-ico"><svg class="i"><use href="#i-rec"/></svg></span><p class="eh-frase">Encontramos un respaldo tuyo</p><p class="eh-sub">Del 27 de diciembre, con 1.284 rezos. Este dispositivo no tiene registro.</p><div class="botonera"><button class="boton boton--secundario">Empezar de cero</button><button class="boton boton--primario">Restaurar</button></div></div>
+      </div>
+    </div>
+    <div class="m3-col">
+      <div class="m3-rot">Conflicto (mismo grupo cambió en los dos)</div>
+      <div class="tarjeta">
+        <div class="estado-hero atencion" style="padding-bottom:0"><span class="eh-ico"><svg class="i"><use href="#i-alerta"/></svg></span><p class="eh-frase">«Ubicación» cambió en los dos dispositivos</p><p class="eh-sub">Elegí cuál conservar. El resto ya se unió solo.</p></div>
+        <div class="opciones-par">
+          <button class="opcion-tarjeta"><b>Este teléfono</b><span>Córdoba<br>−31,4201, −64,1888<br>Hoy 16:02</span><span class="boton boton--secundario">Conservar este</span></button>
+          <button class="opcion-tarjeta"><b>La otra computadora</b><span>Villa Carlos Paz<br>−31,4241, −64,4978<br>Hoy 15:40</span><span class="boton boton--secundario">Conservar ese</span></button>
+        </div>
+      </div>
+      <div class="m3-rot" style="margin-top:16px">Error</div>
+      <div class="tarjeta">
+        <div class="estado-hero error"><span class="eh-ico"><svg class="i"><use href="#i-nube"/></svg></span><p class="eh-frase">No se pudo respaldar</p><p class="eh-sub">Google rechazó el permiso. Puede que lo hayas revocado desde tu cuenta.</p><div class="botonera"><button class="boton boton--primario">Volver a conectar</button></div></div>
+        <details class="detalles"><summary>Detalles</summary><p>Último respaldo correcto: ayer 22:14. Tus datos locales no se tocaron.</p></details>
+      </div>
+    </div>
+    <aside class="m3-nota">
+      <span class="m3-tipo inmediata">Acción inmediata</span>
+      <h4>Respaldo</h4>
+      <p><b>Estados:</b> consultando → sin vincular → autorizando (Cancelar) → sincronizando → respaldado | restauración ofrecida | conflicto | error. Desvincular → desvinculando… → sin vincular.</p>
+      <ul>
+        <li>«Respaldado hace 5 min» sale del último sync <b>confirmado</b>, no del encolado (debounce 90 s: mientras tanto «Cambios pendientes de respaldo»).</li>
+        <li>Restauración: solo si el registro local está vacío y el remoto tiene historial; nunca automática.</li>
+        <li>Conflicto: dos <code>.opcion-tarjeta</code> del mismo ancho, sin preselección; tras elegir, «Aplicando…» y luego respaldado.</li>
+        <li>Error: un verbo por causa (Volver a conectar, Reintentar); la fila de Más lo refleja en color de error.</li>
+        <li>Desvincular es destructivo: <code>.boton--peligro</code> dentro de Detalles, con confirmación.</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<!-- ================================================================ 10 -->
+<section class="m3-sec" id="s10">
+  <h2>10 · Actualizaciones (escritorio y Android)</h2>
+  <p class="m3-intro">Una sola tarjeta que cambia de estado: no hay que buscar el progreso en otro lado.</p>
+  <div class="m3-fila">
+    <div class="m3-col">
+      <div class="m3-rot">Al día</div>
+      <div class="tarjeta"><div class="estado-hero"><span class="eh-ico"><svg class="i"><use href="#i-ok"/></svg></span><p class="eh-frase">Adhani está al día</p><p class="eh-sub">Versión 0.2.2 · consultado hoy 16:00</p><div class="botonera"><button class="boton boton--secundario">Buscar ahora</button></div></div></div>
+      <div class="m3-rot" style="margin-top:16px">Disponible</div>
+      <div class="tarjeta"><div class="estado-hero oro"><span class="eh-ico"><svg class="i"><use href="#i-estrella"/></svg></span><p class="eh-frase">Hay una versión nueva: v0.2.3</p><p class="eh-sub">Tenés la 0.2.2 · 18 MB</p><div class="botonera"><button class="boton boton--primario"><svg class="i s"><use href="#i-bajar"/></svg>Descargar</button></div></div>
+        <details class="detalles"><summary>Novedades</summary><p>Lector: barra compacta en «Solo árabe», confirmación al cambiar de aleya mientras suena y opción «Escuchar toda la sura / solo la aleya».</p></details></div>
+    </div>
+    <div class="m3-col">
+      <div class="m3-rot">Descargando</div>
+      <div class="tarjeta"><div class="estado-hero"><span class="eh-ico"><svg class="i"><use href="#i-bajar"/></svg></span><p class="eh-frase">Descargando v0.2.3</p>
+        <div class="progreso"><i style="width:42%"></i></div><div class="progreso-txt"><span>7,6 de 18 MB</span><span>42 %</span></div>
+        <div class="botonera" style="margin-top:12px"><button class="boton boton--secundario">Cancelar</button></div></div></div>
+      <div class="m3-rot" style="margin-top:16px">Lista para instalar · escritorio (.deb)</div>
+      <div class="tarjeta"><div class="estado-hero"><span class="eh-ico"><svg class="i"><use href="#i-ok"/></svg></span><p class="eh-frase">v0.2.3 descargada y verificada</p><p class="eh-sub">Se va a pedir tu contraseña para instalar. Adhani se reinicia sola.</p><div class="botonera"><button class="boton boton--primario">Instalar</button></div></div></div>
+      <div class="m3-rot" style="margin-top:16px">Lista para instalar · Android</div>
+      <div class="tarjeta"><div class="estado-hero"><span class="eh-ico"><svg class="i"><use href="#i-ok"/></svg></span><p class="eh-frase">v0.2.3 descargada y verificada</p><p class="eh-sub">Android te va a pedir que confirmes. Tus datos se conservan.</p><div class="botonera"><button class="boton boton--primario">Instalar</button></div></div></div>
+    </div>
+    <div class="m3-col">
+      <div class="m3-rot">Error (verificación)</div>
+      <div class="tarjeta"><div class="estado-hero error"><span class="eh-ico"><svg class="i"><use href="#i-alerta"/></svg></span><p class="eh-frase">No se pudo verificar la descarga</p><p class="eh-sub">El archivo no coincide con el publicado. Se descartó; tu versión actual sigue igual.</p><div class="botonera"><button class="boton boton--primario">Reintentar</button></div></div></div>
+      <div class="m3-rot" style="margin-top:16px">Error (Android · falta permiso de fuente)</div>
+      <div class="tarjeta"><div class="estado-hero atencion"><span class="eh-ico"><svg class="i"><use href="#i-alerta"/></svg></span><p class="eh-frase">Falta permitir instalar desde Adhani</p><p class="eh-sub">Android lo pide una sola vez.</p><div class="botonera"><button class="boton boton--primario">Abrir ajustes</button></div></div></div>
+      <div class="m3-rot" style="margin-top:16px">Consultando</div>
+      <div class="tarjeta"><div class="estado-hero"><span class="eh-ico"><i class="punto-cons" style="width:28px;height:28px;border-width:3px;margin:0"></i></span><p class="eh-frase">Buscando actualizaciones…</p><p class="eh-sub"><span class="esqueleto" style="width:140px"></span></p></div></div>
+    </div>
+    <aside class="m3-nota">
+      <span class="m3-tipo inmediata">Acción inmediata</span>
+      <h4>Actualizaciones</h4>
+      <p><b>Estados:</b> consultando → al día | disponible | error de consulta. disponible → descargando (Cancelar → cancelando… → disponible) → verificando → lista → instalando → (reinicio) | error.</p>
+      <ul>
+        <li>«Lista» solo tras verificar SHA-256 (y en Android versión, identidad, ABI y firma).</li>
+        <li>La acción cambia por plataforma: .deb pide contraseña (pkexec), NSIS reinicia, Android abre el instalador del sistema.</li>
+        <li>Error de consulta sin red: «No se pudo consultar · Reintentar»; nunca «Al día».</li>
+        <li>La fila de Más y el punto de la barra lateral leen este mismo estado.</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<!-- ================================================================ 11 -->
+<section class="m3-sec" id="s11">
+  <h2>11 · Modo Ramadán</h2>
+  <div class="m3-fila">
+    <div class="m3-col">
+      <div class="m3-rot">Lectura</div>
+      <div class="tarjeta-pref">
+        <div class="tp-cab"><h3>Modo Ramadán</h3><button class="boton boton--texto"><svg class="i s"><use href="#i-lapiz"/></svg>Editar</button></div>
+        <div class="tp-cuerpo"><dl class="prefs">
+          <div class="pref-fila"><dt>Estado</dt><dd><span class="etiqueta etiqueta--acento">Activo</span></dd></div>
+          <div class="pref-fila"><dt>Imsak</dt><dd>10 min antes de Fajr</dd></div>
+          <div class="pref-fila"><dt>Iftar</dt><dd>Al Maghrib</dd></div>
+          <div class="pref-fila"><dt>Hoy</dt><dd>Imsak 04:52 · Iftar 20:12</dd></div>
+        </dl></div>
+      </div>
+    </div>
+    <div class="m3-col">
+      <div class="m3-rot">Edición</div>
+      <div class="tarjeta-pref editando">
+        <div class="tp-cab"><h3>Modo Ramadán</h3></div>
+        <div class="tp-cuerpo">
+          <label class="fila fila-switch" style="padding-left:0;border-top:0"><span class="fila-txt"><b>Activar el modo Ramadán</b><span>Cuenta hacia el iftar y el imsak en Hoy.</span></span><input type="checkbox" class="switch" checked></label>
+          <fieldset class="grupo"><legend>Imsak</legend>
+            <div class="campo" style="margin-top:4px"><span class="rot">Antes de Fajr</span>
+              <div class="campo-numero"><button class="paso">−</button><span class="caja"><input class="entrada" type="text" inputmode="numeric" value="10"><span class="sufijo">min</span></span><button class="paso">+</button></div>
+              <span class="ayuda">Entre 0 y 30 min.</span></div>
+            <details class="detalles"><summary>De dónde sale el imsak</summary><p>Es un margen de precaución antes del Fajr, cuando empieza el ayuno. Muchas comunidades usan 10 minutos; seguí el criterio de tu mezquita.</p></details>
+          </fieldset>
+        </div>
+        <div class="pref-acciones"><span class="pa-estado">Sin cambios</span><button class="boton boton--secundario">Cancelar</button><button class="boton boton--primario" disabled>Guardar</button></div>
+      </div>
+    </div>
+    <aside class="m3-nota">
+      <span class="m3-tipo borrador">Preferencia con borrador</span>
+      <h4>Modo Ramadán</h4>
+      <ul>
+        <li>Estados: consultando → lectura (activo / desactivado) → editando → guardando → guardado | error.</li>
+        <li>El switch dentro de la edición es parte del borrador (no se aplica al instante); por eso no lleva «Se aplica al instante».</li>
+        <li>Con el switch apagado, el fieldset Imsak se oculta y la lectura muestra solo «Desactivado».</li>
+        <li>«Hoy» en lectura solo aparece con horarios calculados; si fallan, «No se pudieron calcular los horarios».</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<!-- ================================================================ 12 -->
+<section class="m3-sec" id="s12">
+  <h2>12 · Widgets de inicio (solo Android)</h2>
+  <div class="m3-fila">
+    <div class="m3-col">
+      <div class="m3-rot">Celular · elegir y agregar</div>
+      <div class="m3-movil">
+        <div class="m3-sb"><span>16:30</span><span>▮▮▮ 82 %</span></div>
+        <div class="m3-scroll">
+          <div class="cab-pantalla"><button class="volver"><svg class="i"><use href="#i-atras"/></svg>Más</button><h1>Widgets de inicio</h1></div>
+          <p class="chico texto-suave" style="margin:0 0 4px">Tocá uno para agregarlo a la pantalla de inicio.</p>
+          <div class="opciones-par">
+            <button class="opcion-tarjeta"><span class="etiqueta etiqueta--oro">Recomendado</span><span class="mini-widget"><b>Asr 16:40</b>faltan 28 min</span><b>Próximo rezo</b><span>Nombre, hora y cuenta.</span></button>
+            <button class="opcion-tarjeta"><span class="mini-widget claro" style="margin-top:26px"><b>16:12</b>Asr 16:40</span><b>Reloj y rezo</b><span>Hora en vivo y el próximo.</span></button>
+            <button class="opcion-tarjeta"><span class="mini-widget grande">Fajr 05:02 · Dhuhr 13:21<br>Asr 16:40 · Maghrib 20:12<br>Isha 21:41</span><b>Los cinco</b><span>Todos los horarios de hoy.</span></button>
+            <button class="opcion-tarjeta"><span class="mini-widget claro grande"><b>2 de 5</b>Racha 6 días</span><b>Mis rezos</b><span>Progreso del día y racha.</span></button>
+          </div>
+          <div class="tarjeta-pref">
+            <div class="tp-cab"><h3>Actualización</h3><button class="boton boton--texto"><svg class="i s"><use href="#i-lapiz"/></svg>Editar</button></div>
+            <div class="tp-cuerpo"><dl class="prefs"><div class="pref-fila"><dt>Cada cuánto</dt><dd>Cada 1 min</dd></div><div class="pref-fila"><dt>Reloj</dt><dd>Visible</dd></div></dl></div>
+          </div>
+        </div>
+        <nav class="barra-inferior"><button><span class="pil"><svg class="i"><use href="#i-sun"/></svg></span>Hoy</button><button><span class="pil"><svg class="i"><use href="#i-list"/></svg></span>Registro</button><button><span class="pil"><svg class="i"><use href="#i-book"/></svg></span>Qur’an</button><button aria-current="page"><span class="pil"><svg class="i"><use href="#i-mas"/></svg></span>Más</button></nav>
+      </div>
+    </div>
+    <aside class="m3-nota">
+      <span class="m3-tipo inmediata">Agregar: inmediata</span> <span class="m3-tipo borrador">Actualización: borrador</span>
+      <h4>Widgets</h4>
+      <ul>
+        <li>Solo existe en Android: ni fila en Más ni ruta en escritorio.</li>
+        <li>Agregar: idle → pidiendo al launcher… → agregado (etiqueta «En inicio» en la tarjeta) | el launcher no lo admite (aviso de atención: «Agregalo desde la pantalla de inicio: mantené presionado › Widgets › Adhani») | cancelado por el usuario (vuelve a idle sin mensaje).</li>
+        <li>Las 4 <code>.opcion-tarjeta</code> son del mismo ancho; «Recomendado» con etiqueta oro (logro/ornamento, no alarma).</li>
+        <li>«Actualización» (intervalo y reloj) es preferencia con Editar/Guardar/Cancelar.</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<script>
+  // Tema claro/oscuro de la maqueta.
+  function m3Tema() {
+    var r = document.documentElement;
+    if (r.getAttribute("data-theme") === "dark") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", "dark");
+  }
+  // Flujo de ubicación: solo se despliega el método elegido.
+  (function () {
+    var t = document.getElementById("m3-ubic");
+    if (!t) return;
+    var metodos = t.querySelectorAll(".metodo");
+    for (var i = 0; i < metodos.length; i++) {
+      metodos[i].addEventListener("change", function (e) {
+        var elegido = e.currentTarget.getAttribute("data-m");
+        for (var j = 0; j < metodos.length; j++) {
+          var m = metodos[j].getAttribute("data-m");
+          metodos[j].className = "metodo" + (m === elegido ? " elegido" : "");
+          var d = t.querySelector('[data-d="' + m + '"]');
+          if (d) d.hidden = m !== elegido;
+        }
+      });
+    }
+  })();
+</script>
+</body>
+</html>

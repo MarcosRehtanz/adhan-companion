@@ -228,6 +228,7 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                         if let Err(e) = pray_tx.send(scheduler::Trigger::Pray {
                             date: String::new(), // hoy
                             combinado: false,
+                            want: None,
                             reply: None,
                             prayer: (*name).to_string(),
                         }) {

@@ -1,0 +1,94 @@
+/* ==========================================================================
+   Adhani — tokens de marca compartidos («Papel y petróleo»)
+   Mismos valores que `:root` y `:root[data-theme="dark"]` de src/App.css
+   (paleta Verde). Ver docs/maquetas/rediseno/README.md → «Dirección de diseño».
+   Si cambia un valor en la app, cambiarlo también acá.
+
+   Regla de marca: petróleo para la acción y la selección; el dorado solo como
+   ornamento o logro (nunca como alarma ni como estado). Texto dorado solo con
+   --oro-texto (≥4,5:1); --oro y --sol son indicadores no textuales.
+   ========================================================================== */
+
+/* Tipografía local (sin Google Fonts): Poppins 400–700 y Amiri Quran (OFL). */
+@font-face { font-family: "Poppins"; src: url("assets/fonts/poppins-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Poppins"; src: url("assets/fonts/poppins-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Poppins"; src: url("assets/fonts/poppins-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Poppins"; src: url("assets/fonts/poppins-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Amiri Quran"; src: url("assets/fonts/AmiriQuran.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+
+:root {
+  color-scheme: light dark;
+
+  /* ── Superficies y texto (claro) ── */
+  --bg: #f6f1e7;               /* crema */
+  --tarjeta: #fffdf9;
+  --elevada: #efe8da;          /* chips, celdas, bandas alternas */
+  --borde: #e6ddcc;            /* solo decorativo: separadores */
+  --borde-control: #8c8170;    /* contorno de controles (≥3:1) */
+  --texto: #1f1d18;
+  --texto-suave: #5a5347;
+  --texto-tenue: #6f675a;      /* metadatos (≥4,5:1 sobre --bg) */
+
+  /* ── Marca: petróleo ── */
+  --acento: #0e6f63;
+  --acento-solido: #0e6f63;
+  --acento-profundo: #0b4f47;  /* titulares grandes y hover */
+  --acento-claro: #e3f0eb;
+  --sobre-acento: #ffffff;
+  --sidebar: #0f4a43;
+  --sobre-sidebar: #ffffff;
+
+  /* ── Dorado del logo: ornamento y logro ── */
+  --oro: #a88130;              /* indicador no textual (≥3:1) */
+  --oro-texto: #7f611e;        /* texto dorado (≥4,5:1) */
+  --oro-claro: #f4ead2;
+  --sol: #c49a45;              /* estrella y arco solar, decorativo */
+
+  /* ── Estados ── */
+  --exito: #2b774b; --exito-fondo: #e6f2ea; --exito-borde: #9ccbae;
+  --atencion: #8a5a00; --atencion-fondo: #fbf0d9; --atencion-borde: #e2c27a;
+  --error: #b42318; --error-fondo: #fbeae8; --error-borde: #f0b8b1;
+
+  --velo: rgba(31, 29, 24, .45);
+  --sombra-1: 0 1px 2px rgba(31, 29, 24, .06), 0 1px 1px rgba(31, 29, 24, .04);
+  --sombra-2: 0 6px 18px rgba(31, 29, 24, .12);
+  --sombra-3: 0 18px 48px rgba(31, 29, 24, .22);
+
+  /* ── Tipografía ── */
+  --fuente: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fuente-ar: "Amiri Quran", "Amiri", "Scheherazade New", serif;
+  --t-xs: 12px; --t-sm: 13px; --t-base: 14px; --t-md: 16px; --t-lg: 19px; --t-xl: 24px; --t-display: 44px;
+  --ar-inline: 20px; --ar-lector: 34px; --ar-tarjeta: 44px; --ar-display: 120px;
+
+  /* ── Espaciado (base 4) y radios ── */
+  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px; --e-6: 32px;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 20px; --r-full: 999px;
+}
+
+/* Oscuro con tinte verde (familia «Noche»). La landing sigue la preferencia
+   del sistema; en la app lo mismo vive en :root[data-theme="dark"]. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1716;
+    --tarjeta: #16211f;
+    --elevada: #1c2a27;
+    --borde: #2b3a37;
+    --borde-control: #5f7570;
+    --texto: #ece8df;
+    --texto-suave: #b9b2a5;
+    --texto-tenue: #9a9486;
+    --acento: #4fbfae;
+    --acento-claro: #173a35;
+    --acento-profundo: #cfede6;
+    --sobre-acento: #062521;
+    --sobre-sidebar: #ece8df;
+    --oro: #d9b45a; --oro-texto: #e2c276; --oro-claro: #2e2817;
+    --exito: #6fcf97; --exito-fondo: #14302a; --exito-borde: #2f6b52;
+    --atencion: #e8b65a; --atencion-fondo: #2f2614; --atencion-borde: #7a5e25;
+    --error: #f08a7e; --error-fondo: #341a18; --error-borde: #7a3a33;
+    --velo: rgba(0, 0, 0, .55);
+    --sombra-1: 0 1px 2px rgba(0, 0, 0, .4);
+    --sombra-2: 0 6px 18px rgba(0, 0, 0, .5);
+    --sombra-3: 0 18px 48px rgba(0, 0, 0, .6);
+  }
+}

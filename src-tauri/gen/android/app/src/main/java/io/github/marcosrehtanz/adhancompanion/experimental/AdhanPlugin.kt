@@ -273,6 +273,7 @@ class AdhanPlugin(private val activity: Activity) : Plugin(activity) {
                 "stop" -> QuranPlayer.stop()
                 "volume" -> QuranPlayer.volume(args.volume)
                 "speed" -> QuranPlayer.speed(args.speed.toFloat())
+                "limit" -> QuranPlayer.limit(args.count)
                 "cancelFetch" -> QuranFetch.cancel()
                 else -> error("Acción de recitación desconocida.")
             }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: mismas reglas que backup_rules.xml para la nube y para la transferencia entre dispositivos. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="google-oauth.json" />
+        <exclude domain="file" path="google-oauth.json" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="google-oauth.json" />
+        <exclude domain="file" path="google-oauth.json" />
+    </device-transfer>
+</data-extraction-rules>

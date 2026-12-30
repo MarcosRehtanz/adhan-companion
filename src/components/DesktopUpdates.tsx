@@ -62,6 +62,8 @@ export function DesktopUpdates() {
     {phase === "available" && candidate && <div className="update-card"><b>v{candidate.version} disponible</b><p>{candidate.notas}</p>{canInstall ? <><p className="nota">{how}</p><button className="test" onClick={() => void install()}>Actualizar ahora</button></> : <p>Descargá el paquete para tu sistema desde <a href={candidate.url} target="_blank" rel="noreferrer">GitHub Releases</a>.{info?.windows && " Al instalar, elegí «No desinstalar» para conservar la instalación actual."}</p>}</div>}
     {phase === "installing" && <p role="status">{info?.deb ? "Descargando y verificando el paquete. Cuando Ubuntu pida tu contraseña, confirmala; después la app se reinicia." : "Descargando y verificando la actualización. La app se cerrará para instalarla y volverá a abrirse; mantenela abierta hasta entonces."}</p>}
     {phase === "error" && <div role="alert"><p>No se pudo completar la operación: {error}</p>{!info && <button className="secondary-button" onClick={() => setRetry(n => n + 1)}>Volver a consultar instalación</button>}</div>}
+    {/* Error con candidato: falló la instalación (buscar borra el candidato). La versión sigue disponible y se puede reintentar sin buscar de nuevo. */}
+    {phase === "error" && candidate && <div className="update-card"><b>v{candidate.version} disponible</b><p>{candidate.notas}</p>{canInstall ? <><p className="nota">{how}</p><button className="test" onClick={() => void install()}>Reintentar instalación</button></> : <p>Descargá el paquete para tu sistema desde <a href={candidate.url} target="_blank" rel="noreferrer">GitHub Releases</a>.</p>}</div>}
   </section>;
 }
 /** La app puede instalar sola: AppImage, el paquete .deb o el instalador de Windows, verificados con SHA256SUMS. */

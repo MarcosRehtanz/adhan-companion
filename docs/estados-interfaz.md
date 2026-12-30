@@ -126,3 +126,12 @@ En escritorio, `mark_prayed` espera una respuesta del scheduler tras escribir el
 - El estado de reproducción Android y la acción nativa de reprogramar requieren compilar e instalar un APK nuevo. No se modificó ni reemplazó la compilación 10018 del J7 durante esta revisión.
 - El instalador de escritorio sigue las capacidades previas de cada formato; esta tarea no agrega actualización automática a `.deb` o Windows (agregada después, el 21/10/2026: ver la fila del actualizador).
 - La comprobación de configuración persistida evita presentar un archivo inválido como guardado; no reemplaza una política completa de recuperación del scheduler ante corrupción de configuración.
+
+## Rediseño del 29/12/2026
+
+Los estados de las pantallas rediseñadas están documentados por etapa y prevalecen sobre las descripciones de navegación anteriores de este archivo:
+
+- `docs/rediseno/etapa-2.md`: Hoy (tarjeta principal, franja, filas de rezo, Deshacer), Registro (racha, calendario con leyenda, confirmación al desmarcar) y acompañamiento («Terminar» con confirmación).
+- `docs/rediseno/etapa-3.md`: navegación de 4 pestañas con pila y origen, Más por grupos, tarjetas de preferencia con `.pref-acciones`, ubicación como flujo, avisos de Android por estado, pausa con botones rápidos, NumberInput con unidad y rango.
+- `docs/rediseno/etapa-4.md`: lector con una sola capa inferior, minirreproductor por fase, editor único «Escucha» (volumen, velocidad y «Al escuchar»), Árabe con flashcard que se da vuelta antes de calificar.
+- Apartados que se suman a la tabla de revisión: **Modo Ramadán** (avisos de imsak/iftar solo en escritorio; en Android deshabilitados con nota) y **Widgets de inicio** (solo Android).

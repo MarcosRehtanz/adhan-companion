@@ -84,22 +84,36 @@ pub fn load_for_date(date: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-/// estado rezado del día: true si el ÚLTIMO evento del rezo es "rezado"
-/// (toggle: "desmarcado" deshace un "rezado" previo — append-only, last-wins)
-pub fn is_prayer_marked(date: &str, prayer: &str) -> bool {
-    last_status_for(date, prayer).as_deref() == Some("rezado")
+/// Acciones del usuario: las únicas que deciden si un rezo está marcado. `adhan`, `perdido` y `silenciado` son
+/// eventos del sistema y no deshacen una marca (p. ej. un Asr rezado unido a Dhuhr antes de su Adhan).
+pub fn is_user_action(status: &str) -> bool {
+    status == "rezado" || status == "desmarcado"
 }
 
-/// Todas las entradas del registro en orden de archivo (para stats)
-pub fn load_all() -> Vec<RegistroEntry> {
-    let _g = WRITE_LOCK.lock().unwrap();
-    let path = registro_path();
-    let Ok(content) = std::fs::read_to_string(&path) else {
-        return Vec::new();
+/// estado rezado del día: true si la ÚLTIMA acción del usuario sobre el rezo es "rezado"
+/// (toggle: "desmarcado" deshace un "rezado" previo — append-only, last-wins)
+pub fn is_prayer_marked(date: &str, prayer: &str) -> bool {
+    load_for_date(date)
+        .into_iter()
+        .rev()
+        .find(|(p, s)| p == prayer && is_user_action(s))
+        .is_some_and(|(_, s)| s == "rezado")
+}
+
+/// Todas las entradas del registro en orden de archivo (para stats y el sync). Archivo inexistente = vacío;
+/// una lectura fallida o una línea dañada es un error: nunca se presenta como historial vacío.
+pub fn load_all() -> Result<Vec<RegistroEntry>, String> {
+    let _g = WRITE_LOCK.lock().map_err(|_| "No se pudo acceder al registro.")?;
+    let content = match std::fs::read_to_string(registro_path()) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(format!("No se pudo leer el registro; se conserva el archivo: {e}")),
     };
     content
         .lines()
-        .filter_map(|l| serde_json::from_str::<RegistroEntry>(l).ok())
+        .enumerate()
+        .filter(|(_, l)| !l.trim().is_empty())
+        .map(|(i, l)| serde_json::from_str::<RegistroEntry>(l).map_err(|e| format!("El registro tiene un error en la línea {}; se conserva sin modificar: {e}", i + 1)))
         .collect()
 }
 
@@ -112,7 +126,7 @@ pub fn marked_in(path: &std::path::Path, date: &str, prayer: &str) -> bool {
             content
                 .lines()
                 .filter_map(|l| serde_json::from_str::<RegistroEntry>(l).ok())
-                .filter(|e| e.date == date && e.prayer.eq_ignore_ascii_case(prayer))
+                .filter(|e| e.date == date && e.prayer.eq_ignore_ascii_case(prayer) && is_user_action(&e.status))
                 .last()
                 .is_some_and(|e| e.status == "rezado")
         })
@@ -200,8 +214,8 @@ pub fn stats_from(entries: &[RegistroEntry], hoy: &str) -> Stats {
         std::collections::BTreeMap<String, String>,
     > = Default::default();
     for e in entries {
-        if e.date.as_str() > hoy {
-            continue; // ignora fechas futuras si llegaran a aparecer
+        if e.date.as_str() > hoy || !is_user_action(&e.status) {
+            continue; // ignora fechas futuras y eventos del sistema (adhan/perdido no deshacen una marca)
         }
         resuelto
             .entry(e.date.clone())
@@ -290,9 +304,9 @@ pub fn stats_from(entries: &[RegistroEntry], hoy: &str) -> Stats {
 }
 
 /// Wrapper para el IPC: lee el registro real y calcula con la fecha del sistema
-pub fn stats() -> Stats {
+pub fn stats() -> Result<Stats, String> {
     let hoy = chrono::Local::now().format("%Y-%m-%d").to_string();
-    stats_from(&load_all(), &hoy)
+    Ok(stats_from(&load_all()?, &hoy))
 }
 
 #[cfg(test)]

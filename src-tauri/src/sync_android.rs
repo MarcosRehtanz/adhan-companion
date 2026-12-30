@@ -109,10 +109,11 @@ fn esperar_callback(state_esperado: String) -> Result<crate::sync_core::Callback
             crate::log!("sync: recibido callback OAuth Android");
             match crate::sync_core::parsear_callback(&uri) {
                 Ok(cb) => {
-                    if let Some(err) = &cb.error {
-                        return Err(format!("Google rechazó: {err} — podés reintentar"));
-                    }
+                    // El `state` se valida antes que el error: un callback viejo o ajeno no aborta este intento.
                     if cb.state.as_deref() == Some(state_esperado.as_str()) {
+                        if let Some(err) = &cb.error {
+                            return Err(format!("Google rechazó: {err} — podés reintentar"));
+                        }
                         return Ok(cb);
                     } else {
                         crate::log!(

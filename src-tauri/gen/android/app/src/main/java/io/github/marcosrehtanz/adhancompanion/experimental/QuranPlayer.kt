@@ -107,6 +107,8 @@ object QuranPlayer {
     fun stop() = onMain { end("stopped") }
     fun volume(value: Int) = onMain { volume = value.coerceIn(0, 100); applyVolume() }
     fun speed(value: Float) = onMain { speed = value.coerceIn(0.5f, 2.0f); applySpeed() }
+    /** Cambia la última aleya de la sesión en curso (modo «toda la sura» o «solo la aleya»); aplica al terminar la actual. */
+    fun limit(value: Int) = onMain { if (active) count = maxOf(value, aya) }
 
     private fun pauseNow(byAlert: Boolean) {
         if (!active) return

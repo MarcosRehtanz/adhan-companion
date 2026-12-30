@@ -229,8 +229,7 @@ fn get_qibla(state: tauri::State<'_, SharedConfig>) -> Result<f64, String> {
 // Rachas y stats sobre el registro — la pieza v1.2 del spec (App Vida como Juego)
 #[tauri::command]
 fn get_stats() -> Result<registro::Stats, String> {
-    registro::ensure_readable()?;
-    Ok(registro::stats())
+    registro::stats()
 }
 
 // Contrato IPC del spec: marcar/desmarcar rezado por fecha (toggle, last-wins).
@@ -240,6 +239,8 @@ async fn mark_prayed(
     date: String,
     prayer: String,
     combinado: Option<bool>,
+    // Estado pedido: `true` marcar, `false` desmarcar. Si ya está así, se confirma sin escribir. Sin él, alterna.
+    marcar: Option<bool>,
     sched_tx: tauri::State<'_, mpsc::Sender<scheduler::Trigger>>,
     state: tauri::State<'_, SharedConfig>,
 ) -> Result<String, String> {
@@ -255,7 +256,7 @@ async fn mark_prayed(
     #[cfg(mobile)]
     {
         let cfg = state.read().map_err(|e| format!("config: {e}"))?.clone();
-        mobile::mark_prayed(&date, &prayer, &cfg, combinado.unwrap_or(false))?;
+        mobile::mark_prayed(&date, &prayer, &cfg, combinado.unwrap_or(false), marcar)?;
         let _ = sched_tx.send(scheduler::Trigger::ConfigChanged);
         // La marca es parte del respaldo: agenda o resetea la subida diferida.
         crate::sync_core::avisar_cambio();
@@ -269,11 +270,11 @@ async fn mark_prayed(
         let name = prayer.clone();
         tauri::async_runtime::spawn_blocking(move || {
             let (reply, received) = mpsc::channel();
-            sender.send(scheduler::Trigger::Pray { date, prayer: name, combinado: combinado.unwrap_or(false), reply: Some(reply) })
+            sender.send(scheduler::Trigger::Pray { date, prayer: name, combinado: combinado.unwrap_or(false), want: marcar, reply: Some(reply) })
                 .map_err(|e| format!("scheduler no disponible: {e}"))?;
             received.recv().map_err(|_| "El scheduler se cerró antes de confirmar el guardado.".to_string())?
         }).await.map_err(|e| e.to_string())??;
-        crate::sync_google::avisar_cambio();
+        // El scheduler ya agendó la subida diferida al escribir.
         Ok(prayer)
     }
 }
@@ -345,8 +346,7 @@ async fn set_pause(
     state: tauri::State<'_, SharedConfig>,
     sched_tx: tauri::State<'_, mpsc::Sender<scheduler::Trigger>>,
 ) -> Result<config::Config, String> {
-    let mut cfg = state.read().map_err(|e| format!("config envenenado: {e}"))?.clone();
-    cfg.follow_up.paused_until = match days {
+    let paused_until = match days {
         Some(d) if (1..=60).contains(&d) => Some(
             (chrono::Local::now().date_naive() + chrono::Days::new(d.into())).format("%Y-%m-%d").to_string(),
         ),
@@ -354,7 +354,8 @@ async fn set_pause(
         None => None,
     };
     log!("set_pause: {}", if days.is_some() { "avisos en pausa" } else { "avisos reanudados" });
-    config::save(&cfg)?;
+    // Sobre el config confirmado en disco (no la copia en memoria): no pisa lo que adoptó un sync.
+    let cfg = config::update(|cfg| { cfg.follow_up.paused_until = paused_until; Ok(()) })?;
     *state.write().map_err(|e| format!("config envenenado: {e}"))? = cfg.clone();
     let _ = sched_tx.send(scheduler::Trigger::ConfigChanged);
     #[cfg(target_os = "android")]

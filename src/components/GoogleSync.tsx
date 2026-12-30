@@ -6,9 +6,16 @@
 //   - el estado se reconstruye del backend real al entrar (sync_estado);
 //   - cada acción muestra su estado de operación y deshabilita las demás;
 //   - un fallo se muestra con su mensaje y la app sigue funcionando local;
-//   - la restauración y el conflicto se deciden en pantalla, nunca solos.
+//   - la restauración y el conflicto se deciden en pantalla, nunca solos;
+//   - «Cancelar» la conexión pasa a «Cancelando…» (deshabilitado) hasta que el
+//     core confirma que la sesión dejó de estar `conectando`;
+//   - el panel abierto se reconsulta cuando el sync de fondo aplica cambios
+//     (evento `sync_aplicado`) y al recuperar el foco/visibilidad de la ventana,
+//     porque un conflicto, una oferta de restauración o un error del sync de
+//     fondo no emiten evento propio.
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { CloudUpload, CloudDownload, RefreshCw, LogOut, Copy, CheckCircle2, AlertCircle, ArrowLeftRight, HardDrive, X } from "lucide-react";
 
 interface InfoRespaldo { fecha: string; dispositivo: string; version_app: string; bytes: number; rezos: number }
@@ -38,11 +45,16 @@ const kb = (n: number) => n < 10_000 ? `${n} B` : `${Math.round(n / 102.4) / 10}
 export function GoogleSync({ recargado }: { recargado: () => void }) {
   const [estado, setEstado] = useState<EstadoSync | null>(null);
   const [errorEstado, setErrorEstado] = useState<string | null>(null);
-  // operación en curso: "login" | "cancelar" | "sync" | "logout" | "resolver" | "restaurar"
+  // operación en curso: "login" | "sync" | "logout" | "resolver-local" |
+  // "resolver-remota" | "restaurar-si" | "restaurar-no". Cada elección tiene su
+  // clave para que solo el botón tocado muestre el progreso.
   const [enCurso, setEnCurso] = useState<string | null>(null);
   // error de una acción que el backend no llegó a registrar (por ejemplo, el IPC)
   const [fallo, setFallo] = useState<string | null>(null);
   const [copiada, setCopiada] = useState(false);
+  // «Cancelar» pedido: el core solo marca el corte; la sesión sigue `conectando`
+  // hasta que la espera del callback termina. Se limpia cuando el core lo confirma.
+  const [cancelando, setCancelando] = useState(false);
 
   const traer = useCallback(async () => {
     try {
@@ -55,6 +67,26 @@ export function GoogleSync({ recargado }: { recargado: () => void }) {
   }, []);
 
   useEffect(() => { void traer(); }, [traer]);
+  // el sync de fondo puede aplicar cambios, dejar un conflicto o un error con el
+  // panel ya abierto: reconsultar al aplicarse cambios y al volver a la ventana.
+  useEffect(() => {
+    let activo = true;
+    const refrescar = () => { if (activo) void traer(); };
+    const alVolver = () => { if (document.visibilityState === "visible") refrescar(); };
+    const un = listen("sync_aplicado", refrescar);
+    window.addEventListener("focus", refrescar);
+    document.addEventListener("visibilitychange", alVolver);
+    return () => {
+      activo = false;
+      window.removeEventListener("focus", refrescar);
+      document.removeEventListener("visibilitychange", alVolver);
+      void un.then(f => f()).catch(() => {});
+    };
+  }, [traer]);
+  // «Cancelando…» termina cuando el core confirma que ya no está conectando
+  useEffect(() => {
+    if (estado && estado.sesion !== "conectando") setCancelando(false);
+  }, [estado]);
   // mientras conecta, el backend va dejando la URL para copiar y luego la sesión
   useEffect(() => {
     if (estado?.sesion !== "conectando") return;
@@ -81,9 +113,14 @@ export function GoogleSync({ recargado }: { recargado: () => void }) {
     await traer();
     setEnCurso(null);
   };
-  // «Cancelar» no espera a que termine la conexión en curso: la corta.
+  // «Cancelar» no espera a que termine la conexión en curso: pide cortarla. El
+  // botón queda en «Cancelando…» hasta que la sesión deja de estar `conectando`
+  // (lo confirma el polling o el fin de `sync_login`); si el pedido falla, vuelve
+  // a habilitarse con el error.
   const cancelar = async () => {
-    try { await invoke("sync_cancelar"); } catch (e) { setFallo(String(e)); }
+    if (cancelando) return;
+    setCancelando(true); setFallo(null);
+    try { await invoke("sync_cancelar"); } catch (e) { setFallo(String(e)); setCancelando(false); }
     await traer();
   };
 
@@ -109,9 +146,9 @@ export function GoogleSync({ recargado }: { recargado: () => void }) {
       <p><HardDrive size={15} className="icono-inline" />Hay un respaldo del <b>{fechaLarga(restaurar.fecha)}</b> hecho desde <b>{restaurar.dispositivo}</b>, con {restaurar.rezos} rezo(s) marcado(s).</p>
       <p className="nota">«Restaurar respaldo» trae la configuración, el registro y el punto de lectura guardados en tu cuenta. Nada se aplica sin tu confirmación.</p>
       <div className="editor-actions">
-        <button className="secondary-button" disabled={!!enCurso} onClick={() => void conInforme("restaurar", () => invoke("sync_restaurar", { acepta: false }))}>Descartar</button>
-        <button className="test" disabled={!!enCurso} onClick={() => void conInforme("restaurar", () => invoke("sync_restaurar", { acepta: true }))}>
-          <CloudDownload size={14} />{enCurso === "restaurar" ? "Restaurando…" : "Restaurar respaldo"}
+        <button className="secondary-button" disabled={!!enCurso} onClick={() => void conInforme("restaurar-no", () => invoke("sync_restaurar", { acepta: false }))}>{enCurso === "restaurar-no" ? "Descartando…" : "Descartar"}</button>
+        <button className="test" disabled={!!enCurso} onClick={() => void conInforme("restaurar-si", () => invoke("sync_restaurar", { acepta: true }))}>
+          <CloudDownload size={14} />{enCurso === "restaurar-si" ? "Restaurando…" : "Restaurar respaldo"}
         </button>
       </div>
     </div>}
@@ -123,11 +160,11 @@ export function GoogleSync({ recargado }: { recargado: () => void }) {
       </ul>
       <p className="nota">Lo que cambió en una sola computadora ya se mezcló, y los rezos ya se unieron. Elegí con qué versión quedarte en esto.</p>
       <div className="editor-actions">
-        <button className="test" disabled={!!enCurso} onClick={() => void conInforme("resolver", () => invoke("sync_resolver", { eleccion: "local" }))}>
-          <HardDrive size={14} />{enCurso === "resolver" ? "Aplicando…" : "Usar lo de esta computadora"}
+        <button className="test" disabled={!!enCurso} onClick={() => void conInforme("resolver-local", () => invoke("sync_resolver", { eleccion: "local" }))}>
+          <HardDrive size={14} />{enCurso === "resolver-local" ? "Aplicando…" : "Usar lo de esta computadora"}
         </button>
-        <button className="test" disabled={!!enCurso} onClick={() => void conInforme("resolver", () => invoke("sync_resolver", { eleccion: "remota" }))}>
-          <CloudDownload size={14} />{enCurso === "resolver" ? "Aplicando…" : "Usar el respaldo de Drive"}
+        <button className="test" disabled={!!enCurso} onClick={() => void conInforme("resolver-remota", () => invoke("sync_resolver", { eleccion: "remota" }))}>
+          <CloudDownload size={14} />{enCurso === "resolver-remota" ? "Aplicando…" : "Usar el respaldo de Drive"}
         </button>
       </div>
     </div>}
@@ -143,11 +180,11 @@ export function GoogleSync({ recargado }: { recargado: () => void }) {
     </>}
 
     {sesion === "conectando" && <>
-      <p role="status"><RefreshCw size={15} className="icono-inline" />Esperando la autorización en el navegador (hasta 5 minutos).</p>
+      <p role="status"><RefreshCw size={15} className="icono-inline" />{cancelando ? "Cancelando la conexión…" : "Esperando la autorización en el navegador (hasta 5 minutos)."}</p>
       <div className="editor-actions">
-        <button className="secondary-button" onClick={() => void cancelar()}><X size={14} />Cancelar</button>
+        <button className="secondary-button" disabled={cancelando} onClick={() => void cancelar()}><X size={14} />{cancelando ? "Cancelando…" : "Cancelar"}</button>
       </div>
-      {url_autorizacion && <>
+      {url_autorizacion && !cancelando && <>
         <p className="nota">¿No se abrió el navegador? Copiá esta dirección y pegala en el navegador:</p>
         <p className="url-autorizacion"><code>{url_autorizacion}</code></p>
         <button className="secondary-button" onClick={() => { void navigator.clipboard.writeText(url_autorizacion).catch(() => {}); setCopiada(true); }}>

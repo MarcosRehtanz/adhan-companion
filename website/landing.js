@@ -137,13 +137,18 @@
 
   /* ---------------- Selector de acento en las vistas del escaparate ---------------- */
 
+  // Mismas paletas que Apariencia en la app: [solid (claro), bright (oscuro)].
   var accents = {
-    verde:   '#10b981',
-    azul:    '#3b82f6',
-    violeta: '#a855f7',
-    rosa:    '#ec4899',
-    ambar:   '#f59e0b'
+    verde:   ['#0e6f63', '#4fbfae'],
+    azul:    ['#245cac', '#90bcff'],
+    violeta: ['#7043a5', '#ccb0ff'],
+    rosa:    ['#a53660', '#ffa5c4'],
+    ambar:   ['#805600', '#f1cb75']
   };
+  var darkScheme = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function accentValue(name) {
+    return accents[name][darkScheme && darkScheme.matches ? 1 : 0];
+  }
   var accentBar = document.getElementById('accent-picker');
   if (accentBar) {
     var box = accentBar.querySelector('.accent-chips');
@@ -161,7 +166,7 @@
           document.documentElement.style.removeProperty('--accent');
           current = null;
         } else {
-          document.documentElement.style.setProperty('--accent', accents[name]);
+          document.documentElement.style.setProperty('--accent', accentValue(name));
           current = name;
         }
         Array.prototype.forEach.call(box.children, function (c) {
@@ -250,7 +255,7 @@
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(rot);
-      ctx.strokeStyle = 'rgba(217, 168, 76,' + alpha + ')';
+      ctx.strokeStyle = 'rgba(196, 154, 69,' + alpha + ')';
       ctx.lineWidth = 1;
       for (var q = 0; q < 2; q++) {
         ctx.beginPath();
@@ -290,7 +295,7 @@
       drawGrid();
 
       // constelación suave: líneas entre motas cercanas
-      ctx.strokeStyle = 'rgba(217, 168, 76, 0.10)';
+      ctx.strokeStyle = 'rgba(196, 154, 69, 0.10)';
       ctx.lineWidth = 0.7;
       for (var i = 0; i < motes.length; i++) {
         var a = motes[i];
@@ -316,7 +321,7 @@
         if (m.y < -6) { m.y = H + 6; m.x = Math.random() * W; }
         if (m.x < -6) m.x = W + 6; else if (m.x > W + 6) m.x = -6;
         var glow = 0.28 + 0.22 * Math.sin(m.tw);
-        ctx.fillStyle = 'rgba(233, 196, 106,' + glow.toFixed(3) + ')';
+        ctx.fillStyle = 'rgba(208, 160, 80,' + glow.toFixed(3) + ')';
         ctx.beginPath();
         ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
         ctx.fill();

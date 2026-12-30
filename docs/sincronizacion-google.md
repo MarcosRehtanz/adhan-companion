@@ -150,7 +150,7 @@ Verificado contra la documentación oficial (`developers.google.com/workspace/dr
 
 1. **Spike (esta doc)**: probar el flujo completo con un `client_id` de desarrollo y el respaldo de un solo archivo en una máquina. Confirmar keyring en Linux.
 2. **v0.1.16**: login/logout, sincronización manual y al arrancar, resolución de conflictos con UI de elección. ✅
-3. **v0.1.17**: subida diferida después de cambios ✅ (26/10, `feat/sync-diferido`: debounce de 90 s, guard único de `sync_core`, reintentos con tope cuando hay otro sync en vuelo; hooks en `mark_prayed`, `set_config`/`set_pause` y `update_quran_reader`) y el estado persistente de última sync ✅ (`ultima_sync` en `sync-estado.json`, se ve al abrir el panel aunque no hayan syncs en la ejecución).
+3. **v0.1.17**: subida diferida después de cambios ✅ (26/10, `feat/sync-diferido`: debounce de 15 s, guard único de `sync_core`, reintentos con tope cuando hay otro sync en vuelo; hooks en `mark_prayed`, `set_config`/`set_pause` y `update_quran_reader`) y el estado persistente de última sync ✅ (`ultima_sync` en `sync-estado.json`, se ve al abrir el panel aunque no hayan syncs en la ejecución).
 
 ## Subida diferida y sincronización automática (v0.1.17 - v0.1.19)
 
@@ -195,7 +195,7 @@ Para cumplir el objetivo de sincronizar **Linux (Dell Latitude) + Windows (Think
    - Implementa llamadas HTTP directas a Google Drive API REST v3 (`appDataFolder`, multipart `POST`/`PATCH`, descarga y metadatos).
    - **Merge en tres vías** para `config.json` y `quran-reader.json` contra `sync-estado.json` local.
    - **Merge cronológico del registro:** resolución *last-wins* por timestamp ISO `ts` para cada evento `(fecha, rezo)` en `registro.jsonl`.
-   - **Subida diferida (`sync-diferido`):** debounce de 90 s coordinado con un guard atómico `EnVuelo` (`sync_core::EN_VUELO`) que previene carreras entre sincronización manual, al arranque y diferida.
+   - **Subida diferida (`sync-diferido`):** debounce de 15 s coordinado con un guard atómico `EnVuelo` (`sync_core::EN_VUELO`) que previene carreras entre sincronización manual, al arranque y diferida.
    - Estado y tipos compartidos (`Sesion`, `EstadoSync`, `ConflictoDetalle`, `Respaldo`).
 
 2. **`src-tauri/src/sync_google.rs` (Exclusivo Escritorio):**
