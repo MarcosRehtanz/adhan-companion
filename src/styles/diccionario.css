@@ -1,0 +1,75 @@
+/* Qur’an › Diccionario y análisis de palabras del lector. Destino chrome80: sin :has/:is/color-mix/inset. */
+.dicc { display: flex; flex-direction: column; gap: var(--e-3); width: 100%; min-width: 0; max-width: 46rem; margin: 0 auto; }
+.dicc [lang="ar"] { font-family: "Amiri Quran", serif; }
+.dicc-busqueda { display: flex; align-items: center; gap: var(--e-2); min-height: var(--alto-control, 44px); padding: 0 var(--e-1) 0 var(--e-3); border: 1px solid var(--borde-control); border-radius: var(--r-md); background: var(--tarjeta); color: var(--texto-suave); }
+.dicc-busqueda input { flex: 1; min-width: 0; min-height: 42px; border: 0; outline: 0; background: transparent; color: var(--texto); font-family: inherit; font-size: var(--t-md); }
+.dicc-busqueda input::-webkit-search-cancel-button { display: none; }
+.dicc-cobertura, .dicc-creditos { margin: 0; color: var(--texto-tenue); font-size: var(--t-xs); line-height: 1.5; }
+.dicc-creditos { margin-top: var(--e-2); }
+.dicc-creditos a { color: var(--acento); }
+.dicc-vacio { margin: var(--e-3) 0; color: var(--texto-suave); text-align: center; }
+.dicc-lista .fila { min-height: 56px; }
+.dicc-fila .fila__nota { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dicc-fila .fila__nota [lang="ar"] { font-size: 15px; }
+.dicc-fila-ar { flex-shrink: 0; min-width: 64px; max-width: 40%; overflow: hidden; color: var(--texto); font-size: 24px; line-height: 1.6; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.dicc-veces { flex-shrink: 0; min-width: 28px; color: var(--texto-tenue); font-size: var(--t-xs); font-variant-numeric: tabular-nums; text-align: right; }
+.dicc-mas { margin-top: var(--e-1); }
+.dicc-volver { align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; margin-left: calc(-1 * var(--e-2)); color: var(--acento); }
+.dicc-volver [lang="ar"] { font-size: 18px; }
+
+.dicc-ficha { display: flex; flex-direction: column; gap: var(--e-3); }
+.dicc-cab { padding: var(--e-4); border-radius: var(--r-lg); background: var(--tarjeta); box-shadow: var(--sombra-1); text-align: center; }
+.dicc-cab h2 { margin: 0; }
+.dicc-cab-ar { color: var(--texto); font-size: 40px; font-weight: 400; line-height: 1.7; }
+.dicc-cab-tr { margin: 0; color: var(--texto-suave); }
+.dicc-cab-es { margin: var(--e-1) 0 0; font-size: var(--t-lg); font-weight: 600; }
+.dicc-cab-sentidos, .dicc-cab-meta { margin: var(--e-1) 0 0; color: var(--texto-tenue); font-size: var(--t-sm); }
+.dicc-raiz { border-radius: var(--r-lg); background: var(--tarjeta); box-shadow: var(--sombra-1); cursor: pointer; }
+.dicc-sub { margin: var(--e-2) 0 0; font-size: var(--t-md); }
+.dicc-sura h4 { display: flex; justify-content: space-between; margin: 0 0 var(--e-2); color: var(--texto-suave); font-size: var(--t-sm); font-weight: 600; }
+.dicc-sura h4 span { color: var(--texto-tenue); font-weight: 400; }
+.dicc-ref { flex-shrink: 0; min-width: 52px; color: var(--acento); font-size: var(--t-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dicc-oc-ar { font-size: 22px; line-height: 1.6; text-align: left; }
+.dicc-chevron { transition: transform .15s; }
+.dicc-oc.abierta .dicc-chevron { transform: rotate(90deg); }
+.dicc-oc { border-bottom: 1px solid var(--borde); }
+.dicc-oc:last-child { border-bottom: 0; }
+.dicc-oc .fila { border-bottom: 0; }
+.dicc-oc-cuerpo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-3); padding: 0 var(--e-4) var(--e-4); }
+
+.dicc-palabra { display: flex; flex-direction: column; gap: var(--e-2); width: 100%; font-size: var(--t-base); line-height: 1.5; }
+.dicc-palabra p { margin: 0; }
+.dicc-palabra [lang="ar"] { font-family: "Amiri Quran", serif; }
+.dicc-pal-cab span { font-size: 26px; }
+.dicc-pal-lit { font-size: var(--t-md); font-weight: 600; }
+.dicc-pal-ctx { color: var(--texto-suave); }
+.dicc-datos { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--e-3); margin: 0; font-size: var(--t-sm); }
+.dicc-datos dt { color: var(--texto-tenue); }
+.dicc-datos dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.dicc-datos [lang="ar"] { font-size: 17px; }
+.dicc-seg { margin: 0; padding: 0; list-style: none; }
+.dicc-seg [lang="ar"] { display: inline-block; min-width: 28px; font-size: 18px; }
+.dicc-det { border-top: 1px solid var(--borde); padding-top: var(--e-2); }
+.dicc-det summary { color: var(--acento); font-size: var(--t-sm); font-weight: 600; cursor: pointer; }
+.dicc-det p { margin-top: var(--e-1); }
+.dicc-irab-ar { font-size: 19px; line-height: 1.8; text-align: right; }
+.dicc-tafsir + .dicc-tafsir { margin-top: var(--e-3); }
+.dicc-tafsir-tema { font-weight: 600; }
+.dicc-sin-cotejar { color: var(--atencion); font-size: var(--t-xs); }
+
+/* Capa del lector: la palabra con su análisis. Se desplaza dentro de la capa para no tapar el texto. */
+.quran-capa.quran-analisis { display: flex; flex-direction: column; max-height: 60vh; padding: 0 0 12px 16px; }
+.quran-analisis .quran-glo-cab { flex-shrink: 0; }
+.quran-ana-nav { display: inline-flex; flex-shrink: 0; }
+.quran-ana-nav button { display: inline-flex; align-items: center; justify-content: center; width: 40px; min-height: 48px; padding: 0; border: 0; background: transparent; color: var(--lectura-tenue); cursor: pointer; }
+.quran-ana-nav button:disabled { opacity: .35; cursor: default; }
+.quran-ana-cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding-right: 16px; }
+.quran-analisis .dicc-palabra { color: var(--lectura-ar); }
+.quran-analisis .dicc-pal-ctx, .quran-analisis .dicc-datos dt { color: var(--lectura-tenue); }
+.quran-analisis .quran-glo-acciones { flex-shrink: 0; margin-top: 8px; }
+/* En las suras con análisis toda palabra es tocable: subrayado tenue en el texto y del acento en la aleya elegida. */
+.quran-word-hit.analisis { border-bottom: 1px dotted var(--lectura-tenue); }
+.quran-aleya.actual .quran-word-hit.analisis, .quran-aya.actual .quran-word-hit.analisis { border-bottom: 2px dotted var(--acento); }
+.quran-word-hit.analisis:hover, .quran-word-hit.analisis:focus { border-bottom-style: solid; border-bottom-color: var(--acento); }
+.quran-cartela-pista { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; color: var(--acento); font-size: var(--t-sm); font-weight: 500; }
+.quran-word-hit.elegida { background: var(--lectura-actual); border-radius: 4px; }

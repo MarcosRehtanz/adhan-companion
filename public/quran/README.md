@@ -14,6 +14,10 @@ Para preparar metadatos y procedencia desde los originales: `python3 scripts/pre
 
 Los recursos se copian íntegramente desde `public/` a `dist/` durante el build de Vite y quedan dentro del frontend de la app de escritorio. El lector los abre localmente, sin API externa ni descarga automática.
 
+## Diccionario
+
+`diccionario/` lo genera `scripts/prepare-diccionario.py` desde `data/quran-analisis/` (Al-Fātiḥa y Al-Baqara). Raíz, lema y morfología: Quranic Arabic Corpus 0.4 (Kais Dukes, GNU GPL), https://corpus.quran.com, que pide citar la fuente y enlazarla. Significados, iʿrāb y notas: elaborados con ayuda de IA y revisados; no modifican el texto árabe ni sustituyen una fuente. Ver `docs/diccionario.md`.
+
 ## Recitación en desarrollo
 
 `audio-provenance.json` registra la edición Parhizgar de Al Quran Cloud, fuentes, condiciones y muestras técnicas consultadas el 19/10/2026. Los MP3 no se empaquetan en `public/`; se obtienen por acción del usuario en el core de escritorio. El manifiesto del corpus de texto y sus hashes permanecen separados. Ver `docs/recitacion-quran.md` para el estado de revisión y las condiciones propias del audio.
