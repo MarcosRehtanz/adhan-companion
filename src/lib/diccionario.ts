@@ -24,6 +24,8 @@ export interface Lema {
   sentidos: string[];
   tr: string;
   n: number;
+  /** Apariciones en todo el Corán (según el Quranic Arabic Corpus). */
+  nq: number;
   oc: Aparicion[];
   buscar: string;
 }
@@ -61,6 +63,16 @@ export interface AyaAnalisis {
 }
 export interface SuraAnalisis { sura: number; ayas: Record<string, AyaAnalisis> }
 
+/**
+ * Nivel de diccionario (suras sin análisis completo), generado sin IA desde el Quranic Arabic Corpus.
+ * `lemas[id]` = [forma, raíz, sentido de la raíz, categoría, significado | null, transliteración | null, en el Diccionario (1/0)].
+ * Cada palabra es [id del lema, índice de su morfología en `et`, partes [forma, índice en `et`]].
+ * En `tok`, -1…-4 son las palabras de la basmala antepuesta (se muestran con el análisis de 1:1).
+ */
+export type LemaLexico = [string, string | null, string, string, string | null, string | null, 0 | 1];
+export type PalabraLexico = [number, number, [string, number][]];
+export interface SuraLexico { sura: number; lemas: Record<string, LemaLexico>; et: string[]; ayas: Record<string, { tok: (number | null)[]; w: PalabraLexico[] }> }
+
 async function pedir<T>(ruta: string): Promise<T> {
   const r = await fetch(`/quran/diccionario/${ruta}`);
   if (!r.ok) throw new Error(`No se pudo leer ${ruta} (${r.status})`);
@@ -88,6 +100,18 @@ export function cargarSura(sura: number): Promise<SuraAnalisis> {
     p = pedir<SuraAnalisis>(`sura-${sura}.json`);
     suras.set(sura, p);
     p.catch(() => suras.delete(sura));
+  }
+  return p;
+}
+
+const lexicos = new Map<number, Promise<SuraLexico>>();
+/** Nivel de diccionario de una sura sin análisis completo (bajo demanda; un fallo no queda en caché). */
+export function cargarLexico(sura: number): Promise<SuraLexico> {
+  let p = lexicos.get(sura);
+  if (!p) {
+    p = pedir<SuraLexico>(`lexico/${sura}.json`);
+    lexicos.set(sura, p);
+    p.catch(() => lexicos.delete(sura));
   }
   return p;
 }

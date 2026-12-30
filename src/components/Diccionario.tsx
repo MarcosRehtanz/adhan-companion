@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, ChevronLeft, ChevronRight, LoaderCircle, Search, X } from "lucide-react";
 import { SURAS } from "../lib/quran";
-import { buscar, cargarIndice, cargarSura, FUENTE_CORPUS, type AyaAnalisis, type IndiceDiccionario, type Lema, type PalabraAnalisis } from "../lib/diccionario";
+import { buscar, cargarIndice, cargarSura, FUENTE_CORPUS, type AyaAnalisis, type IndiceDiccionario, type Lema, type PalabraAnalisis, type PalabraLexico, type SuraLexico } from "../lib/diccionario";
 import "../styles/diccionario.css";
 
 /**
@@ -161,7 +161,7 @@ function FichaLema({ lema, indice, onRaiz, onOpenAyah }: { lema: Lema; indice: I
       <p className="dicc-cab-tr"><i>{lema.tr}</i></p>
       <p className="dicc-cab-es">{lema.es}</p>
       {lema.sentidos.length > 0 && <p className="dicc-cab-sentidos">También: {lema.sentidos.join(" · ")}</p>}
-      <p className="dicc-cab-meta">{lema.cat.join(" · ")} · {lema.n} {lema.n === 1 ? "aparición" : "apariciones"}</p>
+      <p className="dicc-cab-meta">{lema.cat.join(" · ")} · {lema.n} {lema.n === 1 ? "aparición" : "apariciones"} en {indice.suras.map(x => SURAS[x - 1].name).join(" y ")}{lema.nq > lema.n ? ` · ${lema.nq} en todo el Qur’an` : ""}</p>
     </header>
     {lema.raiz && <button type="button" className="fila dicc-raiz" onClick={() => onRaiz(lema.raiz!)}>
       <span className="dicc-fila-ar" lang="ar" dir="rtl">{lema.raiz}</span>
@@ -231,5 +231,24 @@ export function FichaPalabra({ palabra: w, aya, compacta = false }: { palabra: P
         {t.verificacion !== "cotejado" && <p className="dicc-sin-cotejar">Referencias sin cotejar.</p>}
       </div>)}
     </details>}
+  </div>;
+}
+
+/**
+ * Ficha de nivel de diccionario (suras sin análisis completo): significado del lema si ya está en el Diccionario,
+ * si no el sentido de su raíz; raíz, categoría, morfología y partes según el Quranic Arabic Corpus. Sin iʿrāb.
+ */
+export function FichaLexica({ palabra: [lid, mf, partes], lex }: { palabra: PalabraLexico; lex: SuraLexico }) {
+  const [ar, raiz, rs, cat, es, tr] = lex.lemas[String(lid)] ?? ["", null, "", "", null, null];
+  return <div className="dicc-palabra compacta">
+    <p className="dicc-pal-lit">{es ?? (rs ? `De la raíz de «${rs}»` : "Significado todavía no preparado")}</p>
+    <dl className="dicc-datos">
+      <dt>Diccionario</dt><dd><span lang="ar" dir="rtl">{ar}</span>{tr ? <> · <i>{tr}</i></> : null}</dd>
+      {raiz && <><dt>Raíz</dt><dd><span lang="ar" dir="rtl">{raiz}</span>{rs ? ` · ${rs}` : ""}</dd></>}
+      <dt>Categoría</dt><dd>{cat}</dd>
+      <dt>Morfología</dt><dd>{lex.et[mf]}</dd>
+      {partes.length > 1 && <><dt>Partes</dt><dd><ul className="dicc-seg">{partes.map(([f, e], i) => <li key={i}><span lang="ar" dir="rtl">{f}</span> {lex.et[e]}</li>)}</ul></dd></>}
+    </dl>
+    <p className="dicc-lexica-nota">Ficha de diccionario. El análisis completo de esta sura (sentido en la aleya e iʿrāb) todavía no está preparado.</p>
   </div>;
 }

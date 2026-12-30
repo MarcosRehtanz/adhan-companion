@@ -24,6 +24,24 @@ cotejarlo.
 - Para sumar una sura: análisis en `data/quran-analisis/`, regenerar y agregarla a `SURAS_DICCIONARIO`
   (`cargarIndice` rechaza un índice que no coincida).
 
+## Nivel de diccionario (todas las suras)
+
+Decisión del usuario del 30/12/2026: además del análisis completo, **cualquier palabra de cualquier sura** se puede
+tocar en el lector. Sin IA: `scripts/prepare-diccionario.py` lee `data/quran-morfologia/quran-morphology.txt`
+(Quranic Arabic Corpus 0.4) y escribe `public/quran/diccionario/lexico/<n>.json` para las suras sin análisis completo
+(~5,3 MB en total; se carga solo la sura abierta).
+
+- Por palabra: lema, raíz, categoría, morfología y partes, con etiquetas en español generadas desde los rasgos del
+  corpus (`describir`, `etiqueta_afijo`) y deduplicadas en la tabla `et` de cada sura.
+- Significado: el del lema en el Diccionario si ya está analizado (≈82 % de las palabras de las suras 3–114); si no,
+  el sentido de su raíz cuando se conoce; si no, «Significado todavía no preparado». No hay iʿrāb ni sentido en la
+  aleya: la ficha lo aclara.
+- Basmala: el texto de Tanzil antepone la basmala a la aleya 1 de cada sura (salvo 1 y 9); sus tokens llevan
+  `tok` -1…-4 y el lector muestra el análisis de 1:1 (carga `sura-1.json`, 20 KB).
+- Alineación: `tokens()` compara esqueletos de letras; une tokens que el corpus trata como una palabra
+  («بَعْدَ مَا» en 2:181, 8:6 y 13:37) y falla si una aleya no cuadra.
+- El índice suma `nq`: apariciones de cada lema en todo el Qur’an.
+
 ## Estados
 
 Ver los comentarios de `src/components/Diccionario.tsx` y de `QuranReader.tsx` (`word`, `analysis`):
@@ -32,7 +50,7 @@ Ver los comentarios de `src/components/Diccionario.tsx` y de `QuranReader.tsx` (
 - Búsqueda local en vivo; consulta vacía muestra todo por frecuencia; sin coincidencias, estado vacío con la consulta.
 - Fichas en una pila interna (inicio → palabra → raíz…) con «Volver»; un pedido del lector abre la ficha.
 - Aparición desplegada: carga la sura bajo demanda, con error y Reintentar; descarta respuestas de otra aparición.
-- Lector: la sura con análisis carga su archivo; mientras carga o si falló, siguen tocables las palabras del
+- Lector: cada sura carga su archivo (análisis completo o nivel de diccionario) y 1:1 para la basmala; mientras carga o si falló, siguen tocables las palabras del
   glosario. El error se informa una vez y se reintenta al tocar otra aleya. La capa de palabra navega a la palabra
   anterior/siguiente y se cierra con ✕, Esc o al cambiar de aleya.
 
