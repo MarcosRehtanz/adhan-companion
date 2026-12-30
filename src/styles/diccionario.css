@@ -67,5 +67,9 @@
 .quran-analisis .dicc-palabra { color: var(--lectura-ar); }
 .quran-analisis .dicc-pal-ctx, .quran-analisis .dicc-datos dt { color: var(--lectura-tenue); }
 .quran-analisis .quran-glo-acciones { flex-shrink: 0; margin-top: 8px; }
-.quran-word-hit.analisis { text-decoration-style: dotted; }
+/* En las suras con análisis toda palabra es tocable: subrayado tenue en el texto y del acento en la aleya elegida. */
+.quran-word-hit.analisis { border-bottom: 1px dotted var(--lectura-tenue); }
+.quran-aleya.actual .quran-word-hit.analisis, .quran-aya.actual .quran-word-hit.analisis { border-bottom: 2px dotted var(--acento); }
+.quran-word-hit.analisis:hover, .quran-word-hit.analisis:focus { border-bottom-style: solid; border-bottom-color: var(--acento); }
+.quran-cartela-pista { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; color: var(--acento); font-size: var(--t-sm); font-weight: 500; }
 .quran-word-hit.elegida { background: var(--lectura-actual); border-radius: 4px; }

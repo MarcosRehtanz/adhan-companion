@@ -1,4 +1,4 @@
-import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { listen as listenEvent } from "@tauri-apps/api/event";
@@ -52,37 +52,41 @@ function AyaState({ marked, point, listening }: { marked: boolean; point: boolea
  * la sura tiene análisis palabra por palabra y el token es una palabra; «glosario» si coincide con el glosario de
  * Árabe coránico; null si no se puede tocar (marcas de pausa, o sin datos).
  */
-interface TokenWords { hit: (idx: number, tok: string) => "analisis" | "glosario" | null; selected: number | null; onWord: (idx: number, tok: string) => void }
-/** Texto árabe de una aleya. Con `words`, las palabras tocables quedan subrayadas (solo en la aleya seleccionada). */
-function ArabicText({ text, words }: { text: string; words?: TokenWords }) {
+interface TokenWords { hit: (aya: number, idx: number, tok: string) => "analisis" | "glosario" | null; onWord: (aya: number, idx: number, tok: string) => void }
+/**
+ * Texto árabe de una aleya. Con `words`, las palabras tocables quedan subrayadas: en las suras con análisis, todas
+ * las palabras de todas las aleyas (un toque elige la aleya y abre la palabra); en las demás, las del glosario en la
+ * aleya seleccionada. `selected` es el token abierto en la capa.
+ */
+function ArabicText({ text, aya, words, selected = null }: { text: string; aya: number; words?: TokenWords; selected?: number | null }) {
   if (!words) return <>{text}</>;
   return <>{text.split(/\s+/).map((tok, idx) => {
-    const kind = words.hit(idx, tok);
-    const pick = (e: { stopPropagation(): void }) => { e.stopPropagation(); words.onWord(idx, tok); };
-    return <Fragment key={idx}>{idx > 0 ? " " : ""}{kind ? <span className={"quran-word-hit" + (kind === "analisis" ? " analisis" : "") + (words.selected === idx ? " elegida" : "")} role="button" tabIndex={0}
+    const kind = words.hit(aya, idx, tok);
+    const pick = (e: { stopPropagation(): void }) => { e.stopPropagation(); words.onWord(aya, idx, tok); };
+    return <Fragment key={idx}>{idx > 0 ? " " : ""}{kind ? <span className={"quran-word-hit" + (kind === "analisis" ? " analisis" : "") + (selected === idx ? " elegida" : "")} role="button" tabIndex={0}
       aria-label={`${tok}: ${kind === "analisis" ? "ver el análisis" : "ver en el glosario"}`} onClick={pick}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(e); } }}>{tok}</span> : tok}</Fragment>;
   })}</>;
 }
 
-interface AyaProps { verse: Verse; current: boolean; marked: boolean; point: boolean; listening: Listening; pending: boolean; actions: ReactNode; onSelect: (aya: number) => void; words?: TokenWords }
+interface AyaProps { verse: Verse; current: boolean; marked: boolean; point: boolean; listening: Listening; pending: boolean; actions: ReactNode; onSelect: (aya: number) => void; words?: TokenWords; selectedWord?: number | null }
 // Memo: al cambiar la selección solo se vuelven a dibujar la aleya anterior y la nueva.
-const AyaBlock = memo(function AyaBlock({ verse, current, marked, point, listening, pending, actions, onSelect, words }: AyaProps) {
+const AyaBlock = memo(function AyaBlock({ verse, current, marked, point, listening, pending, actions, onSelect, words, selectedWord }: AyaProps) {
   return <li id={`aleya-${verse.aya}`} data-aya={verse.aya} tabIndex={current ? 0 : -1} aria-current={current ? "true" : undefined}
     className={"quran-aleya" + (current ? " actual" : "") + (listening ? " escuchando" : "") + (pending ? " pendiente" : "")} onClick={() => onSelect(verse.aya)}>
     <div className="quran-aleya-cabecera"><span className="quran-aleya-ref">{verse.sura}:{verse.aya}</span><AyaState marked={marked} point={point} listening={listening} /></div>
     <p className="quran-ar" dir="rtl" lang="ar">
-      <ArabicText text={verse.arabic} words={current ? words : undefined} />
+      <ArabicText text={verse.arabic} aya={verse.aya} words={words} selected={selectedWord} />
       <EndOfAya n={verse.aya} />
     </p>
     <p className="quran-es" dir="ltr" lang="es">{verse.translation}</p>
     {actions}
   </li>;
 });
-const AyaInline = memo(function AyaInline({ verse, current, marked, point, listening, pending, onSelect, words }: Omit<AyaProps, "actions">) {
+const AyaInline = memo(function AyaInline({ verse, current, marked, point, listening, pending, onSelect, words, selectedWord }: Omit<AyaProps, "actions">) {
   return <span id={`aleya-${verse.aya}`} data-aya={verse.aya} tabIndex={current ? 0 : -1} aria-current={current ? "true" : undefined}
     className={"quran-aya" + (current ? " actual" : "") + (marked ? " marcada" : "") + (point ? " punto" : "") + (listening ? " escuchando" : "") + (pending ? " pendiente" : "")}
-    onClick={() => onSelect(verse.aya)}><ArabicText text={verse.arabic} words={words} /><EndOfAya n={verse.aya} /></span>;
+    onClick={() => onSelect(verse.aya)}><ArabicText text={verse.arabic} aya={verse.aya} words={words} selected={selectedWord} /><EndOfAya n={verse.aya} /></span>;
 });
 
 // La muestra son dos aleyas cortas y completas (112:2 y 112:3), para no cortar el texto.
@@ -160,7 +164,7 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
    * Palabra tocada en la aleya seleccionada (índice de token). La capa muestra su análisis si la sura lo tiene y ya
    * cargó; si no, su ficha del glosario. Cambiar de aleya o de sura la cierra.
    */
-  const [word, setWord] = useState<{ aya: number; idx: number; token: string } | null>(null);
+  const [word, setWord] = useState<{ sura: number; aya: number; idx: number; token: string } | null>(null);
   /**
    * Análisis palabra por palabra de la sura en pantalla (solo `SURAS_DICCIONARIO`): `cargando` → `listo` | `error`.
    * Mientras carga o si falló, las palabras del glosario siguen tocables; el error se informa una vez y se reintenta
@@ -287,7 +291,8 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
     }
   }, [initialPosition, corpus]);
 
-  useEffect(() => { setWord(null); }, [position.sura, position.aya]);
+  // Tocar una palabra de otra aleya elige esa aleya y la palabra a la vez: solo se cierra si la palabra es de otra.
+  useEffect(() => { setWord(w => w && w.sura === position.sura && w.aya === position.aya ? w : null); }, [position.sura, position.aya]);
   useEffect(() => {
     const s = position.sura;
     if (!SURAS_DICCIONARIO.has(s)) { setAnalysis(null); return; }
@@ -299,6 +304,19 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
   }, [position.sura, analysisAttempt]);
   useEffect(() => { setBarOpen(false); }, [position.sura]);
   useEffect(() => { setWordAudio("idle"); }, [word]);
+  // La palabra abierta queda a la vista por encima de la capa (que ocupa el pie): si la tapa o está fuera, se desplaza.
+  useEffect(() => {
+    if (!word) return;
+    const frame = requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(".quran-word-hit.elegida"), area = scrollArea();
+      if (!el || !area) return;
+      const r = el.getBoundingClientRect(), a = area.getBoundingClientRect();
+      const capa = document.querySelector<HTMLElement>(".quran-capa");
+      const limit = capa ? Math.min(a.bottom, capa.getBoundingClientRect().top) : a.bottom;
+      if (r.top < a.top + 8 || r.bottom > limit - 8) area.scrollBy({ top: r.top - a.top - Math.max(48, (limit - a.top) / 3), behavior: "smooth" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [word]);
   async function speakWord(text: string) {
     setWordAudio("loading");
     const ok = await playArabicAudio(text).catch(() => false);
@@ -540,6 +558,16 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
     requestAnimationFrame(() => { const el = document.getElementById(`aleya-${next}`); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: "nearest" }); });
   }
 
+  // Palabras tocables (estable mientras no cambie el análisis ni la aleya elegida, para no redibujar toda la sura).
+  const analysisReady = analysis?.estado === "listo" ? analysis : null;
+  const glossaryAya = position.aya, viewSura = position.sura;
+  const words = useMemo<TokenWords>(() => ({
+    hit: (aya, idx, tok) => analysisReady && analysisReady.sura === viewSura
+      ? (analysisReady.ayas?.[String(aya)]?.tok[idx] != null ? "analisis" : null)
+      : aya === glossaryAya && findArabicWordForToken(tok) ? "glosario" : null,
+    onWord: (aya, idx, token) => { select(aya); setWord({ sura: suraRef.current, aya, idx, token }); },
+  }), [analysisReady, glossaryAya, viewSura, select]);
+
   lastRef.current = state?.last ?? null;
   suraRef.current = position.sura;
   // El punto guardado o la sura cambian: volver a medir si el punto está en pantalla.
@@ -562,11 +590,8 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
   const session = audioAvailable ? sessionView(audio.state, audio.commandError) : { kind: "none" as const };
   const pendingAya = switchTo && switchTo.sura === sura.number ? switchTo.aya : null;
   const ayaAnalysis = analysis?.sura === sura.number && analysis.estado === "listo" ? analysis.ayas?.[String(position.aya)] : undefined;
-  const words: TokenWords = {
-    hit: (idx, tok) => ayaAnalysis?.tok[idx] != null ? "analisis" : findArabicWordForToken(tok) ? "glosario" : null,
-    selected: word?.aya === position.aya ? word.idx : null,
-    onWord: (idx, token) => setWord({ aya: position.aya, idx, token }),
-  };
+  const covered = !!analysisReady && analysisReady.sura === sura.number;
+  const selectedWord = (aya: number) => word && word.sura === sura.number && word.aya === aya ? word.idx : null;
   const wordN = word && ayaAnalysis ? ayaAnalysis.tok[word.idx] : null;
   const analysed = wordN != null ? ayaAnalysis!.w.find(w => w.n === wordN) : undefined;
   const glossaryWord = word && !analysed ? (() => { const m = findArabicWordForToken(word.token); return m ? { word: m, token: word.token } : null; })() : null;
@@ -578,7 +603,7 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
     return null;
   };
   const tokensOf = (aya: number) => verses[aya - 1]?.arabic.split(/\s+/) ?? [];
-  const goWord = (idx: number | null) => { if (idx != null) setWord({ aya: position.aya, idx, token: tokensOf(position.aya)[idx] ?? "" }); };
+  const goWord = (idx: number | null) => { if (idx != null) setWord({ sura: position.sura, aya: position.aya, idx, token: tokensOf(position.aya)[idx] ?? "" }); };
 
   /**
    * Acciones de la aleya seleccionada (en su bloque con traducción; en la barra del pie en solo árabe):
@@ -741,12 +766,13 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
       <h2 lang="ar" dir="rtl">{sura.arabic_name}</h2>
       <p className="quran-cartela-nombre">{sura.number} · {sura.name}</p>
       <p className="quran-cartela-datos">{type ? `${type} · ` : ""}{sura.count} aleyas</p>
+      {SURAS_DICCIONARIO.has(sura.number) && <p className="quran-cartela-pista">{covered ? <><BookOpen size={15} aria-hidden="true" />Tocá cualquier palabra para ver su significado y su análisis</> : analysis?.estado === "error" ? "No se pudo cargar el análisis de las palabras" : "Preparando el análisis de las palabras…"}</p>}
       <Ornament />
     </header>
 
     {preferences.show_translation
-      ? <ol className="quran-aleyas" onKeyDown={onKeyNavigate}>{verses.map(v => <AyaBlock key={v.aya} verse={v} current={v.aya === position.aya} marked={isMarked(v)} point={same(state.last, v)} listening={listening(v.aya)} pending={pendingAya === v.aya} actions={v.aya === position.aya ? actions(v) : null} onSelect={select} words={v.aya === position.aya ? words : undefined} />)}</ol>
-      : <p className="quran-mushaf" dir="rtl" lang="ar" onKeyDown={onKeyNavigate}>{verses.map(v => <Fragment key={v.aya}><AyaInline verse={v} current={barOpen && v.aya === position.aya} marked={isMarked(v)} point={same(state.last, v)} listening={listening(v.aya)} pending={pendingAya === v.aya} onSelect={select} words={barOpen && v.aya === position.aya ? words : undefined} />{" "}</Fragment>)}</p>}
+      ? <ol className="quran-aleyas" onKeyDown={onKeyNavigate}>{verses.map(v => <AyaBlock key={v.aya} verse={v} current={v.aya === position.aya} marked={isMarked(v)} point={same(state.last, v)} listening={listening(v.aya)} pending={pendingAya === v.aya} actions={v.aya === position.aya ? actions(v) : null} onSelect={select} words={covered || v.aya === position.aya ? words : undefined} selectedWord={selectedWord(v.aya)} />)}</ol>
+      : <p className="quran-mushaf" dir="rtl" lang="ar" onKeyDown={onKeyNavigate}>{verses.map(v => <Fragment key={v.aya}><AyaInline verse={v} current={barOpen && v.aya === position.aya} marked={isMarked(v)} point={same(state.last, v)} listening={listening(v.aya)} pending={pendingAya === v.aya} onSelect={select} words={covered || (barOpen && v.aya === position.aya) ? words : undefined} selectedWord={selectedWord(v.aya)} />{" "}</Fragment>)}</p>}
 
     <section className="quran-fin-sura" aria-label="Fin de la sura">
       <Ornament />
@@ -755,7 +781,7 @@ export default function QuranReader({ audioAvailable = false, initialPosition = 
     </section>
 
     <div className="quran-pastillas">
-      {recitedAya && !follow ? <button className="quran-pastilla" title="Volver a la aleya que se está recitando y acompañarla" onClick={followRecitation}><Volume2 size={15} />Seguir la recitación<span>{position.sura}:{recitedAya}</span></button>
+      {word ? null : recitedAya && !follow ? <button className="quran-pastilla" title="Volver a la aleya que se está recitando y acompañarla" onClick={followRecitation}><Volume2 size={15} />Seguir la recitación<span>{position.sura}:{recitedAya}</span></button>
         : pointPill ? <button className="quran-pastilla" disabled={busy} title={`Volver al punto de lectura: ${positionLabel(state.last!)}`} onClick={() => go(state.last!)}><MapPin size={15} />{state.last!.sura === sura.number ? "Ir al punto" : "Retomar"}<span>{state.last!.sura}:{state.last!.aya}</span></button>
         : null}
     </div>
