@@ -8,7 +8,15 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### En desarrollo
+- Conexión MQTT con el nodo de hardware ESP32.
+
+---
+
+## [v0.2.3] - 2026-12-29
+
 ### Añadido
+- **Rediseño completo** de la app y la landing: paleta petróleo + dorado, navegación de 4 pestañas (Árabe dentro de Qur’an como Leer | Aprender), Hoy por estado, Registro con leyenda, Configuración en tarjetas.
 - **Lector del Qur’an:** en «Solo árabe» la traducción ya no aparece; la aleya tocada muestra una barra compacta con su referencia y sus acciones.
 - **Escucha consciente:** con una recitación en curso, escuchar otra aleya pide confirmación; la aleya que suena ofrece Pausar/Reanudar. «Escuchar aleya» de Árabe coránico también pregunta antes de cortar la recitación.
 - **Opción «Al escuchar»:** toda la sura o solo la aleya elegida (escritorio y Android).
@@ -28,8 +36,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 - El refresh token de Google queda excluido de los respaldos de Android.
 - Actions de CI fijadas por SHA y Dependabot para mantenerlas.
 
-### En desarrollo
-- Conexión MQTT con el nodo de hardware ESP32.
+- Ver [notas completas de la versión v0.2.3](docs/releases/v0.2.3.md).
 
 ---
 
