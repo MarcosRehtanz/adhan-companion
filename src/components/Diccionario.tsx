@@ -19,6 +19,8 @@ import "../styles/diccionario.css";
  */
 
 const PAGINA = 60;
+/** «Al-Fātiḥa, Al-Baqara y Āl ʿImrān». */
+const listaSuras = (nums: number[]) => { const n = nums.map(x => SURAS[x - 1].name); return n.length > 1 ? `${n.slice(0, -1).join(", ")} y ${n[n.length - 1]}` : n[0] ?? ""; };
 type Vista = { tipo: "lema"; id: number } | { tipo: "raiz"; raiz: string };
 type Carga<T> = { estado: "cargando" } | { estado: "error"; error: string } | { estado: "listo"; datos: T };
 
@@ -88,7 +90,7 @@ export default function Diccionario({ pedido, onOpenAyah }: DiccionarioProps) {
       <button type="button" role="tab" aria-selected={modo === "palabras"} onClick={() => setModo("palabras")}>Palabras</button>
       <button type="button" role="tab" aria-selected={modo === "raices"} onClick={() => setModo("raices")}>Raíces</button>
     </div>
-    <p className="dicc-cobertura">{consulta.trim() ? `${total} ${modo === "palabras" ? (total === 1 ? "palabra" : "palabras") : (total === 1 ? "raíz" : "raíces")}` : `${d.lemas.length} palabras y ${Object.keys(d.raices).length} raíces`} · {d.suras.map(s => SURAS[s - 1].name).join(" y ")}</p>
+    <p className="dicc-cobertura">{consulta.trim() ? `${total} ${modo === "palabras" ? (total === 1 ? "palabra" : "palabras") : (total === 1 ? "raíz" : "raíces")}` : `${d.lemas.length} palabras y ${Object.keys(d.raices).length} raíces`} · {listaSuras(d.suras)}</p>
     {total === 0 ? <p className="dicc-vacio">No hay {modo === "palabras" ? "palabras" : "raíces"} que coincidan con «{consulta.trim()}».</p>
       : <ul className="lista dicc-lista">
         {modo === "palabras" ? resultados.slice(0, mostrar).map(l => <li key={l.id}><button type="button" className="fila dicc-fila" onClick={() => abrir({ tipo: "lema", id: l.id })}>
@@ -161,7 +163,7 @@ function FichaLema({ lema, indice, onRaiz, onOpenAyah }: { lema: Lema; indice: I
       <p className="dicc-cab-tr"><i>{lema.tr}</i></p>
       <p className="dicc-cab-es">{lema.es}</p>
       {lema.sentidos.length > 0 && <p className="dicc-cab-sentidos">También: {lema.sentidos.join(" · ")}</p>}
-      <p className="dicc-cab-meta">{lema.cat.join(" · ")} · {lema.n} {lema.n === 1 ? "aparición" : "apariciones"} en {indice.suras.map(x => SURAS[x - 1].name).join(" y ")}{lema.nq > lema.n ? ` · ${lema.nq} en todo el Qur’an` : ""}</p>
+      <p className="dicc-cab-meta">{lema.cat.join(" · ")} · {lema.n} {lema.n === 1 ? "aparición" : "apariciones"} en {listaSuras(indice.suras)}{lema.nq > lema.n ? ` · ${lema.nq} en todo el Qur’an` : ""}</p>
     </header>
     {lema.raiz && <button type="button" className="fila dicc-raiz" onClick={() => onRaiz(lema.raiz!)}>
       <span className="dicc-fila-ar" lang="ar" dir="rtl">{lema.raiz}</span>
