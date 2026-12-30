@@ -21,7 +21,8 @@ cotejarlo.
 - Normalización: la hamza de la raíz se escribe ء (أ ل ه = ء ل ه); la categoría es la del núcleo de la palabra en
   un vocabulario cerrado. Búsqueda: árabe sin vocales con alif unificado (la alif daga cuenta como alif), o latino
   sin tildes, ʿ/ʾ ni guiones; `normalizarArabe`/`normalizarLatino` de `src/lib/diccionario.ts` replican el script.
-- Para sumar una sura: análisis en `data/quran-analisis/`, regenerar y agregarla a `SURAS_DICCIONARIO`
+- Para sumar una sura: seguir «Cómo se hace una tanda» en `data/quran-analisis/README.md` (base, colmena,
+  validación, vault) y después agregarla a `SURAS_DICCIONARIO`
   (`cargarIndice` rechaza un índice que no coincida).
 
 ## Nivel de diccionario (todas las suras)

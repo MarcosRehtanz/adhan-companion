@@ -1,6 +1,6 @@
 """Genera las notas del vault y el JSON del repo a partir de salida/. Uso: generar.py <vault> <repo>"""
 import json,glob,os,sys,collections,re
-D=os.path.dirname(os.path.abspath(__file__))
+D=os.environ.get('TRABAJO','/tmp/coran-analisis')  # carpeta de trabajo con base/ y salida/
 V,R=sys.argv[1],sys.argv[2]
 NOM={1:("Al-Fatiha","La Apertura",7),2:("Al-Baqara","La vaca",286),3:("Al-Imran","La familia de ʿImrān",200),4:("An-Nisa","Las mujeres",176),5:("Al-Maida","La mesa servida",120),6:("Al-Anam","El ganado",165),7:("Al-Araf","Los lugares elevados",206),8:("Al-Anfal","El botín",75),9:("At-Tawba","El arrepentimiento",129)}
 VOC="Raíces del análisis palabra por palabra"

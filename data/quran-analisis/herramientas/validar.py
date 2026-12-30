@@ -1,5 +1,5 @@
 import json,sys,glob,os
-D=os.path.dirname(os.path.abspath(__file__))
+D=os.environ.get('TRABAJO','/tmp/coran-analisis')  # carpeta de trabajo con base/ y salida/
 fs=sys.argv[1:] or sorted(glob.glob(D+'/salida/*.json'))
 CAMPOS=["n","ar","translit","literal","contexto","raiz","raiz_sentido","lema","categoria","morfologia","segmentos","irab","nota","verificacion"]
 mal=0

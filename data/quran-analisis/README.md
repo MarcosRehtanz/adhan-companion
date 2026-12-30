@@ -1,19 +1,77 @@
-# Análisis palabra por palabra (Al-Fātiḥa y Al-Baqara)
+# Análisis palabra por palabra del Qur’an
 
-`1.json` y `2.json`: una entrada por aleya (7 + 286, 6.145 palabras) con transliteración, traducción propia,
-y por palabra: significado literal y en contexto, raíz y su sentido, lema, categoría, morfología, segmentos,
-iʿrāb (árabe y español) y notas; por aleya, resumen sintáctico, tafsir con lectura sunní y chií, y dudas.
+`<n>.json`: el análisis completo de la sura *n*, una entrada por aleya. Por aleya: transliteración, traducción
+propia, resumen sintáctico, tafsir con lectura sunní y chií y dudas. Por palabra: significado literal y en
+contexto, raíz y su sentido, lema, categoría, morfología, segmentos, iʿrāb (árabe y español) y notas.
 Formato exacto en `herramientas/ESPECIFICACION.md`.
 
-**Todavía no se empaqueta en la app** (no está en `public/`): queda acá hasta integrarlo en el lector.
+Hechas: **suras 1 a 9** (1.364 aleyas, 26.278 palabras). La app las usa a través de
+`scripts/prepare-diccionario.py` (ver `docs/diccionario.md`): el lector muestra el análisis completo y el
+Diccionario sus palabras. **El tafsir no se publica en la app** hasta cotejarlo (`--con-tafsir`).
 
 ## Procedencia
 
-- Texto árabe (campo `ar`): copiado sin cambios de `public/quran/quran-uthmani.txt` (Tanzil). No se generó ni corrigió con IA.
-- Raíz, lema, categoría y rasgos morfológicos: **Quranic Arabic Corpus 0.4** (Kais Dukes, GNU GPL), https://corpus.quran.com, vía la conversión a escritura árabe de https://github.com/mustafa0x/quran-morphology. Sus condiciones piden citar la fuente y enlazar a corpus.quran.com. Revisar la compatibilidad de la GPL antes de distribuirlo dentro de la app (código MIT).
-- Iʿrāb, traducción, notas y tafsir: elaborados el 29/12/2026 por agentes de IA (10 analistas y 5 revisores adversariales) sobre esa base. **No son una fuente**: las referencias de tafsir y de qirāʾāt están marcadas «referencia sin cotejar» salvo cuando se cotejaron en línea, y cada aleya lista sus dudas. Donde el corpus discrepa del análisis clásico se conserva el dato del corpus y se explica en `nota`.
-- Alineación: el corpus trata «بَعْدَ مَا» (2:181) como una palabra; el texto Tanzil antepone la basmala a 2:1 y no se cuenta.
+- Texto árabe (campo `ar`): copiado sin cambios de `public/quran/quran-uthmani.txt` (Tanzil). No se generó ni
+  corrigió con IA.
+- Raíz, lema, categoría y rasgos morfológicos: **Quranic Arabic Corpus 0.4** (Kais Dukes, GNU GPL),
+  https://corpus.quran.com, copia en `data/quran-morfologia/`. Sus condiciones piden citar la fuente y enlazar a
+  corpus.quran.com (la app lo hace en el Diccionario y en «Fuentes»).
+- Iʿrāb, traducción, notas y tafsir: elaborados por agentes de IA (analistas y revisores adversariales) sobre esa
+  base. **No son una fuente**: las referencias de tafsir y de lecturas (qirāʾāt) están marcadas «referencia sin
+  cotejar» salvo cuando se cotejaron en línea, y cada aleya lista sus dudas. Donde el corpus discrepa del análisis
+  clásico se conserva el dato del corpus y se explica en `nota`.
+- Alineación con el texto del lector: el corpus trata «بَعْدَ مَا» (2:181, 8:6, 13:37) como una palabra; la basmala
+  que Tanzil antepone a la aleya 1 (todas las suras salvo 1 y 9) no se cuenta y se analiza en 1:1.
 
-## Regenerar
+## Cómo se hace una tanda
 
-`herramientas/base.py` arma la base por aleya; `herramientas/validar.py` comprueba cada salida; `herramientas/generar.py <vault> <repo>` escribe las notas del vault Islam (`11 Lectura del Corán/Palabra por palabra/`, `10 Árabe/Raíces de Al-Fatiha y Al-Baqara.md`) y estos JSON.
+Decisión del usuario (30/12/2026): cada tanda empieza en la siguiente sura y suma suras hasta llegar a 200 aleyas o
+superarlas. Carpeta de trabajo: `/tmp/coran-analisis` (variable `TRABAJO` para cambiarla); necesita
+`ESPECIFICACION.md` y `validar.py` copiados ahí, porque los agentes los leen de esa carpeta.
+
+1. **Base:** `python3 herramientas/base_sura.py <n>` por cada sura → `base/<n>-<aaa>.json`.
+2. **Colmena:** el flujo `herramientas/colmena.js` (herramienta Workflow de Claude Code) recibe los tramos
+   (`{desde, hasta, palabras}`, unas 600 palabras cada uno, sin mezclar suras). Cada analista escribe
+   `salida/<n>-<aaa>.json` y lo valida; un revisor adversarial por cada par de tramos corrige iʿrāb, fuentes
+   dudosas, transliteración y tafsir faltante.
+3. **Validar y normalizar:** `python3 herramientas/validar.py` y `python3 herramientas/normalizar.py salida/<n>-*.json`.
+4. **Integrar:** agregar la sura a `NOM` en `herramientas/generar.py` y correr `python3 herramientas/generar.py
+   <vault Islam> <repo>`. Escribe las notas del vault (`11 Lectura del Corán/Palabra por palabra/<Sura>/`, el
+   índice de la sura y `10 Árabe/Raíces del análisis palabra por palabra.md`) y `data/quran-analisis/<n>.json`.
+   Agregar el índice nuevo a «Vocabulario» en `10 Árabe/Árabe.md`.
+5. **App:** sumar la sura a `SURAS_DICCIONARIO` (`src/lib/diccionario.ts`) y correr
+   `python3 scripts/prepare-diccionario.py`. Los ids de las palabras ya publicadas no cambian (se comprueba
+   comparando el índice anterior con el nuevo).
+
+## Registro de tandas
+
+| Fecha | Suras | Aleyas | Palabras | Agentes | Puntos corregidos por los revisores |
+|---|---|---|---|---|---|
+| 29/12/2026 | 1 Al-Fātiḥa, 2 Al-Baqara | 293 | 6.145 | 10 analistas + 5 revisores | 46 |
+| 30/12/2026 | 3 Āl ʿImrān | 200 | 3.481 | 6 + 3 | 25 |
+| 30/12/2026 | 4 An-Nisāʾ, 5 Al-Māʾida | 296 | 6.551 | 11 + 6 | 47 |
+| 30/12/2026 | 6 Al-Anʿām, 7 Al-Aʿrāf | 371 | 6.370 | 11 + 6 | 49 |
+| 30/12/2026 | 8 Al-Anfāl, 9 At-Tawba | 204 | 3.731 | 7 + 4 | 41 |
+
+Todas pasan `validar.py` sin errores. Un «punto» puede agrupar varias palabras corregidas del mismo tipo.
+
+## Por cotejar (prioridad)
+
+Casi todo el tafsir y las atribuciones de lecturas siguen como «referencia sin cotejar» (lo único cotejado en
+línea: 4:47, el relato de Kaʿb al-Aḥbār en Ibn Kathīr). Los puntos más sensibles, con diferencia real entre
+escuelas o fuentes concretas:
+
+- **Sura 2:** 2:3 (el Mahdī), 2:30–37 (Ahl al-Bayt, el árbol, Iblīs), abrogaciones (2:106, 2:180, 2:240).
+- **Sura 3:** 3:7 (los «arraigados en el conocimiento»), 3:28 (taqiyya), 3:31, 3:61 (la mubāhala), 3:33.
+- **Sura 4:** 4:11 (taʿṣīb y radd), 4:24 (mutʿa), 4:34, 4:43 (tayammum), 4:59 (ulū l-amr), 4:64 (tawassul).
+- **Sura 5:** 5:3 (el día en que se completó la religión), 5:6 (ablución), 5:55 y 5:67 (wilāya, Ghadīr).
+- **Sura 6:** 6:2 (los dos plazos, badāʾ), 6:26 (Abū Ṭālib), 6:66–70 (abrogación).
+- **Sura 7:** 7:172 (el pacto primordial), 7:175 (identidad de Balʿam), 7:199 (abrogaciones).
+- **Sura 8:** 8:1 (los anfāl), 8:32 (al-Ḥārith b. al-Nuʿmān), 8:33, 8:41 (khums), 8:60, 8:67.
+- **Sura 9:** 9:5 y 9:29 (combate, jizya), 9:40 (la cueva), 9:100.
+
+Cada aleya del vault tiene su sección «Por verificar» con el detalle; en estos JSON, el campo `dudas`.
+
+## Estilo pendiente de decidir
+
+- «Shayṭān» (139 apariciones) y «Satanás» (85) conviven en las traducciones y notas.
