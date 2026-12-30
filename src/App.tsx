@@ -35,6 +35,7 @@ import { TarjetaPref, PrefFila, Aviso, EdicionCtx, NOMBRE_BLOQUE, type BloqueEdi
 import { useEstadoMas, consultando, valor, errorFila, type ValorFila } from "./components/estadoMas";
 import QuranReader from "./components/QuranReader";
 import { ArabicLearning } from "./components/ArabicLearning";
+import Diccionario from "./components/Diccionario";
 import logo from "./assets/logo.png";
 import "./App.css";
 import "./styles/navegacion-config.css";
@@ -61,7 +62,8 @@ const LATITUD_NOMBRE: Record<string, string> = {
 type Page = "hoy" | "registro" | "quran" | "mas" | "calendario" | "qibla" | "horarios" | "avisos" | "pausa" | "apariencia" | "widgets" | "inicio" | "respaldo" | "actualizaciones" | "acerca" | "guia" | "ramadan";
 /** Destinos que se pueden pedir desde el contenido (Hoy, Más, avisos). «arabe» es Qur’an › Aprender. */
 type Destino = Page | "arabe";
-type QuranModo = "leer" | "aprender";
+type QuranModo = "leer" | "aprender" | "diccionario";
+const QURAN_MODOS: Record<QuranModo, string> = { leer: "Leer", aprender: "Aprender", diccionario: "Diccionario" };
 type EditBlock = BloqueEdicion | null;
 type ItemNav = { id: Page; label: string; Icon: LucideIcon };
 const TABS: ItemNav[] = [
@@ -192,6 +194,9 @@ export default function App() {
   // (otra página o Aprender), para que volver abra el punto de lectura y no otra vez esa aleya.
   const [quranPedido, setQuranPedido] = useState<{ sura: number; aya: number; n: number } | null>(null);
   useEffect(() => { if (page !== "quran" || quranModo !== "leer") setQuranPedido(null); }, [page, quranModo]);
+  // Pedido del lector («Ver en el diccionario»): abrir esa ficha. Se descarta al salir del diccionario.
+  const [diccPedido, setDiccPedido] = useState<{ lema: number; n: number } | null>(null);
+  useEffect(() => { if (page !== "quran" || quranModo !== "diccionario") setDiccPedido(null); }, [page, quranModo]);
 
   const [editando, setEditando] = useState<EditBlock>(null);
   const [snapshotEdicion, setSnapshotEdicion] = useState<Config | null>(null);
@@ -729,7 +734,7 @@ export default function App() {
   const actualizacionNueva = estadoMas.actualizacion.estado === "valor" && !!estadoMas.actualizacion.destacado;
 
   const segmentoQuran = <div className="segmentado modo-quran" role="tablist" aria-label="Qur’an">
-    {(["leer", "aprender"] as QuranModo[]).map(m => <button key={m} type="button" role="tab" aria-selected={quranModo === m} disabled={saving} onClick={() => setQuranModo(m)}>{m === "leer" ? "Leer" : "Aprender"}</button>)}
+    {(Object.keys(QURAN_MODOS) as QuranModo[]).map(m => <button key={m} type="button" role="tab" aria-selected={quranModo === m} disabled={saving} onClick={() => setQuranModo(m)}>{QURAN_MODOS[m]}</button>)}
   </div>;
 
   const content = <>
@@ -737,7 +742,8 @@ export default function App() {
       <div className="aviso__cuerpo"><p className="aviso__texto">{status.text}</p></div>
       <button type="button" className="boton boton--icono boton--texto" aria-label="Cerrar mensaje" onClick={() => setStatus(null)}><X size={18} /></button>
     </div>}
-    {page === "quran" && quranModo === "leer" && <QuranReader audioAvailable={runtime?.quran_audio ?? false} initialPosition={quranPedido} />}
+    {page === "quran" && quranModo === "leer" && <QuranReader audioAvailable={runtime?.quran_audio ?? false} initialPosition={quranPedido} onOpenDictionary={lema => { setDiccPedido({ lema, n: Date.now() }); setQuranModo("diccionario"); }} />}
+    {page === "quran" && quranModo === "diccionario" && <div className="page-stack"><Diccionario pedido={diccPedido} onOpenAyah={(sura, aya) => { setQuranPedido({ sura, aya, n: Date.now() }); setQuranModo("leer"); }} /></div>}
     {page === "quran" && quranModo === "aprender" && <div className="page-stack"><ArabicLearning audioAvailable={runtime ? runtime.quran_audio : undefined} onOpenAyah={(sura, aya) => { setQuranPedido({ sura, aya, n: Date.now() }); setQuranModo("leer"); }} /></div>}
     {/* La franja de pausa vive dentro de Hoy (prioridad: avisos de Android > pausa). */}
     {page === "hoy" && <Today schedule={schedule} scheduleError={scheduleError} onRetry={loadSchedule} qibla={qibla} qiblaError={qiblaError} android={isAndroid} pausedUntil={cfg.follow_up.paused_until} racha={stats?.racha_actual ?? null} onOpen={abrir} onMarked={() => { void loadSchedule(); void loadStats(); }}
@@ -793,7 +799,7 @@ export default function App() {
   const volverLabel = origen === "mas" ? masLabel : origen ? `Volver a ${titulo(origen)}` : "";
   const header = page === "quran"
     ? <header className={quranModo === "leer" ? "topbar topbar-quran" : "topbar barra-app barra-aprender"}>
-      <h1 className="visually-hidden">{pageTitle} · {quranModo === "leer" ? "Leer" : "Aprender"}</h1>
+      <h1 className="visually-hidden">{pageTitle} · {QURAN_MODOS[quranModo]}</h1>
       {segmentoQuran}
       {/* En Leer, la barra del lector ocupa el resto (portal desde QuranReader). */}
       {quranModo === "leer" && <div id="quran-topbar-slot" className="quran-topbar-slot" />}

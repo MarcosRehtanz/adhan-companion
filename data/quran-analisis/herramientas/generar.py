@@ -9,8 +9,14 @@ FU_TXT="Texto uthmani de Tanzil 1.0.2 (CC BY-ND), numeración de El Cairo"
 def cargar():
   d={}
   for f in glob.glob(D+'/salida/*.json'):
-    x=json.load(open(f,encoding='utf-8')); d[(x['sura'],x['aya'])]=x
+    x=json.load(open(f,encoding='utf-8'))
+    for p in x['palabras']: p['raiz']=nr(p['raiz'])
+    d[(x['sura'],x['aya'])]=x
   return d
+def nr(r):
+  if not r: return r
+  for a in 'أإؤئآ': r=r.replace(a,'ء')
+  return r
 def esc(t): return (t or '').replace('|','\\|').replace('\n',' ')
 def nota_aya(x,base):
   s,a=x['sura'],x['aya']; n,_,tot=NOM[s]
