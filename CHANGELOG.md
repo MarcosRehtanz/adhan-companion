@@ -8,11 +8,15 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
-### Agregado
-- Análisis completo palabra por palabra de **Āl ʿImrān** (sura 3, 200 aleyas, 3.481 palabras): sentido en la aleya, iʿrāb y sintaxis en el lector; el Diccionario pasa a 1442 palabras y 697 raíces.
-
 ### En desarrollo
 - Conexión MQTT con el nodo de hardware ESP32.
+
+---
+
+## [v0.2.6] - 2026-12-30
+
+### Agregado
+- Análisis completo palabra por palabra de **Āl ʿImrān** (sura 3, 200 aleyas, 3.481 palabras): sentido en la aleya, iʿrāb y sintaxis en el lector; el Diccionario pasa a 1442 palabras y 697 raíces.
 
 ---
 
