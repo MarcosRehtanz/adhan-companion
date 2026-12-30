@@ -195,8 +195,21 @@ def raiz_espaciada(r):
 
 def limpiar_glosa(g):
     """Significado de diccionario sin el artículo indefinido ni el «de» del estado constructo («Señor de» → «Señor»)."""
-    g = re.sub(r'^(un|una|unos|unas) ', '', g.strip())
+    g = re.sub(r'^(un|una|unos|unas|el|la|los|las) ', '', g.strip())
     return re.sub(r' de$', '', g)
+
+PEGADOS_INICIO = {'y', 'pues', 'entonces', 'su', 'sus', 'mi', 'mis', 'tu', 'tus', 'nuestro', 'nuestra', 'nuestros', 'nuestras',
+                  'vuestro', 'vuestra', 'vuestros', 'vuestras', 'a', 'al', 'de', 'del', 'para', 'en', 'con', 'por', 'el', 'la', 'los', 'las',
+                  'un', 'una', 'unos', 'unas', 'oh', '¡oh'}
+PEGADOS_FIN = {'de', 'nuestro', 'nuestra', 'vuestro', 'vuestra', 'suyo', 'suya', 'mío', 'mía', 'tuyo', 'tuya', 'ellos', 'ellas',
+               'él', 'ella', 'vosotros', 'nosotros', 'mí', 'ti', 'sí', 'les', 'le', 'lo', 'la', 'los', 'las', 'nos', 'os', 'me', 'te'}
+
+def nucleo_glosa(g):
+    """La glosa sin lo que aportan prefijos y sufijos («y su Señor» → «Señor»), para elegir el significado de diccionario."""
+    t = limpiar_glosa(g).split()
+    while len(t) > 1 and t[0].lower() in PEGADOS_INICIO: t = t[1:]
+    while len(t) > 1 and t[-1].lower().strip('.,;:') in PEGADOS_FIN: t = t[:-1]
+    return ' '.join(t)
 
 def lexico(texto, lemas, orden, analizadas):
     """Escribe lexico/<n>.json para las suras sin análisis completo y devuelve las apariciones de cada lema
@@ -208,7 +221,10 @@ def lexico(texto, lemas, orden, analizadas):
     glosa = {}
     for clave in orden:
         L = lemas[clave]
-        glosa[clave] = (limpiar_glosa((L['lit_simple'].most_common(1) or L['lit'].most_common(1))[0][0]),
+        nucleos, simples = collections.Counter(), collections.Counter()
+        for g, k in (L['lit_simple'] + L['lit']).items(): nucleos[nucleo_glosa(g)] += k
+        for g, k in (L['lit_simple'] or L['lit']).items(): simples[limpiar_glosa(g)] += k
+        glosa[clave] = ((nucleos if L['raiz'] else simples).most_common(1)[0][0],
                         (L['tr_simple'].most_common(1) or L['tr'].most_common(1))[0][0])
     por_lema = {k[0]: k for k in orden}  # respaldo si la raíz no coincide
     nq = collections.Counter()
@@ -304,8 +320,15 @@ def main():
     lista = []
     for clave in orden:
         L = lemas[clave]
-        glosas = [g for g, _ in (L['lit_simple'] + L['lit']).most_common()]
-        es = (L['lit_simple'].most_common(1) or L['lit'].most_common(1))[0][0]
+        # Las glosas se cuentan sin artículo ni «de» del constructo: «Señor de», «el Señor» y «Señor» suman juntas.
+        simples, todas = collections.Counter(), collections.Counter()
+        for g, k in L['lit_simple'].items(): simples[limpiar_glosa(g)] += k
+        for g, k in (L['lit_simple'] + L['lit']).items(): todas[limpiar_glosa(g)] += k
+        glosas = [g for g, _ in todas.most_common()]
+        # Con raíz (sustantivos, verbos…): el núcleo de todas las glosas. Partículas y pronombres: su glosa suelta.
+        nucleos = collections.Counter()
+        for g, k in (L['lit_simple'] + L['lit']).items(): nucleos[nucleo_glosa(g)] += k
+        es = nucleos.most_common(1)[0][0] if L['raiz'] else (simples.most_common(1) or todas.most_common(1))[0][0]
         sentidos = [g for g in glosas if g != es][:3]
         L['buscar'].update({norm_ar(L['ar'])} | {norm_la(g) for g in glosas[:6]})
         if L['raiz']:

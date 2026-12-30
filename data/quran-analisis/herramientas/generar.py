@@ -2,8 +2,12 @@
 import json,glob,os,sys,collections,re
 D=os.path.dirname(os.path.abspath(__file__))
 V,R=sys.argv[1],sys.argv[2]
-NOM={1:("Al-Fatiha","La Apertura",7),2:("Al-Baqara","La vaca",286)}
-VOC="Raíces de Al-Fatiha y Al-Baqara"
+NOM={1:("Al-Fatiha","La Apertura",7),2:("Al-Baqara","La vaca",286),3:("Al-Imran","La familia de ʿImrān",200)}
+VOC="Raíces del análisis palabra por palabra"
+def nota_sura(s):
+  """Enlace a la nota de lectura de la sura si existe en el vault; si no, al cuaderno de lectura."""
+  n=NOM[s][0]
+  return f'[[{s}. {n}|{n}]]' if os.path.exists(f'{V}/11 Lectura del Corán/{s}. {n}.md') else '[[Lectura del Corán]]' 
 FU_QAC="Quranic Arabic Corpus 0.4 (Kais Dukes, GPL; https://corpus.quran.com) — raíz, lema y morfología"
 FU_TXT="Texto uthmani de Tanzil 1.0.2 (CC BY-ND), numeración de El Cairo"
 def cargar():
@@ -27,12 +31,12 @@ def nota_aya(x,base):
       if f not in fu: fu.append(f)
   L+=['---',f'title: "{n} {a}"','estado: desarrollada',f'etiquetas: ["corán", "palabra-por-palabra", "sura-{s}"]','fuentes:']
   L+=[f'  - {json.dumps(f,ensure_ascii=False)}' for f in [f"Corán {s}:{a}"]+fu]
-  L+=['---','',f'# {n} {a}','',f'**Corán {s}:{a}** · [[{s}. {n}|{n}]] · [[{n} palabra por palabra|Índice de la sura]]']
+  L+=['---','',f'# {n} {a}','',f'**Corán {s}:{a}** · {nota_sura(s)} · [[{n} palabra por palabra|Índice de la sura]]']
   nav=[]
   if a>1: nav.append(f'← [[{n} {a-1}]]')
   if a<tot: nav.append(f'[[{n} {a+1}]] →')
   if nav: L.append(' · '.join(nav))
-  L+=['','## Texto','',base['texto'].replace('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ ','') if (s,a)==(2,1) else base['texto'],'',f"*{x['translit']}*",'',x['traduccion'],'']
+  L+=['','## Texto','',' '.join(base['texto'].split()[4:]) if a==1 and s not in (1,9) and base.get('nota_texto') else base['texto'],'',f"*{x['translit']}*",'',x['traduccion'],'']
   L+=['## Palabras','','| # | Árabe | Transliteración | Significado | Raíz | Categoría |','|---|---|---|---|---|---|']
   for p in x['palabras']:
     r=f"[[{VOC}#{p['raiz']}\\|{p['raiz']}]]" if p.get('raiz') else '—'
@@ -70,7 +74,9 @@ def main():
   falt=[k for k in base if k not in d]
   if falt: print('faltan',len(falt),sorted(falt)[:10])
   raices=collections.defaultdict(lambda:{'sentido':collections.Counter(),'lemas':collections.defaultdict(list)})
-  for s,(n,es,tot) in NOM.items():
+  hechas=[s for s in NOM if all((s,a) in d for a in range(1,NOM[s][2]+1))]
+  for s in hechas:
+    n,es,tot=NOM[s]
     carp=f'{V}/11 Lectura del Corán/Palabra por palabra/{n}'; os.makedirs(carp,exist_ok=True)
     for a in range(1,tot+1):
       x=d.get((s,a))
@@ -81,7 +87,7 @@ def main():
           r=raices[p['raiz']]; r['sentido'][p.get('raiz_sentido') or '']+=1
           r['lemas'][(p['lema'],p['categoria'])].append((s,a,p['literal']))
     idx=['---',f'title: "{n} palabra por palabra"','estado: desarrollada',f'etiquetas: ["corán", "palabra-por-palabra", "sura-{s}"]','fuentes:',f'  - "Corán {s}:1–{tot}"',f'  - "{FU_QAC}"','---','',f'# {n} palabra por palabra','',
-      f'Análisis gramatical de cada palabra de la sura {s} ({es}): transliteración, significado, raíz, lema, morfología, iʿrāb, sintaxis de cada aleya y lecturas de tafsir sunní y chií. Nota de lectura: [[{s}. {n}|{n}]]. Raíces: [[{VOC}]].','',
+      f'Análisis gramatical de cada palabra de la sura {s} ({es}): transliteración, significado, raíz, lema, morfología, iʿrāb, sintaxis de cada aleya y lecturas de tafsir sunní y chií. Nota de lectura: {nota_sura(s)}. Raíces: [[{VOC}]].','',
       '> Morfología del Quranic Arabic Corpus; iʿrāb, traducción y tafsir elaborados con agentes y revisados, con las referencias de tafsir marcadas «sin cotejar» cuando no se verificaron en la fuente. Ver «Por verificar» en cada aleya.','','## Aleyas','']
     for a in range(1,tot+1):
       x=d.get((s,a))
@@ -90,9 +96,12 @@ def main():
     open(f'{V}/11 Lectura del Corán/Palabra por palabra/{n} palabra por palabra.md','w',encoding='utf-8').write('\n'.join(idx)+'\n')
   # Vocabulario por raíz
   ar=lambda k:k
-  V2=['---','tipo: idioma','estado: desarrollada','etiquetas: ["vocabulario", "raíces", "al-fatiha", "al-baqara"]','fuentes:',f'  - "{FU_QAC}"','  - "Corán 1:1–7; 2:1–286"','---','',f'# {VOC}','',
-     '> En una frase: todas las raíces que aparecen en Al-Fatiha y Al-Baqara, con sus lemas, su sentido y cada aleya donde aparecen.','','## Qué es','',
-     f'Índice de {len(raices)} raíces generado del análisis palabra por palabra ([[Al-Fatiha palabra por palabra]], [[Al-Baqara palabra por palabra]]). Ordenadas por cantidad de apariciones.','','## Raíces','']
+  nombres=[NOM[s][0] for s in hechas]
+  lista=', '.join(nombres[:-1])+' y '+nombres[-1] if len(nombres)>1 else nombres[0]
+  rangos='; '.join(f'{s}:1–{NOM[s][2]}' for s in hechas)
+  V2=['---','tipo: idioma','estado: desarrollada','etiquetas: ["vocabulario", "raíces", "palabra-por-palabra"]','fuentes:',f'  - "{FU_QAC}"',f'  - "Corán {rangos}"','---','',f'# {VOC}','',
+     f'> En una frase: todas las raíces de las suras analizadas palabra por palabra ({lista}), con sus lemas, su sentido y cada aleya donde aparecen.','','## Qué es','',
+     f'Índice de {len(raices)} raíces generado del análisis palabra por palabra ('+', '.join(f'[[{NOM[s][0]} palabra por palabra]]' for s in hechas)+'). Ordenadas por cantidad de apariciones.','','## Raíces','']
   for r,v in sorted(raices.items(),key=lambda kv:-sum(len(l) for l in kv[1]['lemas'].values())):
     tot=sum(len(l) for l in v['lemas'].values()); sen=v['sentido'].most_common(1)[0][0]
     V2+=[f'### {r}','',f'{sen} · {tot} apariciones','']
@@ -100,11 +109,11 @@ def main():
       lig=', '.join(f"[[{NOM[s][0]} {a}|{s}:{a}]]" for s,a in sorted(set((s,a) for s,a,_ in oc)))
       V2.append(f"- **{lema}** ({cat}) — {oc[0][2]}: {lig}")
     V2.append('')
-  V2+=['## Relaciones','','- Lectura: [[Lectura del Corán]], [[1. Al-Fatiha|Al-Fatiha]], [[2. Al-Baqara|Al-Baqara]]','- Índice: [[Árabe]]','','## Fuentes','',f'- {FU_QAC}','- Corán 1:1–7; 2:1–286']
+  V2+=['## Relaciones','','- Lectura: [[Lectura del Corán]], '+', '.join(nota_sura(s) for s in hechas if nota_sura(s)!='[[Lectura del Corán]]'),'- Índice: [[Árabe]]','','## Fuentes','',f'- {FU_QAC}',f'- Corán {rangos}']
   open(f'{V}/10 Árabe/{VOC}.md','w',encoding='utf-8').write('\n'.join(V2)+'\n')
   # JSON del repo
   out=f'{R}/data/quran-analisis'; os.makedirs(out,exist_ok=True)
-  for s in NOM:
+  for s in hechas:
     ayas=[d[(s,a)] for a in range(1,NOM[s][2]+1) if (s,a) in d]
     json.dump({"sura":s,"fuente":{"morfologia":"Quranic Arabic Corpus 0.4 — https://corpus.quran.com (GPL)","texto":"Tanzil Uthmani 1.0.2"},"ayas":ayas},open(f'{out}/{s}.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
   print('raíces',len(raices),'ayas',len(d))

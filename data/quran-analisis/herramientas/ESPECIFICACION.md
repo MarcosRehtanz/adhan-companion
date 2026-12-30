@@ -55,5 +55,7 @@ Reglas (vienen del vault Islam: «todo debe estar justificado»):
 - Tafsir: solo donde haya algo real que discutir (no inventar diferencias). Etiquetar explícitamente sunní y chií sin presentar ninguno como «el islam». Nunca inventar números de hadiz ni citas textuales; si no lo cotejaste en línea, `"verificacion": "referencia sin cotejar"`. Sin páginas ni volúmenes inventados.
 - Aleyas largas: al menos una entrada de tafsir si hay discusión conocida (abrogación, fiqh, kalām, qirāʾāt); aleyas sin discusión pueden llevar `tafsir: []`.
 - Transliteración del vault: ā ī ū, ḥ ṣ ḍ ṭ ẓ, ʿ (ʿayn), ʾ (hamza), sh, th, dh, gh, kh; artículo asimilado (ar-raḥmān, ash-shams), «Allāh».
-- Nombres: «Muhammad» (nunca «Mahoma»); numeración de El Cairo.
+- Artículo: en la palabra suelta, forma plena («al-kitāba», «ar-raḥīmi», «allāhu»); en la transliteración de la aleya, unido con espacio («dhālika l-kitābu», «ʿala n-nāsi»), con guion solo tras los prefijos de una letra («wa-l-ʾarḍi», «bi-ṣ-ṣabri»).
+- Nombres: «Muhammad» (nunca «Mahoma»), «Allāh» (nunca «Dios»); numeración de El Cairo.
+- Verbos defectivos con wāw de plural («خَلَوْا», «رَأَوْا»): «مبني على الضم المقدر على الألف المحذوفة…» como análisis uniforme.
 - `n` contiguos desde 1, misma cantidad y mismo `ar` que la base.
