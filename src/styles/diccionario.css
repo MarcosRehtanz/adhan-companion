@@ -73,3 +73,5 @@
 .quran-word-hit.analisis:hover, .quran-word-hit.analisis:focus { border-bottom-style: solid; border-bottom-color: var(--acento); }
 .quran-cartela-pista { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; color: var(--acento); font-size: var(--t-sm); font-weight: 500; }
 .quran-word-hit.elegida { background: var(--lectura-actual); border-radius: 4px; }
+.dicc-lexica-nota { color: var(--texto-tenue); font-size: var(--t-xs); }
+.quran-analisis .dicc-lexica-nota { color: var(--lectura-tenue); }

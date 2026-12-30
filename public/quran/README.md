@@ -16,7 +16,7 @@ Los recursos se copian íntegramente desde `public/` a `dist/` durante el build 
 
 ## Diccionario
 
-`diccionario/` lo genera `scripts/prepare-diccionario.py` desde `data/quran-analisis/` (Al-Fātiḥa y Al-Baqara). Raíz, lema y morfología: Quranic Arabic Corpus 0.4 (Kais Dukes, GNU GPL), https://corpus.quran.com, que pide citar la fuente y enlazarla. Significados, iʿrāb y notas: elaborados con ayuda de IA y revisados; no modifican el texto árabe ni sustituyen una fuente. Ver `docs/diccionario.md`.
+`diccionario/` lo genera `scripts/prepare-diccionario.py` desde `data/quran-analisis/` (Al-Fātiḥa y Al-Baqara). Raíz, lema y morfología: Quranic Arabic Corpus 0.4 (Kais Dukes, GNU GPL), https://corpus.quran.com, que pide citar la fuente y enlazarla. Significados, iʿrāb y notas: elaborados con ayuda de IA y revisados; no modifican el texto árabe ni sustituyen una fuente. `diccionario/lexico/` (nivel de diccionario de las demás suras) sale de `data/quran-morfologia/` (mismo corpus), sin IA. Ver `docs/diccionario.md`.
 
 ## Recitación en desarrollo
 
