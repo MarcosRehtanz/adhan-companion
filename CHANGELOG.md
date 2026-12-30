@@ -8,12 +8,16 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### En desarrollo
+- Conexión MQTT con el nodo de hardware ESP32.
+
+---
+
+## [v0.2.5] - 2026-12-30
+
 ### Agregado
 - Lector: **todas las suras** tienen sus palabras tocables. Fuera de Al-Fātiḥa y Al-Baqara se muestra una ficha de diccionario (significado del lema cuando ya está en el Diccionario, raíz, categoría, morfología y partes según el Quranic Arabic Corpus). La basmala de cada sura muestra el análisis de 1:1.
 - Diccionario: cada palabra indica cuántas veces aparece en todo el Qur’an.
-
-### En desarrollo
-- Conexión MQTT con el nodo de hardware ESP32.
 
 ---
 
