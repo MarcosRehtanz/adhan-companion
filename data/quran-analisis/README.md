@@ -5,7 +5,7 @@ propia, resumen sintáctico, tafsir con lectura sunní y chií y dudas. Por pala
 contexto, raíz y su sentido, lema, categoría, morfología, segmentos, iʿrāb (árabe y español) y notas.
 Formato exacto en `herramientas/ESPECIFICACION.md`.
 
-Hechas: **suras 1 a 11** (1.596 aleyas, 30.028 palabras). La app las usa a través de
+Hechas: **suras 1 a 14** (1.802 aleyas, 33.488 palabras). La app las usa a través de
 `scripts/prepare-diccionario.py` (ver `docs/diccionario.md`): el lector muestra el análisis completo y el
 Diccionario sus palabras. **El tafsir no se publica en la app** hasta cotejarlo (`--con-tafsir`).
 
@@ -53,6 +53,7 @@ superarlas. Carpeta de trabajo: `/tmp/coran-analisis` (variable `TRABAJO` para c
 | 30/12/2026 | 6 Al-Anʿām, 7 Al-Aʿrāf | 371 | 6.370 | 11 + 6 | 49 |
 | 30/12/2026 | 8 Al-Anfāl, 9 At-Tawba | 204 | 3.731 | 7 + 4 | 41 |
 | 30/12/2026 | 10 Yūnus, 11 Hūd | 232 | 3.750 | 7 + 4 | 27 |
+| 30/12/2026 | 12 Yūsuf, 13 Ar-Raʿd, 14 Ibrāhīm | 206 | 3.460 | 7 + 4 | 30 |
 
 Todas pasan `validar.py` sin errores. Un «punto» puede agrupar varias palabras corregidas del mismo tipo.
 
@@ -72,6 +73,9 @@ escuelas o fuentes concretas:
 - **Sura 9:** 9:5 y 9:29 (combate, jizya), 9:40 (la cueva), 9:100.
 - **Sura 10:** 10:2 (qadam ṣidq y la wilāya), 10:15 (abrogación del Qurʾān por la Sunna), 10:26 (la visión de Allāh), 10:58, 10:64.
 - **Sura 11:** 11:17 (quién es «el testigo»), 11:45–46 (el hijo de Nūḥ e infalibilidad), 11:73 (alcance de «ahl al-bayt»), 11:86 («baqiyyatu llāh»), 11:114 (qué oraciones designa).
+- **Sura 12:** 12:24 (el «hamm» de Yūsuf y la ʿiṣma), 12:42, 12:52–53 (quién habla), 12:70.
+- **Sura 13:** 13:7 (el «hādī» de cada pueblo), 13:39 (lo que se borra y se confirma), 13:43 (quién tiene el conocimiento del Libro).
+- **Sura 14:** 14:24 (la palabra y el árbol buenos), 14:27, 14:28 (quiénes cambiaron la gracia de Allāh).
 
 Cada aleya del vault tiene su sección «Por verificar» con el detalle; en estos JSON, el campo `dudas`.
 
