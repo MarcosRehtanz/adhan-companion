@@ -7,7 +7,7 @@ Formato exacto en `herramientas/ESPECIFICACION.md`.
 
 **Metodología** (de dónde sale cada dato, niveles de confianza A/B/C, reglas y cómo cotejar): `METODOLOGIA.md`; la misma nota está en el vault Islam, `11 Lectura del Corán/Palabra por palabra/Metodología del análisis palabra por palabra.md`.
 
-Hechas: **suras 1 a 18** (2.250 aleyas, 39.122 palabras). La app las usa a través de
+Hechas: **suras 1 a 20** (2.483 aleyas, 41.418 palabras). La app las usa a través de
 `scripts/prepare-diccionario.py` (ver `docs/diccionario.md`): el lector muestra el análisis completo y el
 Diccionario sus palabras. **El tafsir no se publica en la app** hasta cotejarlo (`--con-tafsir`).
 
@@ -58,6 +58,7 @@ superarlas. Carpeta de trabajo: `/tmp/coran-analisis` (variable `TRABAJO` para c
 | 30/12/2026 | 12 Yūsuf, 13 Ar-Raʿd, 14 Ibrāhīm | 206 | 3.460 | 7 + 4 | 30 |
 | 30/12/2026 | 15 Al-Ḥijr, 16 An-Naḥl | 227 | 2.499 | 4 + 2, más 2 revisores extra | 14 + 15 |
 | 30/12/2026 | 17 Al-Isrāʾ, 18 Al-Kahf | 221 | 3.135 | 6 + 3 | 26 |
+| 31/12/2026 | 19 Maryam, 20 Ṭā Hā | 233 | 2.296 | 4 + 4 | 24 |
 
 Todas pasan `validar.py` sin errores. En 15–16 un revisor quedó con 147 aleyas y encontró casi nada; una segunda revisión encontró 15 puntos más (entre ellos 154 marcas de caso completadas). Desde entonces ningún revisor pasa de ~90 aleyas. Un «punto» puede agrupar varias palabras corregidas del mismo tipo.
 
@@ -84,6 +85,8 @@ escuelas o fuentes concretas:
 - **Sura 16:** 16:1 y 16:38 (el Qāʾim, la rajʿa), 16:16 (las señales y la estrella), 16:43 (ahl al-dhikr), 16:8 (carne de caballo), 16:101 (naskh).
 - **Sura 17:** 17:1 (al-Aqṣā), 17:4–5 (las dos corrupciones y los «siervos»), 17:26 (Fadak), 17:33, 17:60 (la visión y el árbol maldito), 17:71 (el «imām» de cada gente), 17:85 (el rūḥ).
 - **Sura 18:** 18:21 (el oratorio sobre la cueva), 18:50 (si Iblīs era ángel), 18:65 (al-Khaḍir), 18:82 (si al-Khaḍir obró por mandato), 18:83 (Dhū l-Qarnayn).
+- **Sura 19:** 19:6 (la herencia de Zakariyyā y Fadak), 19:7, 19:26 (el ayuno del silencio), 19:42 (el padre de Ibrāhīm), 19:50 y 19:96 (aplicaciones a ʿAlī), 19:87.
+- **Sura 20:** 20:5 (el istiwāʾ), 20:29–32 (el visir de Mūsā y el hadiz de la posición de Hārūn), 20:124, 20:132 (a quién se refiere «tu familia»).
 
 Cada aleya del vault tiene su sección «Por verificar» con el detalle; en estos JSON, el campo `dudas`.
 

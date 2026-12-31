@@ -1,7 +1,7 @@
 # Diccionario y análisis de palabras
 
-Qur’an › **Diccionario** y la capa de palabra del lector. Análisis completo por ahora en las suras **1 a 18** (de Al-Fātiḥa a Al-Kahf: 39.122 palabras,
-3199 lemas, 1230 raíces; suras 3–18 sumadas el 30/12/2026). Tandas: desde la siguiente sura hasta sumar 200 aleyas o más. Decisión del usuario del 30/12/2026: tercer segmento de Qur’an
+Qur’an › **Diccionario** y la capa de palabra del lector. Análisis completo por ahora en las suras **1 a 20** (de Al-Fātiḥa a Ṭā Hā: 41.418 palabras,
+3350 lemas, 1272 raíces; suras 3–20 sumadas entre el 30 y el 31/12/2026). Tandas: desde la siguiente sura hasta sumar 200 aleyas o más. Decisión del usuario del 30/12/2026: tercer segmento de Qur’an
 (Leer | Aprender | Diccionario), con el análisis tocando cualquier palabra en el lector y **sin tafsir** hasta
 cotejarlo.
 
