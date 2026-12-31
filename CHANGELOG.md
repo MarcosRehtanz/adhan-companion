@@ -9,7 +9,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 ## [Unreleased]
 
 ### Agregado
-- Análisis completo palabra por palabra de las **suras 4 a 9** (An-Nisāʾ, Al-Māʾida, Al-Anʿām, Al-Aʿrāf, Al-Anfāl y At-Tawba: 871 aleyas, 16.652 palabras) con sentido en la aleya, iʿrāb y sintaxis. El Diccionario pasa a 2466 palabras y 1016 raíces; la ficha de diccionario de las suras 10–114 trae significado en el 91,3 % de las palabras.
+- Análisis completo palabra por palabra de las **suras 4 a 11** (de An-Nisāʾ a Hūd: 1.103 aleyas, 20.402 palabras) con sentido en la aleya, iʿrāb y sintaxis. El Diccionario pasa a 2638 palabras y 1058 raíces; la ficha de diccionario de las suras 12–114 trae significado en el 91,7 % de las palabras.
 - La transliteración de cada palabra del Diccionario sale de la forma que da su significado («رَبّ» = «Señor», *rabbi*).
 
 ### En desarrollo
