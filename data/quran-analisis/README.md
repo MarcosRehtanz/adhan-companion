@@ -7,7 +7,7 @@ Formato exacto en `herramientas/ESPECIFICACION.md`.
 
 **Metodología** (de dónde sale cada dato, niveles de confianza A/B/C, reglas y cómo cotejar): `METODOLOGIA.md`; la misma nota está en el vault Islam, `11 Lectura del Corán/Palabra por palabra/Metodología del análisis palabra por palabra.md`.
 
-Hechas: **suras 1 a 26** (3.159 aleyas, 48.438 palabras). La app las usa a través de
+Hechas: **suras 1 a 29** (3.409 aleyas, 51.995 palabras). La app las usa a través de
 `scripts/prepare-diccionario.py` (ver `docs/diccionario.md`): el lector muestra el análisis completo y el
 Diccionario sus palabras. **El tafsir no se publica en la app** hasta cotejarlo (`--con-tafsir`).
 
@@ -61,6 +61,7 @@ superarlas. Carpeta de trabajo: `/tmp/coran-analisis` (variable `TRABAJO` para c
 | 31/12/2026 | 19 Maryam, 20 Ṭā Hā | 233 | 2.296 | 4 + 4 | 24 |
 | 31/12/2026 | 21 Al-Anbiyāʾ, 22 Al-Ḥajj, 23 Al-Muʾminūn | 308 | 3.493 | 6 + 5 | 32 |
 | 31/12/2026 | 24 An-Nūr, 25 Al-Furqān, 26 Ash-Shuʿarāʾ | 368 | 3.527 | 7 + 6 | 114 |
+| 31/12/2026 | 27 An-Naml, 28 Al-Qaṣaṣ, 29 Al-ʿAnkabūt | 250 | 3.557 | 7 + 5 | 51 |
 
 Todas pasan `validar.py` sin errores. En 15–16 un revisor quedó con 147 aleyas y encontró casi nada; una segunda revisión encontró 15 puntos más (entre ellos 154 marcas de caso completadas). Desde entonces ningún revisor pasa de ~90 aleyas. Un «punto» puede agrupar varias palabras corregidas del mismo tipo.
 
@@ -95,6 +96,9 @@ escuelas o fuentes concretas:
 - **Sura 24:** 24:2 (el castigo de la zinā y el rajm), 24:4–5 (testimonio del qadhf y arrepentimiento), 24:11 (el «ifk» contra ʿĀʾisha), 24:31 (alcance del cubrimiento), 24:35 (la «luz» y la negación de semejanza corpórea), 24:55 (la promesa de sucesión), 24:58–59 (abrogación).
 - **Sura 25:** 25:21 (la petición de ver a Allāh), 25:32 (revelación gradual), 25:59 (el istiwāʾ), 25:68–70 (excepción del arrepentimiento y cambio de maldades en bondades).
 - **Sura 26:** 26:193 (el «rūḥ al-amīn»), 26:214 (la parentela más cercana), 26:224–227 (censura a los poetas y excepción).
+- **Sura 27:** 27:40 (quién tenía el conocimiento del Libro), 27:44, 27:65, 27:82 (la bestia de la tierra).
+- **Sura 28:** 28:5 (los oprimidos y los herederos), 28:48 (los «dos magos»), 28:56 (la guía y Abū Ṭālib), 28:88.
+- **Sura 29:** 29:1–2, 29:46 (abrogación y gente del Libro), 29:58–59.
 
 Cada aleya del vault tiene su sección «Por verificar» con el detalle; en estos JSON, el campo `dudas`.
 
