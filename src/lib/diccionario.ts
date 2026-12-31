@@ -11,7 +11,7 @@
  */
 
 /** Suras con análisis palabra por palabra. Debe coincidir con `indice.suras` (lo comprueba `cargarIndice`). */
-export const SURAS_DICCIONARIO = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+export const SURAS_DICCIONARIO = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
 
 /** [sura, aya, n, forma árabe, significado literal] */
 export type Aparicion = [number, number, number, string, string];

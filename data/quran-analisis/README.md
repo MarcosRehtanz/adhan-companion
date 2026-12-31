@@ -7,7 +7,7 @@ Formato exacto en `herramientas/ESPECIFICACION.md`.
 
 **Metodología** (de dónde sale cada dato, niveles de confianza A/B/C, reglas y cómo cotejar): `METODOLOGIA.md`; la misma nota está en el vault Islam, `11 Lectura del Corán/Palabra por palabra/Metodología del análisis palabra por palabra.md`.
 
-Hechas: **suras 1 a 16** (2.029 aleyas, 35.987 palabras). La app las usa a través de
+Hechas: **suras 1 a 18** (2.250 aleyas, 39.122 palabras). La app las usa a través de
 `scripts/prepare-diccionario.py` (ver `docs/diccionario.md`): el lector muestra el análisis completo y el
 Diccionario sus palabras. **El tafsir no se publica en la app** hasta cotejarlo (`--con-tafsir`).
 
@@ -57,6 +57,7 @@ superarlas. Carpeta de trabajo: `/tmp/coran-analisis` (variable `TRABAJO` para c
 | 30/12/2026 | 10 Yūnus, 11 Hūd | 232 | 3.750 | 7 + 4 | 27 |
 | 30/12/2026 | 12 Yūsuf, 13 Ar-Raʿd, 14 Ibrāhīm | 206 | 3.460 | 7 + 4 | 30 |
 | 30/12/2026 | 15 Al-Ḥijr, 16 An-Naḥl | 227 | 2.499 | 4 + 2, más 2 revisores extra | 14 + 15 |
+| 30/12/2026 | 17 Al-Isrāʾ, 18 Al-Kahf | 221 | 3.135 | 6 + 3 | 26 |
 
 Todas pasan `validar.py` sin errores. En 15–16 un revisor quedó con 147 aleyas y encontró casi nada; una segunda revisión encontró 15 puntos más (entre ellos 154 marcas de caso completadas). Desde entonces ningún revisor pasa de ~90 aleyas. Un «punto» puede agrupar varias palabras corregidas del mismo tipo.
 
@@ -81,6 +82,8 @@ escuelas o fuentes concretas:
 - **Sura 14:** 14:24 (la palabra y el árbol buenos), 14:27, 14:28 (quiénes cambiaron la gracia de Allāh).
 - **Sura 15:** 15:41 («ʿalayya» / «ʿaliyyun»), 15:47 (el rencor entre creyentes), 15:75 (los mutawassimūn), 15:87 (las siete mathānī), abrogaciones (15:3, 15:85, 15:94).
 - **Sura 16:** 16:1 y 16:38 (el Qāʾim, la rajʿa), 16:16 (las señales y la estrella), 16:43 (ahl al-dhikr), 16:8 (carne de caballo), 16:101 (naskh).
+- **Sura 17:** 17:1 (al-Aqṣā), 17:4–5 (las dos corrupciones y los «siervos»), 17:26 (Fadak), 17:33, 17:60 (la visión y el árbol maldito), 17:71 (el «imām» de cada gente), 17:85 (el rūḥ).
+- **Sura 18:** 18:21 (el oratorio sobre la cueva), 18:50 (si Iblīs era ángel), 18:65 (al-Khaḍir), 18:82 (si al-Khaḍir obró por mandato), 18:83 (Dhū l-Qarnayn).
 
 Cada aleya del vault tiene su sección «Por verificar» con el detalle; en estos JSON, el campo `dudas`.
 
@@ -89,3 +92,4 @@ Cada aleya del vault tiene su sección «Por verificar» con el detalle; en esto
 - «Shayṭān» y «Satanás» conviven en las traducciones y notas.
 - «Qurʾān» (456) y «Corán» (124) también.
 - El pronombre sufijo se translitera a veces largo y a veces breve (*bihī* / *bihi*).
+- Nombres de profetas: unas veces en español («Moisés», «Noé») y otras en árabe («Dāwūd», «Ādam»).

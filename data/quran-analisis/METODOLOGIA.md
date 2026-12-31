@@ -110,5 +110,5 @@ La lista de puntos prioritarios por sura está en `README.md` («Por cotejar»).
   una revisión independiente humana.
 - El corpus tiene errores conocidos (lemas cortados, algunos casos y modos); se señalan, no se corrigen.
 - Quedan diferencias de estilo entre suras: «Shayṭān» y «Satanás», «Qurʾān» y «Corán», el pronombre sufijo
-  transliterado largo o breve (*bihī* / *bihi*).
+  transliterado largo o breve (*bihī* / *bihi*). También los nombres de profetas, en español o en árabe («Moisés» / «Dāwūd»).
 - Nada de esto reemplaza a un especialista ni a las obras originales.
