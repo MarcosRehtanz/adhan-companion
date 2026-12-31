@@ -87,7 +87,7 @@ def main():
           r=raices[p['raiz']]; r['sentido'][p.get('raiz_sentido') or '']+=1
           r['lemas'][(p['lema'],p['categoria'])].append((s,a,p['literal']))
     idx=['---',f'title: "{n} palabra por palabra"','estado: desarrollada',f'etiquetas: ["corán", "palabra-por-palabra", "sura-{s}"]','fuentes:',f'  - "Corán {s}:1–{tot}"',f'  - "{FU_QAC}"','---','',f'# {n} palabra por palabra','',
-      f'Análisis gramatical de cada palabra de la sura {s} ({es}): transliteración, significado, raíz, lema, morfología, iʿrāb, sintaxis de cada aleya y lecturas de tafsir sunní y chií. Nota de lectura: {nota_sura(s)}. Raíces: [[{VOC}]].','',
+      f'Análisis gramatical de cada palabra de la sura {s} ({es}): transliteración, significado, raíz, lema, morfología, iʿrāb, sintaxis de cada aleya y lecturas de tafsir sunní y chií. Nota de lectura: {nota_sura(s)}. Raíces: [[{VOC}]]. Cómo se hizo y cuánto confiar: [[Metodología del análisis palabra por palabra]].','',
       '> Morfología del Quranic Arabic Corpus; iʿrāb, traducción y tafsir elaborados con agentes y revisados, con las referencias de tafsir marcadas «sin cotejar» cuando no se verificaron en la fuente. Ver «Por verificar» en cada aleya.','','## Aleyas','']
     for a in range(1,tot+1):
       x=d.get((s,a))
@@ -111,6 +111,12 @@ def main():
     V2.append('')
   V2+=['## Relaciones','','- Lectura: [[Lectura del Corán]], '+', '.join(nota_sura(s) for s in hechas if nota_sura(s)!='[[Lectura del Corán]]'),'- Índice: [[Árabe]]','','## Fuentes','',f'- {FU_QAC}',f'- Corán {rangos}']
   open(f'{V}/10 Árabe/{VOC}.md','w',encoding='utf-8').write('\n'.join(V2)+'\n')
+  # La nota de metodología lista los índices de las suras hechas.
+  met=f'{V}/11 Lectura del Corán/Palabra por palabra/Metodología del análisis palabra por palabra.md'
+  if os.path.exists(met):
+    t=open(met,encoding='utf-8').read()
+    t=re.sub(r'^- Análisis por sura: .*$', '- Análisis por sura: '+', '.join(f'[[{NOM[s][0]} palabra por palabra]]' for s in hechas), t, flags=re.M)
+    open(met,'w',encoding='utf-8').write(t)
   # JSON del repo
   out=f'{R}/data/quran-analisis'; os.makedirs(out,exist_ok=True)
   for s in hechas:

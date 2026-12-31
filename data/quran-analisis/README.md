@@ -5,6 +5,8 @@ propia, resumen sintáctico, tafsir con lectura sunní y chií y dudas. Por pala
 contexto, raíz y su sentido, lema, categoría, morfología, segmentos, iʿrāb (árabe y español) y notas.
 Formato exacto en `herramientas/ESPECIFICACION.md`.
 
+**Metodología** (de dónde sale cada dato, niveles de confianza A/B/C, reglas y cómo cotejar): `METODOLOGIA.md`; la misma nota está en el vault Islam, `11 Lectura del Corán/Palabra por palabra/Metodología del análisis palabra por palabra.md`.
+
 Hechas: **suras 1 a 16** (2.029 aleyas, 35.987 palabras). La app las usa a través de
 `scripts/prepare-diccionario.py` (ver `docs/diccionario.md`): el lector muestra el análisis completo y el
 Diccionario sus palabras. **El tafsir no se publica en la app** hasta cotejarlo (`--con-tafsir`).

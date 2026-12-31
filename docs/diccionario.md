@@ -7,7 +7,7 @@ cotejarlo.
 
 ## Datos
 
-- Origen: `data/quran-analisis/<sura>.json` (ver su README: procedencia, licencia y cómo se elaboró).
+- Origen: `data/quran-analisis/<sura>.json` (ver su README y `METODOLOGIA.md`: procedencia, licencia, cómo se elaboró y cuánto confiar en cada dato).
   Raíz, lema y morfología del **Quranic Arabic Corpus 0.4** (GPL; citar y enlazar https://corpus.quran.com).
   Iʿrāb, significados y notas elaborados con agentes de IA y revisados; no son una fuente.
 - `python3 scripts/prepare-diccionario.py` genera `public/quran/diccionario/`:
