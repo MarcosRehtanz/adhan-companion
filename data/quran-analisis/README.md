@@ -5,7 +5,7 @@ propia, resumen sintáctico, tafsir con lectura sunní y chií y dudas. Por pala
 contexto, raíz y su sentido, lema, categoría, morfología, segmentos, iʿrāb (árabe y español) y notas.
 Formato exacto en `herramientas/ESPECIFICACION.md`.
 
-Hechas: **suras 1 a 14** (1.802 aleyas, 33.488 palabras). La app las usa a través de
+Hechas: **suras 1 a 16** (2.029 aleyas, 35.987 palabras). La app las usa a través de
 `scripts/prepare-diccionario.py` (ver `docs/diccionario.md`): el lector muestra el análisis completo y el
 Diccionario sus palabras. **El tafsir no se publica en la app** hasta cotejarlo (`--con-tafsir`).
 
@@ -31,8 +31,8 @@ superarlas. Carpeta de trabajo: `/tmp/coran-analisis` (variable `TRABAJO` para c
 
 1. **Base:** `python3 herramientas/base_sura.py <n>` por cada sura → `base/<n>-<aaa>.json`.
 2. **Colmena:** el flujo `herramientas/colmena.js` (herramienta Workflow de Claude Code) recibe los tramos
-   (`{desde, hasta, palabras}`, unas 600 palabras cada uno, sin mezclar suras). Cada analista escribe
-   `salida/<n>-<aaa>.json` y lo valida; un revisor adversarial por cada par de tramos corrige iʿrāb, fuentes
+   (`{desde, hasta, palabras}`, unas 600 palabras y no más de ~90 aleyas cada uno, sin mezclar suras). Cada analista escribe
+   `salida/<n>-<aaa>.json` y lo valida; un revisor adversarial por cada par de tramos (o por tramo, si el par pasa de 90 aleyas) corrige iʿrāb, fuentes
    dudosas, transliteración y tafsir faltante.
 3. **Validar y normalizar:** `python3 herramientas/validar.py` y `python3 herramientas/normalizar.py salida/<n>-*.json`.
 4. **Integrar:** agregar la sura a `NOM` en `herramientas/generar.py` y correr `python3 herramientas/generar.py
@@ -54,8 +54,9 @@ superarlas. Carpeta de trabajo: `/tmp/coran-analisis` (variable `TRABAJO` para c
 | 30/12/2026 | 8 Al-Anfāl, 9 At-Tawba | 204 | 3.731 | 7 + 4 | 41 |
 | 30/12/2026 | 10 Yūnus, 11 Hūd | 232 | 3.750 | 7 + 4 | 27 |
 | 30/12/2026 | 12 Yūsuf, 13 Ar-Raʿd, 14 Ibrāhīm | 206 | 3.460 | 7 + 4 | 30 |
+| 30/12/2026 | 15 Al-Ḥijr, 16 An-Naḥl | 227 | 2.499 | 4 + 2, más 2 revisores extra | 14 + 15 |
 
-Todas pasan `validar.py` sin errores. Un «punto» puede agrupar varias palabras corregidas del mismo tipo.
+Todas pasan `validar.py` sin errores. En 15–16 un revisor quedó con 147 aleyas y encontró casi nada; una segunda revisión encontró 15 puntos más (entre ellos 154 marcas de caso completadas). Desde entonces ningún revisor pasa de ~90 aleyas. Un «punto» puede agrupar varias palabras corregidas del mismo tipo.
 
 ## Por cotejar (prioridad)
 
@@ -76,6 +77,8 @@ escuelas o fuentes concretas:
 - **Sura 12:** 12:24 (el «hamm» de Yūsuf y la ʿiṣma), 12:42, 12:52–53 (quién habla), 12:70.
 - **Sura 13:** 13:7 (el «hādī» de cada pueblo), 13:39 (lo que se borra y se confirma), 13:43 (quién tiene el conocimiento del Libro).
 - **Sura 14:** 14:24 (la palabra y el árbol buenos), 14:27, 14:28 (quiénes cambiaron la gracia de Allāh).
+- **Sura 15:** 15:41 («ʿalayya» / «ʿaliyyun»), 15:47 (el rencor entre creyentes), 15:75 (los mutawassimūn), 15:87 (las siete mathānī), abrogaciones (15:3, 15:85, 15:94).
+- **Sura 16:** 16:1 y 16:38 (el Qāʾim, la rajʿa), 16:16 (las señales y la estrella), 16:43 (ahl al-dhikr), 16:8 (carne de caballo), 16:101 (naskh).
 
 Cada aleya del vault tiene su sección «Por verificar» con el detalle; en estos JSON, el campo `dudas`.
 

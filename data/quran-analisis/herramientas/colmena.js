@@ -46,8 +46,12 @@ Editá los archivos en el lugar y corré python3 -I ${DIR}/validar.py sobre ello
 Devolvé cuántos archivos revisaste, la lista de correcciones relevantes (breves, con aleya:palabra), lo que quedó pendiente y la última línea del validador.`,
   { label: `revisión ${par[0].desde}–${par[par.length - 1].hasta}`, phase: 'Revisión', schema: REV })
 
+// Un revisor por par de tramos, salvo que el par pase de 90 aleyas (suras de aleyas cortas): entonces uno por tramo.
 const pares = []
-for (let i = 0; i < T.length; i += 2) pares.push(T.slice(i, i + 2))
+for (let i = 0; i < T.length;) {
+  if (i + 1 < T.length && T[i].ayas.length + T[i + 1].ayas.length <= 90) { pares.push([T[i], T[i + 1]]); i += 2 }
+  else { pares.push([T[i]]); i += 1 }
+}
 const out = await pipeline(pares,
   (par, _o, i) => parallel(par.map((t, j) => () => analista(t, i * 2 + j))),
   (an, par, i) => revisor(par, i).then(r => ({ analisis: an, revision: r })))
