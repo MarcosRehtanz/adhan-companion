@@ -1,17 +1,17 @@
 # Diccionario y análisis de palabras
 
-Qur’an › **Diccionario** y la capa de palabra del lector. Cubren por ahora **Al-Fātiḥa, Al-Baqara y Āl ʿImrān**
-(9.626 palabras, 1442 lemas, 697 raíces; Āl ʿImrān sumada el 30/12/2026). Decisión del usuario del 30/12/2026: tercer segmento de Qur’an
+Qur’an › **Diccionario** y la capa de palabra del lector. Análisis completo por ahora en las suras **1 a 29** (de Al-Fātiḥa a Al-ʿAnkabūt: 51.995 palabras,
+3812 lemas, 1389 raíces; suras 3–29 sumadas entre el 30 y el 31/12/2026). Tandas: desde la siguiente sura hasta sumar 200 aleyas o más. Decisión del usuario del 30/12/2026: tercer segmento de Qur’an
 (Leer | Aprender | Diccionario), con el análisis tocando cualquier palabra en el lector y **sin tafsir** hasta
 cotejarlo.
 
 ## Datos
 
-- Origen: `data/quran-analisis/<sura>.json` (ver su README: procedencia, licencia y cómo se elaboró).
+- Origen: `data/quran-analisis/<sura>.json` (ver su README y `METODOLOGIA.md`: procedencia, licencia, cómo se elaboró y cuánto confiar en cada dato).
   Raíz, lema y morfología del **Quranic Arabic Corpus 0.4** (GPL; citar y enlazar https://corpus.quran.com).
   Iʿrāb, significados y notas elaborados con agentes de IA y revisados; no son una fuente.
 - `python3 scripts/prepare-diccionario.py` genera `public/quran/diccionario/`:
-  - `indice.json` (~550 KB): lemas (forma, raíz, categorías normalizadas, significado más frecuente, otros
+  - `indice.json` (~3,2 MB): lemas (forma, raíz, categorías normalizadas, significado más frecuente, otros
     sentidos, transliteración, apariciones `[sura, aya, n, forma, literal]` y claves de búsqueda) y raíces.
   - `sura-<n>.json` (bajo demanda): por aleya, `tok` (para cada token del texto del lector, el `n` de su palabra o
     null en marcas de pausa y en la basmala que Tanzil antepone a 2:1; «بَعْدَ مَا» de 2:181 ocupa dos tokens),
@@ -21,7 +21,8 @@ cotejarlo.
 - Normalización: la hamza de la raíz se escribe ء (أ ل ه = ء ل ه); la categoría es la del núcleo de la palabra en
   un vocabulario cerrado. Búsqueda: árabe sin vocales con alif unificado (la alif daga cuenta como alif), o latino
   sin tildes, ʿ/ʾ ni guiones; `normalizarArabe`/`normalizarLatino` de `src/lib/diccionario.ts` replican el script.
-- Para sumar una sura: análisis en `data/quran-analisis/`, regenerar y agregarla a `SURAS_DICCIONARIO`
+- Para sumar una sura: seguir «Cómo se hace una tanda» en `data/quran-analisis/README.md` (base, colmena,
+  validación, vault) y después agregarla a `SURAS_DICCIONARIO`
   (`cargarIndice` rechaza un índice que no coincida).
 
 ## Nivel de diccionario (todas las suras)
@@ -29,11 +30,11 @@ cotejarlo.
 Decisión del usuario del 30/12/2026: además del análisis completo, **cualquier palabra de cualquier sura** se puede
 tocar en el lector. Sin IA: `scripts/prepare-diccionario.py` lee `data/quran-morfologia/quran-morphology.txt`
 (Quranic Arabic Corpus 0.4) y escribe `public/quran/diccionario/lexico/<n>.json` para las suras sin análisis completo
-(~5,3 MB en total; se carga solo la sura abierta).
+(~2,2 MB en total; se carga solo la sura abierta).
 
 - Por palabra: lema, raíz, categoría, morfología y partes, con etiquetas en español generadas desde los rasgos del
   corpus (`describir`, `etiqueta_afijo`) y deduplicadas en la tabla `et` de cada sura.
-- Significado: el del lema en el Diccionario si ya está analizado (≈82 % de las palabras de las suras 3–114); si no,
+- Significado: el del lema en el Diccionario si ya está analizado (≈94 % de las palabras de las suras 30–114); si no,
   el sentido de su raíz cuando se conoce; si no, «Significado todavía no preparado». No hay iʿrāb ni sentido en la
   aleya: la ficha lo aclara.
 - Basmala: el texto de Tanzil antepone la basmala a la aleya 1 de cada sura (salvo 1 y 9); sus tokens llevan

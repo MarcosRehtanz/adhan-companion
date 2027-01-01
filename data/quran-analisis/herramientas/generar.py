@@ -1,8 +1,8 @@
 """Genera las notas del vault y el JSON del repo a partir de salida/. Uso: generar.py <vault> <repo>"""
 import json,glob,os,sys,collections,re
-D=os.path.dirname(os.path.abspath(__file__))
+D=os.environ.get('TRABAJO','/tmp/coran-analisis')  # carpeta de trabajo con base/ y salida/
 V,R=sys.argv[1],sys.argv[2]
-NOM={1:("Al-Fatiha","La Apertura",7),2:("Al-Baqara","La vaca",286),3:("Al-Imran","La familia de ʿImrān",200)}
+NOM={1:("Al-Fatiha","La Apertura",7),2:("Al-Baqara","La vaca",286),3:("Al-Imran","La familia de ʿImrān",200),4:("An-Nisa","Las mujeres",176),5:("Al-Maida","La mesa servida",120),6:("Al-Anam","El ganado",165),7:("Al-Araf","Los lugares elevados",206),8:("Al-Anfal","El botín",75),9:("At-Tawba","El arrepentimiento",129),10:("Yunus","Jonás",109),11:("Hud","Hūd",123),12:("Yusuf","José",111),13:("Ar-Rad","El trueno",43),14:("Ibrahim","Abraham",52),15:("Al-Hijr","Al-Ḥijr",99),16:("An-Nahl","Las abejas",128),17:("Al-Isra","El viaje nocturno",111),18:("Al-Kahf","La caverna",110),19:("Maryam","María",98),20:("Ta-Ha","Ṭā Hā",135),21:("Al-Anbiya","Los profetas",112),22:("Al-Hajj","La peregrinación",78),23:("Al-Muminun","Los creyentes",118),24:("An-Nur","La Luz",64),25:("Al-Furqan","El Discernimiento",77),26:("Ash-Shuara","Los Poetas",227),27:("An-Naml","Las hormigas",93),28:("Al-Qasas","El relato",88),29:("Al-Ankabut","La araña",69)}
 VOC="Raíces del análisis palabra por palabra"
 def nota_sura(s):
   """Enlace a la nota de lectura de la sura si existe en el vault; si no, al cuaderno de lectura."""
@@ -87,7 +87,7 @@ def main():
           r=raices[p['raiz']]; r['sentido'][p.get('raiz_sentido') or '']+=1
           r['lemas'][(p['lema'],p['categoria'])].append((s,a,p['literal']))
     idx=['---',f'title: "{n} palabra por palabra"','estado: desarrollada',f'etiquetas: ["corán", "palabra-por-palabra", "sura-{s}"]','fuentes:',f'  - "Corán {s}:1–{tot}"',f'  - "{FU_QAC}"','---','',f'# {n} palabra por palabra','',
-      f'Análisis gramatical de cada palabra de la sura {s} ({es}): transliteración, significado, raíz, lema, morfología, iʿrāb, sintaxis de cada aleya y lecturas de tafsir sunní y chií. Nota de lectura: {nota_sura(s)}. Raíces: [[{VOC}]].','',
+      f'Análisis gramatical de cada palabra de la sura {s} ({es}): transliteración, significado, raíz, lema, morfología, iʿrāb, sintaxis de cada aleya y lecturas de tafsir sunní y chií. Nota de lectura: {nota_sura(s)}. Raíces: [[{VOC}]]. Cómo se hizo y cuánto confiar: [[Metodología del análisis palabra por palabra]].','',
       '> Morfología del Quranic Arabic Corpus; iʿrāb, traducción y tafsir elaborados con agentes y revisados, con las referencias de tafsir marcadas «sin cotejar» cuando no se verificaron en la fuente. Ver «Por verificar» en cada aleya.','','## Aleyas','']
     for a in range(1,tot+1):
       x=d.get((s,a))
@@ -111,6 +111,12 @@ def main():
     V2.append('')
   V2+=['## Relaciones','','- Lectura: [[Lectura del Corán]], '+', '.join(nota_sura(s) for s in hechas if nota_sura(s)!='[[Lectura del Corán]]'),'- Índice: [[Árabe]]','','## Fuentes','',f'- {FU_QAC}',f'- Corán {rangos}']
   open(f'{V}/10 Árabe/{VOC}.md','w',encoding='utf-8').write('\n'.join(V2)+'\n')
+  # La nota de metodología lista los índices de las suras hechas.
+  met=f'{V}/11 Lectura del Corán/Palabra por palabra/Metodología del análisis palabra por palabra.md'
+  if os.path.exists(met):
+    t=open(met,encoding='utf-8').read()
+    t=re.sub(r'^- Análisis por sura: .*$', '- Análisis por sura: '+', '.join(f'[[{NOM[s][0]} palabra por palabra]]' for s in hechas), t, flags=re.M)
+    open(met,'w',encoding='utf-8').write(t)
   # JSON del repo
   out=f'{R}/data/quran-analisis'; os.makedirs(out,exist_ok=True)
   for s in hechas:
