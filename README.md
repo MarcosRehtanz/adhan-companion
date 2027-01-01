@@ -6,13 +6,13 @@ App de escritorio **tray-first** para Linux y Windows: el tray es la app — hor
 
 ## Estado
 
-✅ **v0.2.6 para Linux, Windows y Android** — nuevo módulo «Árabe coránico» (palabra del día, alfabeto, harakat, vocabulario por niveles, flashcards mnemotécnicas con autoevaluación y racha de estudio), integración interactiva con el lector del Qur’an (resaltado de términos clave, glosario modal al toque y navegación bidireccional), tarjeta destacada en Hoy, tipografía moderna Poppins 100% offline, blindaje de alarmas en Android, ganchos NSIS para cierre automático en Windows, widgets nativos con reloj en vivo, ubicación GPS de alta precisión, respaldo y sincronización con Google Drive (Wave 2) y motor unificado. Descargas: `.deb`, `.AppImage`, instalador de Windows x64 y APK de Android en [Releases](https://github.com/MarcosRehtanz/adhan-companion/releases/latest). Ver [notas de la versión](docs/releases/v0.2.6.md) y [Changelog](CHANGELOG.md).
+✅ **v0.2.7 para Linux, Windows y Android** — nuevo módulo «Árabe coránico» (palabra del día, alfabeto, harakat, vocabulario por niveles, flashcards mnemotécnicas con autoevaluación y racha de estudio), integración interactiva con el lector del Qur’an (resaltado de términos clave, glosario modal al toque y navegación bidireccional), tarjeta destacada en Hoy, tipografía moderna Poppins 100% offline, blindaje de alarmas en Android, ganchos NSIS para cierre automático en Windows, widgets nativos con reloj en vivo, ubicación GPS de alta precisión, respaldo y sincronización con Google Drive (Wave 2) y motor unificado. Descargas: `.deb`, `.AppImage`, instalador de Windows x64 y APK de Android en [Releases](https://github.com/MarcosRehtanz/adhan-companion/releases/latest). Ver [notas de la versión](docs/releases/v0.2.7.md) y [Changelog](CHANGELOG.md).
 
 ## Instalar (Ubuntu, sin toolchain)
 
 ```bash
 # Descargá el .deb más reciente desde la página de Releases y luego:
-sudo apt install "./Adhan.Companion_0.2.6_amd64.deb"
+sudo apt install "./Adhan.Companion_0.2.7_amd64.deb"
 ```
 
 Queda como app nativa: tray en el menú, autostart, single-instance y config en `~/.config/adhan-companion/config.json`.
@@ -39,6 +39,11 @@ La ejecución manual (`workflow_dispatch`) permite validar los builds y descarga
 - **Modo Ramadán**: horarios de imsak e iftar en Hoy, con aviso de fin del suhur en la computadora (en Android, por ahora, sin aviso).
 - Config: ubicación (sugerencia por IP con cadena de 3 proveedores), método (MWL/ISNA/Egypt/…), madhab, offsets, audio por rezo.
 - 24/7 real: autostart, single-instance, recálculo a medianoche y al reanudar del sleep.
+
+## Novedades de v0.2.7
+
+- **Análisis palabra por palabra (suras 4 a 29):** análisis completo de las suras An-Nisāʾ a Al-ʿAnkabūt (2.916 aleyas, 42.369 palabras; suras 1 a 29 completas con 3.409 aleyas y 51.995 palabras) con sentido en la aleya, iʿrāb y sintaxis en el lector del Qur’an.
+- **Diccionario y léxico ampliados:** el Diccionario pasa a **3.812 palabras** y **1.389 raíces**; las suras 30–114 cuentan con significado en el **94,2 %** de las palabras.
 
 ## Novedades de v0.2.1
 

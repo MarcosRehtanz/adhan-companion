@@ -8,12 +8,16 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ## [Unreleased]
 
+### En desarrollo
+- Conexión MQTT con el nodo de hardware ESP32.
+
+---
+
+## [v0.2.7] - 2027-01-01
+
 ### Agregado
 - Análisis completo palabra por palabra de las **suras 4 a 29** (de An-Nisāʾ a Al-ʿAnkabūt: 2.916 aleyas, 42.369 palabras) con sentido en la aleya, iʿrāb y sintaxis. El Diccionario pasa a 3812 palabras y 1389 raíces; la ficha de diccionario de las suras 30–114 trae significado en el 94,2 % de las palabras.
 - La transliteración de cada palabra del Diccionario sale de la forma que da su significado («رَبّ» = «Señor», *rabbi*).
-
-### En desarrollo
-- Conexión MQTT con el nodo de hardware ESP32.
 
 ---
 

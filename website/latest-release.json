@@ -1,14 +1,14 @@
 {
-  "tag_name": "v0.2.6",
-  "version": "0.2.6",
-  "updated_at": "2026-12-30T17:46:21.592Z",
+  "tag_name": "v0.2.7",
+  "version": "0.2.7",
+  "updated_at": "2027-01-01T22:25:47.135Z",
   "assets": {
-    "deb": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.6/Adhan.Companion_0.2.6_amd64.deb",
-    "appimage": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.6/Adhan.Companion_0.2.6_amd64.AppImage",
-    "windows": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.6/Adhan.Companion_0.2.6_x64-setup.exe",
-    "android_universal": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.6/Adhan-Companion_0.2.6_android-universal.apk",
-    "android_arm64": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.6/Adhan-Companion_0.2.6_android-arm64.apk",
-    "android_armv7": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.6/Adhan-Companion_0.2.6_android-armv7.apk",
-    "sha256": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.6/SHA256SUMS"
+    "deb": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.7/Adhan.Companion_0.2.7_amd64.deb",
+    "appimage": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.7/Adhan.Companion_0.2.7_amd64.AppImage",
+    "windows": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.7/Adhan.Companion_0.2.7_x64-setup.exe",
+    "android_universal": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.7/Adhan-Companion_0.2.7_android-universal.apk",
+    "android_arm64": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.7/Adhan-Companion_0.2.7_android-arm64.apk",
+    "android_armv7": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.7/Adhan-Companion_0.2.7_android-armv7.apk",
+    "sha256": "https://github.com/MarcosRehtanz/adhan-companion/releases/download/v0.2.7/SHA256SUMS"
   }
 }
